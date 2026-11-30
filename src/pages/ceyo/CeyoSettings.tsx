@@ -31,6 +31,7 @@ import { PermissionPromptSheet, type PermissionPromptKind } from "@/components/p
 import { isNativeApp } from "@/lib/native/bridge";
 import "@/styles/subscriptions.css";
 import "@/styles/plans-paywall.css";
+import "@/styles/paywall-extras.css";
 import "@/styles/usage-page.css";
 import { getAuthState } from "@/lib/authStore";
 import { readPageState, writePageState } from "@/lib/pageStateCache";
@@ -40,7 +41,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
 import { priceOf } from "@/lib/payments/plans";
-import { GiftCardArt } from "@/components/billing/GiftCardArt";
 import "@/styles/gift-cards.css";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
 import { readSetting, saveSetting } from "./settingsStorage";
@@ -1174,27 +1174,36 @@ function Referrals({ nav }: { nav: Nav }) {
   };
   const pct = q.data?.percent ?? 50;
   const numberFormat = new Intl.NumberFormat(ar ? "ar-EG" : "en-US", { maximumFractionDigits: 2 });
+  useEffect(() => { loadPaywallFont(); }, []);
   return (
-    <Shell title={ar ? "الإحالة" : "Referrals"} back={() => backToPrevious(() => nav("/settings"))} className="ceyo-referrals-screen">
-      <div className="ceyo-ref-page">
-        <GiftCardArt className="ceyo-ref-card-art" eyebrow={ar ? "نصيبك من الإحالة" : "Referral rewards"} value={`${pct}%`} note="" label={ar ? `مكاسب الإحالة ${pct} بالمئة` : `${pct}% referral rewards`} />
-        {q.isPending ? <p className="ceyo-ref-loading" role="status">{ar ? "بنحمّل بياناتك…" : "Loading…"}</p>
-          : q.isError ? <section className="ceyo-ref-error" role="alert"><p>{ar ? "تعذّر تحميل الإحالة" : "Could not load referrals"}</p><Button variant="neutral" onClick={() => void q.refetch()}>{ar ? "حاول تاني" : "Try again"}</Button></section>
-          : <>
-            <section className="ceyo-ref-link-section" aria-label={ar ? "رابط الإحالة" : "Referral link"}>
-              <span className="ceyo-ref-caption">{ar ? "رابطك" : "Your link"}</span>
-              <div className="ceyo-ref-compact-link"><span dir="ltr" title={link}>ceyo · {q.data.code}</span><Button variant="ghost" size="icon" aria-label={ar ? "نسخ الرابط" : "Copy link"} title={ar ? "نسخ الرابط" : "Copy link"} onClick={() => void copy()}><Copy size={18} /></Button></div>
-              <Button variant="neutral" size="lg" className="w-full rounded-full" onClick={() => void share()}><Share2 size={18} />{ar ? "مشاركة الرابط" : "Share link"}</Button>
-            </section>
-            <section className="ceyo-ref-quiet-balance" aria-label={ar ? "أرباحك" : "Your earnings"}>
-              <span className="ceyo-ref-caption">{ar ? "أرباحك" : "Your earnings"}</span>
-              <div className="ceyo-ref-earnings">{q.data.earnings.length ? q.data.earnings.map((earning) => <span key={earning.currency}><strong>{numberFormat.format(earning.share)}</strong><small>{earning.currency}</small></span>) : <span><strong>0</strong></span>}</div>
-              <Button variant="ghost" className="ceyo-ref-withdraw" onClick={() => window.open("https://t.me/Ceyois", "_blank", "noopener")}>{ar ? "طلب صرف الأرباح" : "Request payout"}<ArrowUpRight size={16} /></Button>
-            </section>
-            <div className="ceyo-ref-quiet-stats"><div><strong>{numberFormat.format(q.data.signups)}</strong><span>{ar ? "تسجيلات" : "Sign-ups"}</span></div><div><strong>{numberFormat.format(q.data.paid)}</strong><span>{ar ? "اشتراكات مدفوعة" : "Paid subscriptions"}</span></div></div>
-          </>}
+    <div className="agent-hub ceyo-page subscription-page ceyo-paywall" data-tier="pro" dir={ar ? "rtl" : "ltr"}>
+      <div className="paywall-scroll">
+        <header className="paywall-top">
+          <button type="button" className="paywall-close paywall-back" aria-label={ar ? "رجوع" : "Back"} onClick={() => backToPrevious(() => nav("/settings"))}><PhCaretLeft weight="bold" /></button>
+        </header>
+        <h1 className="paywall-mark" aria-label={ar ? `اكسب ${pct}٪ من الإحالة` : `Earn ${pct}% with referrals`} dir="ltr">
+          <span className="paywall-row paywall-row-brand" aria-hidden>{"EARN".split("").map((c, i) => <i key={i}>{c}</i>)}</span>
+          <span className="paywall-row paywall-row-tier" aria-hidden>{`${pct}%`.split("").map((c, i) => <i key={i} style={{ animationDelay: `${i * 40}ms` }}>{c}</i>)}</span>
+        </h1>
+        <p className="paywall-tagline">{ar ? `شارك رابطك واكسب ${pct}٪ من اشتراكات أصحابك` : `Share your link and earn ${pct}% of your friends' subscriptions`}</p>
+        <section className="paywall-card" aria-label={ar ? "الإحالة" : "Referrals"}>
+          {q.isPending ? <p className="pw-card-text" role="status">{ar ? "بنحمّل بياناتك…" : "Loading…"}</p>
+            : q.isError ? <><p className="pw-card-text" role="alert">{ar ? "تعذّر تحميل الإحالة" : "Could not load referrals"}</p><button type="button" className="paywall-cta" onClick={() => void q.refetch()}><span>{ar ? "حاول تاني" : "Try again"}</span></button></>
+            : <>
+              <div>
+                <p className="pw-caption">{ar ? "أرباحك" : "Your earnings"}</p>
+                <div className="pw-earnings">{q.data.earnings.length ? q.data.earnings.map((earning) => <p className="paywall-price" key={earning.currency}><strong>{numberFormat.format(earning.share)}</strong><span>&nbsp;{earning.currency}</span></p>) : <p className="paywall-price"><strong>0</strong></p>}</div>
+              </div>
+              <div className="pw-stats"><div><strong>{numberFormat.format(q.data.signups)}</strong><span>{ar ? "تسجيلات" : "Sign-ups"}</span></div><div><strong>{numberFormat.format(q.data.paid)}</strong><span>{ar ? "اشتراكات مدفوعة" : "Paid subscriptions"}</span></div></div>
+              <div className="pw-link-row" aria-label={ar ? "رابط الإحالة" : "Referral link"}><span dir="ltr" title={link}>ceyo · {q.data.code}</span><button type="button" className="pw-icon-btn" aria-label={ar ? "نسخ الرابط" : "Copy link"} title={ar ? "نسخ الرابط" : "Copy link"} onClick={() => void copy()}><Copy size={18} /></button></div>
+              <button type="button" className="paywall-cta" onClick={() => void share()}><span className="pw-cta-row"><Share2 size={18} aria-hidden />{ar ? "مشاركة الرابط" : "Share link"}</span></button>
+            </>}
+        </section>
+        <footer className="paywall-foot">
+          {q.data && <button type="button" className="paywall-link" onClick={() => window.open("https://t.me/Ceyois", "_blank", "noopener")}>{ar ? "طلب صرف الأرباح" : "Request payout"}</button>}
+        </footer>
       </div>
-    </Shell>
+    </div>
   );
 }
 

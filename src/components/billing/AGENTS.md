@@ -2,3 +2,5 @@
 - International payments dynamically load the official Dodo inline SDK with manualRedirect enabled; SDK events never activate plans, and polling retains server verification. Why: payment stays embedded without client-side entitlement grants.
 - CheckoutBox starts with method choices and invokes details on selection; choices stay disabled until the country quote loads. Why: Subscribe must not require a second summary/Subscribe step or choose the wrong provider before detection.
 - On Android CheckoutSheet renders nothing of its own: Google Play's sheet only, with results as a toast. Why: the owner does not want the web checkout card inside the store app.
+- Inside the Android app gift cards are bought only through Google Play one-time products (playGiftProductId, native purchaseGift, server verifyPlayGift then consume); the web checkout never opens there and older app builds get an update notice. Why: Play policy forbids other payment methods in the store app.
+- Gift cards and referrals pages reuse the plans paywall classes (.ceyo-paywall) plus src/styles/paywall-extras.css. Why: the owner wants the three pages to share one look.

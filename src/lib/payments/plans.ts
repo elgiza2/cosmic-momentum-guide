@@ -18,6 +18,9 @@ export function priceOf(tier: string, interval: string): number | null {
 /** Google Play product id for a tier/interval (configure the same ids in Play Console). */
 export const playProductId = (tier: Tier, interval: BillingInterval) => `ceyo_${tier}_${interval}`;
 
+/** Google Play one-time product id for a gift card (create the same ids in Play Console at the plan price). */
+export const playGiftProductId = (tier: Tier, interval: BillingInterval) => `ceyo_gift_${tier}_${interval}`;
+
 /** Discounts are applied only to verified billing cycles, not calendar guesses. */
 export function promotionalPrice(fullPrice: number, discountPercent: number): number {
   if (!Number.isFinite(fullPrice) || fullPrice < 0 || ![0, 50, 60].includes(discountPercent)) throw new Error("Invalid subscription promotion");

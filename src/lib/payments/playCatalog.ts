@@ -1,4 +1,4 @@
-import { priceOf, playProductId, type Tier, type BillingInterval } from "./plans";
+import { priceOf, playProductId, playGiftProductId, type Tier, type BillingInterval } from "./plans";
 
 export const PLAY_FIRST_MONTH_OFFER = {
   offerId: "first-month-half", basePlanId: "monthly", duration: "P1M",
@@ -57,3 +57,9 @@ export function playTrialOfferPayload(productId: string, regions: string[]) {
     }],
   };
 }
+
+/** One-time gift card products for Play Console: one per plan and length, at the plan's own price. */
+export const PLAY_GIFT_CATALOG = PLAY_CATALOG.map((p) => ({
+  tier: p.tier, interval: p.interval, title: `${p.title} gift card`,
+  productId: playGiftProductId(p.tier, p.interval), usd: p.recurringUsd,
+}));

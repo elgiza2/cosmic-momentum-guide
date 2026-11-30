@@ -37,6 +37,66 @@ public class CeyoPlayBillingPlugin extends Plugin implements PurchasesUpdatedLis
         });
     }
 
+    private static final List<String> GIFTS = List.of("ceyo_gift_plus_monthly", "ceyo_gift_plus_yearly", "ceyo_gift_pro_monthly", "ceyo_gift_pro_yearly", "ceyo_gift_ultra_monthly", "ceyo_gift_ultra_yearly");
+
+    /** One-time gift card purchase. A paid gift Google Play still holds unconfirmed is handed back first so the server can finish it. */
+    @PluginMethod public synchronized void purchaseGift(PluginCall call) {
+        if (pending != null) { call.reject("A purchase is already open"); return; }
+        String product = call.getString("productId");
+        String account = call.getString("accountId");
+        if (product == null || !GIFTS.contains(product)
+            || account == null || !account.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")) { call.reject("Invalid gift request"); return; }
+        pending = call;
+        expectedProduct = product;
+        if (client.isReady()) { resumeOrBuyGift(product, account); return; }
+        client.startConnection(new BillingClientStateListener() {
+            @Override public void onBillingSetupFinished(BillingResult result) {
+                if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) { fail("Google Play is unavailable"); return; }
+                resumeOrBuyGift(product, account);
+            }
+            @Override public void onBillingServiceDisconnected() { fail("Google Play disconnected; retry"); }
+        });
+    }
+
+    private void resumeOrBuyGift(String product, String account) {
+        client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(), (result, purchases) -> {
+            if (result.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                for (Purchase purchase : purchases) {
+                    if (purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED && purchase.getProducts().contains(product)) { deliver(purchase); return; }
+                }
+            }
+            queryGift(product, account);
+        });
+    }
+
+    private void queryGift(String product, String account) {
+        QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder().setProductList(List.of(
+            QueryProductDetailsParams.Product.newBuilder().setProductId(product).setProductType(BillingClient.ProductType.INAPP).build())).build();
+        client.queryProductDetailsAsync(params, (result, response) -> {
+            if (result.getResponseCode() != BillingClient.BillingResponseCode.OK || response.getProductDetailsList().isEmpty()) {
+                fail("This gift card is not available in Google Play"); return;
+            }
+            ProductDetails details = response.getProductDetailsList().get(0);
+            BillingFlowParams.ProductDetailsParams.Builder item = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details);
+            List<ProductDetails.OneTimePurchaseOfferDetails> offers = details.getOneTimePurchaseOfferDetailsList();
+            if (offers != null && !offers.isEmpty() && offers.get(0).getOfferToken() != null) item.setOfferToken(offers.get(0).getOfferToken());
+            BillingFlowParams flow = BillingFlowParams.newBuilder().setObfuscatedAccountId(account)
+                .setProductDetailsParamsList(List.of(item.build())).build();
+            getActivity().runOnUiThread(() -> {
+                if (pending == null) return;
+                BillingResult launch = client.launchBillingFlow(getActivity(), flow);
+                if (launch.getResponseCode() != BillingClient.BillingResponseCode.OK) fail("Could not open Google Play checkout");
+            });
+        });
+    }
+
+    private synchronized void deliver(Purchase purchase) {
+        if (pending == null) return;
+        JSObject data = new JSObject();
+        data.put("purchaseToken", purchase.getPurchaseToken());
+        pending.resolve(data); pending = null; expectedProduct = null;
+    }
+
     /** Returns this phone's Ceyo subscriptions that Google Play still marks unconfirmed, so the server can confirm them. */
     @PluginMethod public void restore(PluginCall call) {
         Runnable run = () -> client.queryPurchasesAsync(

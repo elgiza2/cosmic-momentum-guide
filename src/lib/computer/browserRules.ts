@@ -18,6 +18,22 @@ export function browserRecovery(action: string, error: string, attempt: number):
   return { retry: true, restart: attempt >= 1 || /timed out|timeout|crash/i.test(error), waitMs: 1000 * 2 ** (attempt - 1) };
 }
 
+/** Providers end a browser about 10 minutes after it starts. */
+export const BROWSER_SESSION_MS = 600_000;
+/** A browser an earlier reply left open is reused only while it clearly has time left. */
+export function canResumeBrowser(expiresAt: string | null | undefined, now = Date.now()) {
+  const end = expiresAt ? Date.parse(expiresAt) : NaN;
+  return Number.isFinite(end) && end - now > 45_000;
+}
+/** The browser stays open for the next message while the user signs in, or when the bot answered straight after working in it. */
+export function keepBrowserOpen(state: { handoff: boolean; idleMs: number; remainingMs: number }) {
+  return state.remainingMs > 60_000 && (state.handoff || state.idleMs < 120_000);
+}
+/** The connection never opened: nothing ran on the page and that browser has ended. */
+export function browserNeverConnected(error: string) {
+  return /websocket connection failed/i.test(error);
+}
+
 export function withBrowserTimeout<T>(work: Promise<T>, ms = BROWSER_STEP_TIMEOUT_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const hung = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`Browser page timed out after ${Math.round(ms / 1000)}s`)), ms); });

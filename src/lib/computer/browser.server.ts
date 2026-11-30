@@ -1,5 +1,5 @@
 import { getProviderKey, isKeyFailure, markProviderKeyFailed } from "@/lib/keys/providerKey";
-import { browserAction, publicBrowserUrl, browserSessionLifetime, browserRecovery, withBrowserTimeout } from "./browserRules";
+import { browserAction, publicBrowserUrl, browserSessionLifetime, browserRecovery, withBrowserTimeout, BROWSER_SESSION_MS, canResumeBrowser, keepBrowserOpen, browserNeverConnected } from "./browserRules";
 import { directBrowser } from "./directBrowser.server";
 import { browserUse, browserUseCanFallback } from "./browserUse.server";
 
@@ -8,13 +8,39 @@ const PROVIDER_STATUS: Record<number, string> = {
   401: "API key rejected", 402: "payment required: the Browserbase account has no remaining credit or plan",
   403: "access denied", 429: "rate limited", 503: "provider unavailable",
 };
-type Session = { id: string; connectUrl: string; key: string; liveUrl: () => Promise<string>; stop: () => Promise<unknown> };
+type Session = { id: string; connectUrl: string; key: string; expiresAt: number; liveUrl: () => Promise<string | null>; stop: () => Promise<unknown> };
+const LEASE_MS = 12 * 60_000;
+type SessionPatch = Partial<Record<"session_id" | "session_provider" | "session_connect_url" | "session_live_url" | "session_expires_at" | "lease_until", string | null>>;
 export function createBotBrowser(userId: string, botId: string) {
   let session: Session | null = null;
   const token = crypto.randomUUID();
   let claimed = false;
   let handoff = false;
   let uncertain = false;
+  let lastActionAt = 0;
+  let leasedAt = 0;
+  const mine = async () => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    return (values: SessionPatch) => db.from("agent_browser_contexts").update(values).eq("bot_id", botId).eq("user_id", userId).eq("lease_token", token);
+  };
+  /** The open window is saved so the next reply continues in it instead of starting a blank browser. */
+  async function remember(s: Session, provider: "browser_use" | "browserbase", liveUrl: string | null) {
+    await (await mine())({ session_id: s.id, session_provider: provider, session_connect_url: s.connectUrl, session_live_url: liveUrl, session_expires_at: new Date(s.expiresAt).toISOString() });
+  }
+  async function forget() {
+    await (await mine())({ session_id: null, session_provider: null, session_connect_url: null, session_live_url: null, session_expires_at: null });
+  }
+  async function dropSession() {
+    const old = session; session = null;
+    await forget().catch(() => undefined);
+    if (old) await withBrowserTimeout(Promise.resolve(old.stop()), 8000).catch(() => undefined);
+  }
+  /** Replies can outlast one lease; renewing keeps another reply from opening a second browser meanwhile. */
+  async function renewLease() {
+    if (!claimed || Date.now() - leasedAt < 5 * 60_000) return;
+    leasedAt = Date.now();
+    await (await mine())({ lease_until: new Date(Date.now() + LEASE_MS).toISOString() });
+  }
   async function api(key: string, path: string, body?: object) {
     const res = await fetch(`${API}${path}`, { method: body ? "POST" : "GET", headers: { "X-BB-API-Key": key, "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
     if (!res.ok) {
@@ -49,11 +75,28 @@ export function createBotBrowser(userId: string, botId: string) {
   async function openOnce(): Promise<Session> {
     if (session) return session;
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await db.rpc("claim_agent_browser", { p_user: userId, p_bot: botId, p_token: token });
-    if (error) throw new Error(error.message);
-    const row = data?.[0];
-    if (!row) throw new Error("This bot's browser is busy or awaiting your login; try again after it finishes");
+    // This reply already holds the browser (restart after a dead window): keep its lease instead of claiming again.
+    let row = claimed ? (await db.from("agent_browser_contexts").update({ lease_until: new Date(Date.now() + LEASE_MS).toISOString() }).eq("bot_id", botId).eq("user_id", userId).eq("lease_token", token).select("*").maybeSingle()).data : null;
+    if (!row) {
+      claimed = false;
+      const { data, error } = await db.rpc("claim_agent_browser", { p_user: userId, p_bot: botId, p_token: token });
+      if (error) throw new Error(error.message);
+      row = data?.[0] ?? null;
+    }
+    if (!row) throw new Error("This bot's browser is busy with another reply; try again after it finishes");
     claimed = true;
+    leasedAt = Date.now();
+    // Continue in the window an earlier reply (or the user's sign-in) left open.
+    if (row.session_id && row.session_connect_url && row.session_provider && canResumeBrowser(row.session_expires_at)) {
+      const id = row.session_id, bu = row.session_provider === "browser_use", live = row.session_live_url, project = row.project_id;
+      const key = (await getProviderKey(bu ? "browser_use" : "browserbase")) ?? "";
+      session = {
+        id, key, connectUrl: row.session_connect_url, expiresAt: Date.parse(row.session_expires_at ?? ""),
+        liveUrl: async () => (bu ? live : (await api(key, `/sessions/${id}/debug`)).debuggerFullscreenUrl),
+        stop: async () => { if (!key) return; if (bu) await browserUse(key).stop(id); else await api(key, `/sessions/${id}`, { status: "REQUEST_RELEASE", projectId: project }); },
+      };
+      return session;
+    }
     const primaryKey = await getProviderKey("browser_use");
     if (primaryKey) {
       const provider = browserUse(primaryKey);
@@ -64,7 +107,8 @@ export function createBotBrowser(userId: string, botId: string) {
           if (saved.error || !saved.data) throw new Error("Browser profile could not be saved");
         }
         const created = await provider.open(profileId);
-        session = { id: created.id, key: primaryKey, connectUrl: created.cdpUrl, liveUrl: async () => created.liveUrl, stop: () => provider.stop(created.id) };
+        session = { id: created.id, key: primaryKey, connectUrl: created.cdpUrl, expiresAt: Date.now() + BROWSER_SESSION_MS, liveUrl: async () => created.liveUrl, stop: () => provider.stop(created.id) };
+        await remember(session, "browser_use", created.liveUrl).catch(() => undefined);
         return session;
       } catch (error) {
         if (!browserUseCanFallback(error)) {
@@ -91,10 +135,11 @@ export function createBotBrowser(userId: string, botId: string) {
     const created = await api(key, "/sessions", { ...base, proxies: true }).catch(() => api(key, "/sessions", base));
     if (!created.id || !created.connectUrl) throw new Error("Browser session unavailable");
     session = {
-      id: created.id, connectUrl: created.connectUrl, key,
+      id: created.id, connectUrl: created.connectUrl, key, expiresAt: Date.now() + BROWSER_SESSION_MS,
       liveUrl: async () => (await api(key, `/sessions/${created.id}/debug`)).debuggerFullscreenUrl,
       stop: () => api(key, `/sessions/${created.id}`, { status: "REQUEST_RELEASE", projectId }),
     };
+    await remember(session, "browserbase", null).catch(() => undefined);
     return session;
   }
   return {
@@ -105,7 +150,9 @@ export function createBotBrowser(userId: string, botId: string) {
       if ((input.action === "navigate" || input.action === "login") && !input.url) throw new Error("Website URL required");
       if (input.action === "click_at" && (input.x === undefined || input.y === undefined)) throw new Error("Use x/y from the last look");
       if (["click", "fill", "press"].includes(input.action) && !input.selector) throw new Error("Use a selector from the last page observation");
+      await renewLease().catch(() => undefined);
       let current = await open();
+      lastActionAt = Date.now();
       let result;
       const tried: string[] = [];
       for (let attempt = 1; ; attempt++) {
@@ -114,17 +161,21 @@ export function createBotBrowser(userId: string, botId: string) {
           const cause = String(error).split(current.key).join("***").replace(/(?:wss?|https?):\/\/\S+/g, "<browser>").slice(0, 400);
           tried.push(`attempt ${attempt}: ${cause}`);
           const plan = browserRecovery(input.action, cause, attempt);
+          if (!plan.retry && browserNeverConnected(cause)) {
+            await dropSession();
+            throw new Error("The browser window had closed (a window stays open about 10 minutes), so nothing was clicked or typed. A new browser opens on your next browser call and saved sign-ins are kept: navigate to the page again and continue from there. Do not hand this to the user.");
+          }
           if (!plan.retry) {
             throw new Error(`Browser action failed after ${attempt} attempt(s) [${tried.join(" | ")}]. Do not hand this to the user: try another way yourself (web_fetch/read the page, web_search, an API or Apify, or the cloud computer) before reporting a blocker. Observe again before repeating any write action.`);
           }
           await new Promise((r) => setTimeout(r, plan.waitMs));
           if (plan.restart) {
-            const old = session; session = null;
-            if (old) await withBrowserTimeout(Promise.resolve(old.stop()), 8000).catch(() => undefined);
+            await dropSession();
             current = await open();
           }
         }
       }
+      lastActionAt = Date.now();
       if (input.action === "look") {
         const shot = result;
         if (!shot.shot) throw new Error("Could not capture the page");
@@ -134,19 +185,20 @@ export function createBotBrowser(userId: string, botId: string) {
         const liveUrl = await current.liveUrl();
         if (typeof liveUrl !== "string" || !liveUrl.startsWith("https://")) throw new Error("Browser sign-in view unavailable");
         handoff = true;
-        return JSON.stringify({ type: "ceyo.widget", widget: "browser_handoff", handoff: "ceyo.browser_login", data: { url: liveUrl, site: input.url, reason: input.question }, url: liveUrl, instruction: "A live browser card with an I'm done button is shown to this user. They sign in or solve the check themselves. Stop and wait; never ask for their password or bypass verification. Context is saved when session ends (up to 10 minutes)." });
+        return JSON.stringify({ type: "ceyo.widget", widget: "browser_handoff", handoff: "ceyo.browser_login", data: { url: liveUrl, site: input.url, reason: input.question }, url: liveUrl, instruction: "A live browser card with an I'm done button is shown to this user. They sign in or solve the check themselves. Stop and wait; never ask for their password or bypass verification. The window stays open about 10 minutes; when they tap I'm done you continue in the same window." });
       }
       return JSON.stringify(result);
     },
     async close() {
-      if (handoff || uncertain) return; // provider timeout persists context; lease expires safely
-      if (session) {
-        try { await session.stop(); } catch { return; } // Keep the lease until timeout if stop is not confirmed.
+      if (uncertain) return; // an unconfirmed provider start keeps the lease until it expires
+      const open = session;
+      if (open && !keepBrowserOpen({ handoff, idleMs: Date.now() - lastActionAt, remainingMs: open.expiresAt - Date.now() })) {
+        session = null;
+        // An unconfirmed stop keeps the saved window, so the next reply reattaches instead of opening a second one on this profile.
+        try { await open.stop(); await forget(); } catch { /* reattach next reply */ }
       }
-      if (claimed) {
-        const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-        await db.from("agent_browser_contexts").update({ lease_until: null, lease_token: null }).eq("bot_id", botId).eq("user_id", userId).eq("lease_token", token);
-      }
+      // The lease always ends with the reply: the next message must never find the browser "busy".
+      await releaseLease().catch(() => undefined);
     },
   };
 }

@@ -1,5 +1,13 @@
 # Roadmap — Android 1.3.0
 
+## Current pass — 2026-12-01 (gift cards on Play, paywall look, copy, browser)
+- [x] Gift cards and referrals pages use the plans paywall design.
+- [x] Copy button in the long-press message menu.
+- [x] Bot browser continues in the same window across replies; leases always released.
+- [x] Gift card Google Play purchase: web, server verification and Android plugin code written.
+- [ ] Owner: create the 6 one-time products in Play Console (ceyo_gift_<plus|pro|ultra>_<monthly|yearly>, prices as in PLAY_GIFT_CATALOG) and ship a new Android build; the plugin change is not compiled or device-tested.
+- [ ] Owner: Browserbase account returns HTTP 402 (payment required); add credit or a Browser Use key, otherwise the browser cannot open.
+
 ## Current pass — 2026-11-30
 - [x] Production release AAB (si.ceyo.app, versionCode 13, app.ceyo.si host, signed); Play products, base plans, 3-day trial and first-month offers verified active via Play API.
 - [ ] Owner will publish these web changes to app.ceyo.si later (domain lives in another workspace); until then the store app shows the older site and phone tools/floating assistant cannot reach the new endpoints.

@@ -23,3 +23,26 @@ describe("browser recovery", () => {
     expect(rec("click", "timed out", 1).retry).toBe(false);
   });
 });
+
+
+import { canResumeBrowser, keepBrowserOpen, browserNeverConnected } from "./browserRules";
+describe("browser stays usable across replies", () => {
+  const now = Date.parse("2026-12-01T00:00:00Z");
+  it("continues in a window that still has time left, never in an ended one", () => {
+    expect(canResumeBrowser("2026-12-01T00:05:00Z", now)).toBe(true);
+    expect(canResumeBrowser("2026-12-01T00:00:20Z", now)).toBe(false);
+    expect(canResumeBrowser(null, now)).toBe(false);
+  });
+  it("keeps the window open while the user signs in or the bot just used it", () => {
+    expect(keepBrowserOpen({ handoff: true, idleMs: 400_000, remainingMs: 300_000 })).toBe(true);
+    expect(keepBrowserOpen({ handoff: false, idleMs: 20_000, remainingMs: 300_000 })).toBe(true);
+  });
+  it("closes a window the bot stopped using or that is about to end", () => {
+    expect(keepBrowserOpen({ handoff: false, idleMs: 300_000, remainingMs: 300_000 })).toBe(false);
+    expect(keepBrowserOpen({ handoff: true, idleMs: 0, remainingMs: 30_000 })).toBe(false);
+  });
+  it("treats a connection that never opened as an ended window, unlike a mid-action drop", () => {
+    expect(browserNeverConnected("Error: Browser websocket connection failed")).toBe(true);
+    expect(browserNeverConnected("Error: Browser websocket disconnected")).toBe(false);
+  });
+});

@@ -1,4 +1,5 @@
 /** Server-only Kashier: server-priced hosted checkout + signed webhook verification. */
+import { newGiftCode } from "./giftCode";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getProviderKey } from "@/lib/keys/providerKey";
 import { priceOf } from "./plans";
@@ -62,14 +63,8 @@ export async function createKashierOrder(userId: string, tier: string, interval:
   const fullAmount = await usdToEgp(usd);
   const currency = "EGP";
   const requestedOrderId = `ceyo_${gift ? "gift_" : ""}${crypto.randomUUID().replace(/-/g, "")}`;
-  const giftCode = () => {
-    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const bytes = crypto.getRandomValues(new Uint8Array(10));
-    const part = (offset: number) => Array.from(bytes.slice(offset, offset + 5), (byte) => alphabet[byte % alphabet.length]).join("");
-    return `CEYO-${part(0)}-${part(5)}`;
-  };
   const { data: orderData, error } = gift
-    ? await db().rpc("create_gift_card_order", { p_user: userId, p_order: requestedOrderId, p_code: giftCode(), p_tier: tier, p_interval: interval, p_amount: fullAmount, p_currency: currency, p_usd: usd, p_provider: "kashier", p_method: method }).then((result: { data: unknown; error: { message: string } | null }) => ({ ...result, data: result.data ? { id: requestedOrderId, amount: fullAmount, discount_percent: 0 } : null }))
+    ? await db().rpc("create_gift_card_order", { p_user: userId, p_order: requestedOrderId, p_code: newGiftCode(), p_tier: tier, p_interval: interval, p_amount: fullAmount, p_currency: currency, p_usd: usd, p_provider: "kashier", p_method: method }).then((result: { data: unknown; error: { message: string } | null }) => ({ ...result, data: result.data ? { id: requestedOrderId, amount: fullAmount, discount_percent: 0 } : null }))
     : await db().rpc("create_kashier_promotional_order", { p_user: userId, p_order: requestedOrderId, p_tier: tier, p_interval: interval, p_full_usd: usd, p_full_egp: fullAmount, p_method: method });
   if (error) throw new Error(error.message);
   const order = Array.isArray(orderData) ? orderData[0] : orderData;

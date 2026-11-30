@@ -115,6 +115,11 @@ export type Database = {
           lease_token: string | null
           lease_until: string | null
           project_id: string | null
+          session_connect_url: string | null
+          session_expires_at: string | null
+          session_id: string | null
+          session_live_url: string | null
+          session_provider: string | null
           updated_at: string
           user_id: string
         }
@@ -127,6 +132,11 @@ export type Database = {
           lease_token?: string | null
           lease_until?: string | null
           project_id?: string | null
+          session_connect_url?: string | null
+          session_expires_at?: string | null
+          session_id?: string | null
+          session_live_url?: string | null
+          session_provider?: string | null
           updated_at?: string
           user_id: string
         }
@@ -139,6 +149,11 @@ export type Database = {
           lease_token?: string | null
           lease_until?: string | null
           project_id?: string | null
+          session_connect_url?: string | null
+          session_expires_at?: string | null
+          session_id?: string | null
+          session_live_url?: string | null
+          session_provider?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -2436,6 +2451,11 @@ export type Database = {
           lease_token: string | null
           lease_until: string | null
           project_id: string | null
+          session_connect_url: string | null
+          session_expires_at: string | null
+          session_id: string | null
+          session_live_url: string | null
+          session_provider: string | null
           updated_at: string
           user_id: string
         }[]
