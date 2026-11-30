@@ -1,5 +1,13 @@
 # Roadmap — Android 1.3.0
 
+## Current pass — 2026-12-01 (requested Ceyo test APK + current-site publication)
+- [ ] Publish current web app to its Lovable URL; keep production domain unchanged.
+- [ ] Build signed ceyo test APK pointing at the newly published host, and provide download.
+- [ ] Check existing Google Play verification/key configuration before asking for credentials.
+- [ ] Configure/verify Play products if operator access is available; otherwise report exact blocker.
+- [ ] Run focused Android/payment tests and inspect APK signature, host and private-file exclusion.
+
+
 ## Current pass — 2026-12-01 (gift cards on Play, paywall look, copy, browser)
 - [x] Gift cards and referrals pages use the plans paywall design.
 - [x] Copy button in the long-press message menu.
