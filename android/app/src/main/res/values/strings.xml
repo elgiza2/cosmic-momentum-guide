@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="package_name">si.ceyo.app</string>
+    <string name="custom_url_scheme">ceyo</string>
+    <string name="widget_desc">Ceyo robot: talk to it from your home screen</string>
+    <string name="sc_new_chat">New chat</string>
+    <string name="sc_voice_note">Quick note</string>
+    <string name="tools_widget_desc">Voice memo, scan text, read a link and plan your day</string>
+    <string name="tasks_widget_desc">Your daily checklist: add, tick off and plan with Ceyo</string>
+    <string name="market_widget_desc">Live crypto prices with a quick AI outlook</string>
+</resources>

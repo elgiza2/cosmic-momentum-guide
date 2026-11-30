@@ -1,0 +1,7 @@
+- Settings, phone and bot-editor visuals live in src/styles/settings-polish.css, imported last by CeyoSettings and HubPanels and scoped to those screens. Why: older stacked stylesheets made row sizes and buttons inconsistent; one final layer keeps them uniform.
+- Integrations are a separate lazy page and checkout loads only on Subscribe; connection snapshots are owner-scoped and short-lived. Why: settings opening must not load the catalogue/payment graph or reuse another account's state.
+- Device preference reads/writes use settingsStorage and show failed saves rather than success; Vault state changes only after persistence. Why: denied/quota-full storage must not crash settings or lose entered data.
+- Light-theme remaps for the dark-first app sheets live in src/styles/ceyo-light.css, loaded last from app.css and scoped to html[data-theme="light"]. Why: the base sheets hard-code dark colors; one late layer keeps dark untouched.
+
+- Device session reads use an invoker RPC backed by an unexposed owner-filtered helper; revocation uses Supabase Auth scope others. Why: display real sessions without exposing tokens or revoking another account's access.
+- Device permission visibility follows settingsPermissionCapabilities and the registered Android manifest; bridge status refreshes when the page resumes. Why: retired native services and cached browser approvals must not appear supported on Android.

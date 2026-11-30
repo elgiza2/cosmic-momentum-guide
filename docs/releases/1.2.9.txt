@@ -1,0 +1,12 @@
+<ar>
+تحديث Ceyo إلى الإصدار 1.2.9 مع الحفاظ على تجربة الإصدار السابق.
+يستمر دعم إشعارات التطبيق والتذكيرات دون قراءة إشعارات التطبيقات الأخرى.
+</ar>
+<en-US>
+Ceyo is now version 1.2.9, retaining the experience of the previous release.
+App notifications and reminders remain supported, without reading other apps' notifications.
+</en-US>
+<sl-SI>
+Ceyo je posodobljen na različico 1.2.9 in ohranja izkušnjo prejšnje izdaje.
+Obvestila aplikacije in opomniki ostajajo podprti brez branja obvestil drugih aplikacij.
+</sl-SI>

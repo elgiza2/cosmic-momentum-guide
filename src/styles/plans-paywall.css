@@ -1,0 +1,105 @@
+/* Plans paywall: bold block wordmark + one bright colour per plan. Scoped to .ceyo-paywall. */
+.ceyo-paywall{
+  --pw-plus:#8fd3ff;--pw-pro:#dcff7a;--pw-ultra:#ff2e6e;
+  --pw-on-tier:#0a0a0a;--pw-on-tier-soft:rgb(10 10 10 / 72%);--pw-on-tier-line:rgb(10 10 10 / 14%);
+  --pw-tier:var(--pw-pro);
+  --pw-display:"Dela Gothic One","Readex Pro",system-ui,sans-serif;
+  --pw-body:"Readex Pro","Readex Pro Fallback",system-ui,sans-serif;
+}
+.ceyo-paywall[data-tier=plus]{--pw-tier:var(--pw-plus)}
+.ceyo-paywall[data-tier=ultra]{--pw-tier:var(--pw-ultra)}
+.agent-hub.ceyo-page.subscription-page.ceyo-paywall{font-family:var(--pw-body);background:var(--subscription-bg)!important;color:var(--subscription-ink)}
+.agent-hub.ceyo-page.subscription-page.ceyo-paywall{height:100dvh;overflow:hidden}
+/* Everything fits one screen: sizes follow the screen height, so nothing needs scrolling. */
+.ceyo-paywall .paywall-scroll{flex:1;min-height:0;height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;width:100%;max-width:480px;margin:0 auto;padding:calc(8px + max(env(safe-area-inset-top),var(--safe-top,0px))) 20px calc(6px + max(env(safe-area-inset-bottom),var(--safe-bottom,0px)));display:flex;flex-direction:column}
+.ceyo-paywall .paywall-scroll::-webkit-scrollbar{display:none}
+
+.ceyo-paywall .paywall-top{display:flex;justify-content:flex-start;flex:none;margin-bottom:auto}
+.ceyo-paywall .paywall-close{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:var(--subscription-raised);color:var(--subscription-ink);cursor:pointer;transition:transform .15s ease,background .2s ease}
+.ceyo-paywall .paywall-close:active{transform:scale(.92)}
+/* Yearly switch sits in the card, right above the main button (easy thumb reach). */
+.ceyo-paywall .paywall-yearly{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:6px 6px 6px 16px;border:0;border-radius:18px;background:var(--pw-on-tier-line);color:var(--pw-on-tier);font:500 15px/1 var(--pw-body);cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:start}
+.ceyo-paywall[dir=rtl] .paywall-yearly{padding:6px 16px 6px 6px}
+.ceyo-paywall .paywall-yearly>span{display:flex;align-items:center;gap:8px}
+.ceyo-paywall .paywall-yearly em{font-style:normal;font-size:12px;font-weight:600;padding:4px 8px;border-radius:999px;background:var(--pw-on-tier);color:var(--pw-tier);transition:color .35s ease}
+.ceyo-paywall .paywall-yearly i{--k:26px;position:relative;flex:none;width:50px;height:30px;border-radius:999px;background:rgb(10 10 10 / 22%);transition:background-color .3s ease}
+.ceyo-paywall .paywall-yearly i::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:var(--k);height:var(--k);border-radius:999px;background:#fff;box-shadow:0 2px 6px rgb(0 0 0 / 25%);transition:transform .45s cubic-bezier(.32,.72,0,1),width .2s ease}
+.ceyo-paywall .paywall-yearly:active i::after{width:32px}
+.ceyo-paywall .paywall-yearly[aria-checked=true] i{background:var(--pw-on-tier)}
+.ceyo-paywall .paywall-yearly[aria-checked=true] i::after{transform:translateX(calc(20px * var(--sdir,1)))}
+.ceyo-paywall .paywall-yearly[aria-checked=true]:active i::after{transform:translateX(calc(14px * var(--sdir,1)))}
+.ceyo-paywall[dir=rtl] .paywall-yearly{--sdir:-1}
+.ceyo-paywall[dir=rtl] .paywall-back svg{transform:scaleX(-1)}
+/* How much usage this plan gets compared with Plus. */
+.ceyo-paywall .paywall-usage{display:inline-flex;align-items:center;gap:6px;flex:none;padding:7px 12px 7px 10px;border-radius:999px;background:var(--pw-on-tier);color:var(--pw-tier);font-size:14px;font-weight:500;transition:color .35s ease}
+.ceyo-paywall .paywall-usage-x{font:400 20px/1 var(--pw-display)}
+.ceyo-paywall .paywall-usage-bolt{width:16px;height:16px}
+.ceyo-paywall .paywall-close svg{width:20px;height:20px}
+
+/* Block wordmark: plain letters, no tiles or edges. */
+.ceyo-paywall .paywall-mark{--tile:min(60px,calc((100vw - 64px) / 5.3),5.8dvh);display:flex;flex-direction:column;align-items:center;gap:5px;margin:clamp(4px,1.4dvh,18px) 0 clamp(8px,1.8dvh,22px)}
+.ceyo-paywall .paywall-row{display:flex;gap:5px}
+.ceyo-paywall .paywall-row i{display:grid;place-items:center;width:var(--tile);height:var(--tile);font:normal 400 calc(var(--tile) * .66)/1 var(--pw-display);letter-spacing:0;transition:color .35s ease}
+.ceyo-paywall .paywall-row-brand i{background:none;color:var(--subscription-ink)}
+.ceyo-paywall .paywall-row-tier i{background:none;color:var(--pw-tier);animation:pw-pop .42s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes pw-pop{from{transform:translateY(10px) scale(.86);opacity:0}to{transform:none;opacity:1}}
+
+.ceyo-paywall .paywall-tagline{margin:0 auto clamp(8px,2.1dvh,26px);max-width:22em;text-align:center;font-size:clamp(15px,2.3dvh,19px);line-height:1.4;font-weight:400;color:var(--subscription-ink);text-wrap:balance}
+
+/* iOS-style segmented control: one pill glides under the selected plan with a soft spring. */
+.ceyo-paywall .paywall-tabs{--dir:1;position:relative;display:grid;grid-template-columns:repeat(var(--n,3),1fr);padding:4px;margin:0 0 clamp(10px,1.8dvh,18px);border-radius:999px;background:var(--subscription-surface);isolation:isolate;flex:none}
+.ceyo-paywall[dir=rtl] .paywall-tabs{--dir:-1}
+.ceyo-paywall .paywall-tabs-pill{position:absolute;z-index:-1;top:4px;bottom:4px;inset-inline-start:4px;width:calc((100% - 8px) / var(--n,3));border-radius:999px;background:var(--subscription-raised);box-shadow:0 0 0 1px var(--subscription-line),0 3px 10px rgb(0 0 0 / 28%);transform:translateX(calc(var(--i,0) * 100% * var(--dir)));transition:transform .5s cubic-bezier(.32,.72,0,1)}
+.ceyo-paywall .paywall-tabs:has(button:active) .paywall-tabs-pill{scale:.96;transition:transform .5s cubic-bezier(.32,.72,0,1),scale .2s ease}
+.ceyo-paywall .paywall-tabs button{height:clamp(36px,5.2dvh,42px);border:0;border-radius:999px;background:transparent;color:var(--subscription-muted);font:500 15px/1 var(--pw-body);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .3s ease,transform .2s ease}
+.ceyo-paywall .paywall-tabs button:active{transform:scale(.95)}
+.ceyo-paywall .paywall-tabs button[aria-selected=true]{color:var(--subscription-ink)}
+
+.ceyo-paywall .paywall-card{display:flex;flex-direction:column;gap:clamp(8px,1.4dvh,18px);flex:none;padding:clamp(14px,2.3dvh,24px) 20px clamp(14px,2.2dvh,22px);border-radius:30px;touch-action:pan-y;overflow:hidden;background:var(--pw-tier);color:var(--pw-on-tier);transition:background-color .35s ease}
+.ceyo-paywall .paywall-card-body{display:flex;flex-direction:column;gap:clamp(8px,1.4dvh,16px);animation:pw-in-next .45s cubic-bezier(.32,.72,0,1) both}
+.ceyo-paywall .paywall-card-body[data-slide=prev]{animation-name:pw-in-prev}
+@keyframes pw-in-next{from{opacity:0;transform:translateX(calc(28px * var(--dir,1)))}to{opacity:1;transform:none}}
+@keyframes pw-in-prev{from{opacity:0;transform:translateX(calc(-28px * var(--dir,1)))}to{opacity:1;transform:none}}
+.ceyo-paywall[dir=rtl] .paywall-card-body{--dir:-1}
+.ceyo-paywall .paywall-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ceyo-paywall .paywall-price{display:flex;align-items:baseline;gap:2px;margin:0;min-width:0}
+.ceyo-paywall .paywall-price strong{font-size:clamp(22px,3.2dvh,26px);line-height:1.1;font-weight:500;letter-spacing:-.01em;white-space:nowrap}
+.ceyo-paywall .paywall-price span{font-size:16px;color:var(--pw-on-tier-soft)}
+.ceyo-paywall .paywall-card-name{font:400 clamp(24px,3.6dvh,30px)/1 var(--pw-display)}
+
+.ceyo-paywall .paywall-features{display:flex;flex-direction:column;gap:clamp(5px,.9dvh,12px);margin:0;padding:0;list-style:none}
+.ceyo-paywall .paywall-features li{display:flex;align-items:center;gap:12px;font-size:clamp(14px,2.05dvh,16px);line-height:1.35;font-weight:400}
+.ceyo-paywall .paywall-ico{display:grid;place-items:center;flex:none;width:24px;height:24px;background:none}
+.ceyo-paywall .paywall-ico svg{width:24px;height:24px}
+
+.ceyo-paywall .paywall-cta{width:100%;min-height:clamp(46px,6.6dvh,56px);border:0;border-radius:999px;background:var(--pw-on-tier);color:var(--pw-tier);font:500 17px/1.2 var(--pw-body);cursor:pointer;transition:transform .15s ease,opacity .2s ease,color .35s ease}
+.ceyo-paywall .paywall-cta:active{transform:scale(.98)}
+.ceyo-paywall .paywall-cta:disabled{opacity:.45;cursor:default;transform:none}
+
+.ceyo-paywall .paywall-foot{display:flex;flex-direction:column;align-items:center;gap:4px;padding:clamp(6px,1.5dvh,18px) 4px 0;margin-bottom:auto;text-align:center;flex:none}
+.ceyo-paywall .paywall-fine{margin:0;font-size:13px;line-height:1.5;color:var(--subscription-muted)}
+.ceyo-paywall .paywall-link{border:0;background:transparent;padding:4px 10px;color:var(--subscription-ink);font:500 14px/1.3 var(--pw-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ceyo-paywall .paywall-link:disabled{opacity:.5}
+.ceyo-paywall .paywall-inline{padding:0;font-size:inherit}
+.ceyo-paywall .paywall-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:2px;font-size:13px;color:var(--subscription-muted)}
+.ceyo-paywall .paywall-legal a{color:var(--subscription-muted);text-decoration:none}
+.ceyo-paywall .paywall-legal a:hover{color:var(--subscription-ink)}
+
+@media(min-width:768px){
+  .ceyo-paywall .paywall-scroll{max-width:520px;padding-top:28px}
+  .ceyo-paywall .paywall-mark{--tile:min(72px,7dvh)}
+  .ceyo-paywall .paywall-tagline{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){.ceyo-paywall .paywall-row-tier i,.ceyo-paywall .paywall-card-body{animation:none}.ceyo-paywall .paywall-tabs-pill{transition:none}}
+/* Short phones (e.g. iPhone SE): tighten so the page still fits without scrolling. */
+@media(max-height:700px){
+  .ceyo-paywall .paywall-mark{--tile:min(52px,calc((100vw - 64px) / 5.3),5.6dvh);margin:2px 0 8px}
+  .ceyo-paywall .paywall-tagline{font-size:14px;margin-bottom:8px}
+  .ceyo-paywall .paywall-features{gap:6px}
+  .ceyo-paywall .paywall-features li{font-size:14px}
+  .ceyo-paywall .paywall-card{padding:14px 18px;gap:8px}
+  .ceyo-paywall .paywall-card-body{gap:8px}
+  .ceyo-paywall .paywall-features{gap:4px}
+  .ceyo-paywall .paywall-yearly{min-height:40px;padding-block:4px}
+  .ceyo-paywall .paywall-fine{font-size:12px}
+}

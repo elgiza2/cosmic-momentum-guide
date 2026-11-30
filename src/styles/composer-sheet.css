@@ -1,0 +1,55 @@
+/* Chat input pill and the + actions sheet. */
+.cx-composer{min-height:56px;align-items:center;padding:6px;border:1px solid rgba(255,255,255,.07);border-radius:30px;background:#1c1c1c;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 8px 24px rgba(0,0,0,.4)}
+.cx-composer .cx-circle{width:42px;height:42px;background:#2b2b2b;color:#fff}
+.cx-composer .cx-send{background:#fff;color:#000}
+.cx-sheet-backdrop{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:cxFade .2s ease}
+.cx-sheet{width:100%;padding:10px 20px max(22px,env(safe-area-inset-bottom));border-radius:30px 30px 0 0;background:#0e0e0e;color:#f4f4f2;animation:cxUp .35s cubic-bezier(.32,.72,0,1)}
+.cx-sheet-grip{display:block;width:36px;height:4px;margin:0 auto 14px;border-radius:9px;background:#3a3a3a}
+.cx-sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.cx-sheet-head strong{font:400 22px/1 Georgia,serif}
+.cx-sheet-head button{border:0;background:none;color:#f4f4f2;font-size:16px}
+.cx-sheet-tiles{display:flex;gap:10px}
+.cx-sheet-tiles button{display:grid;place-items:center;width:88px;height:88px;border:0;border-radius:18px;background:#2a2a2a;color:#fff}
+.cx-sheet hr{margin:18px 0 12px;border:0;border-top:1px solid #242424}
+.cx-sheet-row{display:flex;align-items:center;gap:14px;width:100%;padding:8px 0;border:0;background:none;color:inherit;text-align:start}
+.cx-sheet-row i{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:13px;color:#111;background:#ff9f7a}
+.cx-sheet-row[data-tone=media] i{background:#7ae8e8}
+.cx-sheet-row[data-tone=cam] i{background:#dcff7a}
+.cx-sheet-row b{display:block;font-weight:500;font-size:16px}
+.cx-sheet-row small{display:block;color:#8d8d8d;font-size:13.5px;margin-top:2px}
+@keyframes cxUp{from{transform:translateY(100%)}}
+@keyframes cxFade{from{opacity:0}}
+
+/* Portal the attachment sheet out of transformed/filtered composer ancestors. */
+.cx-attachment-backdrop { z-index: 290; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.cx-attachment-backdrop > .cx-sheet { position: relative; inset: auto; max-height: min(86dvh, 680px); overflow-y: auto; }
+@media (prefers-reduced-motion: reduce) { .cx-attachment-backdrop, .cx-attachment-backdrop > .cx-sheet { animation: none; } }
+.cx-drag-sheet{touch-action:none;transition:transform .32s cubic-bezier(.32,.72,0,1),min-height .32s cubic-bezier(.32,.72,0,1)}
+.cx-drag-sheet[data-dragging]{transition:none}
+.cx-drag-sheet[data-tall]{min-height:min(86dvh,680px)}
+.cx-drag-sheet .cx-sheet-grip{width:40px;height:5px;margin-bottom:16px;cursor:grab}
+
+/* Horizontal media strip: camera tile, recent photos, gallery tile. */
+.cx-sheet-strip{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:2px;scrollbar-width:none;touch-action:pan-x;-webkit-overflow-scrolling:touch}
+.cx-sheet-strip::-webkit-scrollbar{display:none;width:0;height:0}
+.cx-strip-tile{display:grid;place-items:center;gap:5px;flex:none;width:84px;height:84px;padding:0;border:1px solid #2e2e30;border-radius:18px;background:#232325;color:#f4f4f2;cursor:pointer}
+.cx-strip-tile:active{background:#2e2e30}
+.cx-strip-tile small{font-size:11.5px;line-height:1.2;color:#9a9a9c}
+.cx-strip-photo{flex:none;width:84px;height:84px;padding:0;border:1px solid #2e2e30;border-radius:18px;background:#1a1a1a;overflow:hidden;cursor:pointer}
+.cx-strip-photo:active{border-color:#5a9cff}
+.cx-strip-photo img{display:block;width:100%;height:100%;object-fit:cover}
+
+/* Action rows with coloured rounded icons. */
+.cx-sheet-row{min-height:56px}
+.cx-sheet-row[data-tone=file] i{background:transparent;color:var(--hub-muted,#a8a8aa)}
+.cx-sheet-head button{color:#5a9cff;font-size:15px}
+.cx-sheet-note{margin:6px 0 14px;color:#8d8d8d;font-size:14px}
+.cx-sheet-contacts{max-height:46vh;overflow-y:auto}
+.cx-plus-pop{position:absolute;bottom:calc(100% + 10px);inset-inline-start:0;z-index:300;width:288px;padding:6px;border-radius:18px;background:#1f1f21;border:1px solid rgba(255,255,255,.1);box-shadow:0 12px 40px rgba(0,0,0,.45);animation:cxFade .14s ease}
+.cx-pop-row{display:flex;align-items:center;gap:12px;width:100%;padding:9px 10px;border:0;border-radius:11px;background:transparent;color:#ececee;font-size:14px;text-align:start;cursor:pointer}
+.cx-pop-row i{display:grid;place-items:center;width:20px;color:#c7c7cc;font-style:normal}
+.cx-pop-row:hover,.cx-pop-row:focus-visible,.cx-pop-thumbs button:focus-visible{background:rgba(255,255,255,.08);outline:none}
+.cx-pop-thumbs{display:flex;gap:6px;padding:4px 4px 8px;margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,.08);overflow-x:auto}
+.cx-pop-thumbs button{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:10px;overflow:hidden;background:#2a2a2c;cursor:pointer}
+.cx-pop-thumbs img{width:100%;height:100%;object-fit:cover}
+.cx-plus-pop .cx-sheet-note{padding:8px 10px;margin:0;font-size:13px;color:#98989d}

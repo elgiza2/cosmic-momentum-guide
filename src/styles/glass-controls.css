@@ -1,0 +1,199 @@
+/* Glass composer + header/bottom-bar buttons. Loaded last from app.css.
+   Standard backdrop-filter only: the build adds the -webkit- prefix itself (a hand-written twin gets dropped). */
+:root { --glass-bg: rgba(255,255,255,.08); --glass-border: rgba(255,255,255,.14); --glass-fg: #fff; --glass-shadow: 0 8px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.08); --glass-solid: #232326; --glass-action-bg: oklch(.22 .007 260); --glass-action-fg: oklch(1 0 0); }
+html[data-theme="light"] { --glass-bg: rgba(255,255,255,.55); --glass-border: rgba(0,0,0,.08); --glass-fg: #141416; --glass-shadow: 0 8px 24px rgba(0,0,0,.08), inset 0 1px 0 rgba(255,255,255,.7); --glass-solid: #f4f4f6; }
+
+.cx-composer,
+.cx-head .cx-circle, .cx-head .cx-glass, .cx-title-pill, .cx-head-calls,
+.cx-sub-head .cx-circle,
+.hub-home-header button, .hub-home-bottom button, .hub-search-bottom button {
+  background: var(--glass-bg) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: var(--glass-shadow) !important;
+  color: var(--glass-fg);
+  backdrop-filter: blur(18px) saturate(160%) !important;
+}
+.cx-composer .cx-circle { background: transparent !important; color: var(--glass-fg); }
+.cx-composer :is(.cx-mic, .cx-send) {
+  background: var(--glass-action-bg) !important;
+  color: var(--glass-action-fg) !important;
+  -webkit-text-fill-color: var(--glass-action-fg) !important;
+  box-shadow: none !important;
+}
+.cx-composer :is(.cx-mic, .cx-send) svg { color: inherit !important; stroke: currentColor; }
+.cx-composer textarea, .cx-composer input { color: var(--glass-fg); }
+.cx-head-calls .cx-circle { border: 0 !important; box-shadow: none !important; background: transparent !important; backdrop-filter: none !important; }
+
+@supports not (backdrop-filter: blur(1px)) {
+  .cx-composer,
+  .cx-head .cx-circle, .cx-head .cx-glass, .cx-title-pill, .cx-head-calls,
+  .cx-sub-head .cx-circle,
+  .hub-home-header button, .hub-home-bottom button, .hub-search-bottom button { background: var(--glass-solid) !important; }
+}
+
+/* Shared toast surface; positioning is owned by the floating notice rules. */
+[data-sonner-toast] {
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 16px !important;
+  background: var(--glass-solid) !important;
+  box-shadow: var(--glass-shadow) !important;
+  color: var(--glass-fg) !important;
+  font-family: inherit !important;
+}
+[data-sonner-toast] [data-description] { color: var(--glass-fg) !important; opacity: .72; }
+@media (max-width: 767px) {
+  [data-sonner-toaster] { inset-inline: 12px !important; width: auto !important; }
+  [data-sonner-toast] { width: 100% !important; padding: 12px 14px !important; }
+}
+
+/* The three-dot menu items are plain actions, not glass buttons. */
+.hub-home-bottom .hub-apps-menu button,
+.hub-home-header .hub-plus-menu button,
+html[data-theme="light"] .hub-home-bottom .hub-apps-menu button,
+html[data-theme="light"] .hub-home-header .hub-plus-menu button,
+.hub-home-bottom .hub-apps-menu button:is(:hover, :active, :focus-visible),
+.hub-home-header .hub-plus-menu button:is(:hover, :active, :focus-visible),
+html[data-theme="light"] .hub-home-bottom .hub-apps-menu button:is(:hover, :active, :focus-visible),
+html[data-theme="light"] .hub-home-header .hub-plus-menu button:is(:hover, :active, :focus-visible) {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+/* App page families share the home canvas; accents remain feature-specific. */
+.agent-hub .wl {
+  --wl-bg: var(--hub-bg);
+  --wl-card: var(--hub-surface);
+  --wl-line: var(--hub-line);
+  --wl-fg: var(--hub-ink);
+  --wl-mute: var(--hub-muted);
+}
+.agent-hub.ceyo-vault,
+html[data-theme="light"] .agent-hub.ceyo-vault {
+  --cv-page: var(--hub-bg);
+  --cv-panel: var(--hub-surface);
+  --cv-line: var(--hub-line);
+  --cv-ink: var(--hub-ink);
+  --cv-muted: var(--hub-muted);
+  --cv-active: var(--hub-surface-raised);
+}
+.agent-hub.ceyo-plans,
+html[data-theme="light"] .agent-hub.ceyo-plans {
+  --cv-pricing: var(--hub-bg);
+  --cv-pricing-panel: var(--hub-surface);
+}
+
+/* Top page chrome is transparent; only the back control floats over the canvas. */
+html:root :is(.agent-hub.ceyo-page .ceyo-top, .ceyo-top, .cx-head, .cx-sub-head, .gx-apps-head, .gx-create-head, .hub-home-header, .pp-panel-head, .pp-detail-head, .wl-top, .wl-dtop, .paywall-top, .ob-top, .drawing-header) {
+  background: transparent !important;
+  background-image: none !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+html:root :is(.agent-hub.ceyo-page .ceyo-top, .ceyo-top, .cx-head, .cx-sub-head, .gx-apps-head, .gx-create-head, .pp-panel-head, .pp-detail-head, .wl-top, .wl-dtop, .paywall-top, .ob-top, .drawing-header) :is(button[aria-label="Back"], button[aria-label="رجوع"], .paywall-back),
+.zu-back {
+  display: grid;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px;
+  flex: none;
+  place-items: center;
+  padding: 0 !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 50% !important;
+  background: var(--glass-solid) !important;
+  background-image: none !important;
+  color: var(--glass-fg) !important;
+  box-shadow: var(--glass-shadow) !important;
+  backdrop-filter: none !important;
+}
+
+/* One canvas and surface palette for settings, chats, home and subscription. */
+html:root[data-theme] .agent-hub.ceyo-page {
+  --st-bg: var(--hub-bg);
+  --st-card: var(--hub-surface);
+  --st-card-2: var(--hub-surface-raised);
+  --st-line: var(--hub-line);
+  --st-ink: var(--hub-ink);
+  --st-muted: var(--hub-muted);
+  --st-faint: var(--hub-faint);
+  --ceyo-page-bg: var(--hub-bg);
+  --ceyo-card: var(--hub-surface);
+  background: var(--hub-bg) !important;
+  color: var(--hub-ink);
+}
+html:root[data-theme] .agent-hub.ceyo-page .ceyo-scroll { background: transparent !important; }
+html:root :is(.agent-hub.ceyo-page .ceyo-top, .ceyo-top, .cx-head, .cx-sub-head, .gx-apps-head, .gx-create-head, .pp-panel-head, .pp-detail-head, .wl-top, .wl-dtop, .paywall-top, .ob-top) > :is(button, a) {
+  background: var(--glass-solid) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: var(--glass-shadow) !important;
+  color: var(--glass-fg) !important;
+}
+html:root .pp-detail-head button[aria-label="Close group information"] { border-radius: 50%; box-shadow: var(--glass-shadow) !important; }
+/* Settings action rows are separated by space, not full-width rules. */
+html:root .agent-hub.ceyo-page .ceyo-group > div { padding: 6px; }
+html:root .agent-hub.ceyo-page .ceyo-row { min-height: 64px; height: auto; padding: 14px 12px; gap: 16px; border: 0; border-radius: 12px; }
+html:root .agent-hub.ceyo-page .ceyo-row::after { content: none !important; }
+html:root .agent-hub.ceyo-page .ceyo-row + .ceyo-row { margin-top: 4px; }
+html:root .agent-hub.ceyo-page .ceyo-row-label strong { line-height: 1.4; }
+html:root .agent-hub.ceyo-page .ceyo-row-label small { margin-top: 5px; line-height: 1.55; }
+html:root .agent-hub.ceyo-page .ceyo-group { margin-bottom: 28px; }
+html:root .agent-hub .pp-group-details[role="dialog"] { background: var(--hub-bg) !important; background-image: none !important; color: var(--hub-ink) !important; }
+
+/* Page controls have no bar and do not intercept touches between buttons. */
+html:root :is(.app-floating-controls,.ceyo-top,.cx-head,.cx-sub-head,.gx-apps-head,.gx-create-head,.hub-home-header,.pp-panel-head,.pp-detail-head,.pp-chat-head,.wl-top,.wl-dtop,.paywall-top,.ob-top,.drawing-header) {
+  background:transparent !important;background-image:none !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important;pointer-events:none;
+}
+html:root :is(.app-floating-controls,.ceyo-top,.cx-head,.cx-sub-head,.gx-apps-head,.gx-create-head,.hub-home-header,.pp-panel-head,.pp-detail-head,.pp-chat-head,.wl-top,.wl-dtop,.paywall-top,.ob-top,.drawing-header)>* { pointer-events:auto; }
+html:root .app-floating-controls { position:absolute !important;inset:max(12px,env(safe-area-inset-top)) 16px auto !important;width:auto !important;max-width:calc(100% - 32px);min-width:0;z-index:40 !important;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:0 !important; }
+html:root .app-floating-controls :is(button.gx-round,.pp-detail-icon) { width:40px;height:40px;padding:0;flex:none;border:1px solid var(--glass-border);border-radius:50%;background:var(--glass-solid);color:var(--glass-fg);box-shadow:var(--glass-shadow); }
+html:root .ceyo-page>.app-floating-controls+.ceyo-scroll { padding-top:calc(max(12px,env(safe-area-inset-top)) + 64px); }
+.app-page-title { margin:0 0 28px;font-size:24px;font-weight:600;line-height:1.4;letter-spacing:0;color:var(--hub-ink); }
+html:root .cx-chat .cx-head { gap:8px;padding-inline:12px; }
+html:root .cx-chat .cx-title-pill { flex:1;max-width:none;padding-inline:10px; }
+html:root .cx-chat .cx-head-actions { gap:8px; }
+html:root .cx-chat .cx-head-calls { padding:0;width:40px;height:40px;background:transparent !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important; }
+html:root .cx-chat .cx-head .cx-hcall { width:40px;height:40px;border-radius:50%;border:1px solid var(--glass-border);background:var(--glass-solid);color:var(--glass-fg);box-shadow:var(--glass-shadow); }
+html:root .cx-chat .cx-composer-wrap { position:absolute !important;inset:auto 0 0 !important;background:transparent !important;box-shadow:none !important;pointer-events:none; }
+html:root .cx-chat .cx-composer-wrap>* { pointer-events:auto; }
+html:root .cx-chat .cx-composer { border-radius:28px;min-height:52px; }
+html:root .cx-chat .cx-scroll { padding-top:calc(max(14px,env(safe-area-inset-top)) + 62px);padding-bottom:calc(max(14px,env(safe-area-inset-bottom)) + 100px) !important; }
+
+/* One compact notification position, below floating navigation, not on it. */
+:root { --app-notice-top:calc(max(12px,env(safe-area-inset-top)) + 60px); }
+html:root [data-sonner-toaster][data-y-position="top"] { top:var(--app-notice-top) !important;max-width:360px;pointer-events:none; }
+html:root [data-sonner-toast] { pointer-events:auto;border-radius:12px !important;padding:12px 16px !important;min-height:48px;box-shadow:var(--glass-shadow) !important;background:var(--glass-solid) !important;font-size:13px !important; }
+html:root [data-sonner-toast] [data-close-button] { position:static;transform:none;order:3;margin-inline-start:auto;flex:none; }
+html:root .mgx-notif-root { top:var(--app-notice-top);padding:0 16px; }
+html:root .mgx-notif { width:min(calc(100vw - 32px),360px);border-radius:12px;padding:12px 16px;background:var(--glass-solid);color:var(--glass-fg);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);backdrop-filter:none; }
+html:root .mgx-notif__lead { width:28px;height:28px;background:transparent; }
+html:root .mgx-notif__lead:empty { display:none; }
+html:root .mgx-notif__title { font-size:13px;font-weight:500;letter-spacing:0;color:var(--glass-fg); }
+html:root .mgx-notif__message { font-size:12px;color:var(--glass-fg);opacity:.72; }
+html:root .cx-toast { top:var(--app-notice-top);bottom:auto;inset-inline:auto;left:50%;transform:translateX(-50%);width:min(calc(100% - 32px),360px);border:1px solid var(--glass-border);border-radius:12px;background:var(--glass-solid);color:var(--glass-fg);box-shadow:var(--glass-shadow);padding:12px 16px; }
+@media(max-width:767px) { html:root [data-sonner-toaster] { inset-inline:auto !important;left:50% !important;right:auto !important;transform:translateX(-50%);width:calc(100% - 32px) !important; } }
+
+/* Group display mirrors bot profiles; editing is a separate view. */
+html:root .pp-group-details { padding-top:calc(max(12px,env(safe-area-inset-top)) + 64px); }
+html:root .pp-group-details .pp-group-identity { gap:14px;padding:16px 0 28px; }
+html:root .pp-group-details .pp-group-identity h3 { font-size:24px;line-height:1.4;letter-spacing:0; }
+html:root .pp-group-details .pp-group-card { border:0;border-radius:0;background:transparent; }
+html:root .pp-group-details .pp-public-link { display:flex;align-items:center;gap:10px;padding:12px 4px;background:transparent; }
+.pp-short-link { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--hub-ink);font-size:15px;text-decoration:none; }
+html:root .pp-group-details .pp-row-icon { width:28px;background:transparent;color:var(--hub-muted); }
+html:root .pp-group-details .pp-member-row { min-height:72px;padding:14px 4px; }
+html:root .pp-group-details .pp-group-section { margin-top:24px; }
+
+/* Chat and home use the same translucent surface, including navigation overrides. */
+html:root .cx-chat :is(.cx-composer,.cx-title-pill,.cx-head .cx-circle,.cx-head .cx-glass,.cx-head .cx-hcall) {
+  background:var(--glass-bg) !important;
+  border:1px solid var(--glass-border) !important;
+  box-shadow:var(--glass-shadow) !important;
+  backdrop-filter:blur(18px) saturate(160%) !important;
+}
+@supports not (backdrop-filter:blur(1px)) {
+  html:root .cx-chat :is(.cx-composer,.cx-title-pill,.cx-head .cx-circle,.cx-head .cx-glass,.cx-head .cx-hcall) { background:var(--glass-solid) !important; }
+}

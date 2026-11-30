@@ -1,0 +1,81 @@
+import { useEffect, useRef, useState } from "react";
+import { Download, Trash2, Play, Pause, RefreshCw } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { loadArtifact } from "@/lib/computer/artifactClient";
+import { routineState } from "@/lib/ceyo/routineStatus";
+
+export function ResourceList({ kind, query = "", botId, primary = false }: { kind: "files" | "routines"; query?: string; botId?: string; primary?: boolean }) {
+  const [rows, setRows] = useState<any[]>([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [pending, setPending] = useState<string | null>(null);
+  const pendingRef = useRef(false);
+  const [now, setNow] = useState(Date.now());
+  const table = kind === "files" ? "agent_documents" : "agent_routines";
+  const refresh = async () => {
+    const db = supabase as any;
+    let request = db.from(table).select("*").order("created_at", { ascending: false }).limit(100);
+    // A bot's library holds only its own files; the primary bot also keeps files saved before libraries were per bot.
+    const ownFiles = (q: any) => !botId ? q : primary ? q.or(`bot_id.eq.${botId},bot_id.is.null`) : q.eq("bot_id", botId);
+    if (kind === "files") request = ownFiles(request);
+    if (kind === "routines" && botId) {
+      const { data, error: convError } = await db.from("conversations").select("id").eq("bot_id", botId);
+      if (convError) { setError(convError.message); setLoading(false); return; }
+      request = request.in("conversation_id", (data || []).map((c: any) => c.id));
+    }
+    const { data, error: readError } = await request;
+    if (kind === "files") {
+      const artifacts = await ownFiles(db.from("agent_artifacts").select("id,name,mime,created_at").order("created_at", { ascending: false }).limit(100));
+      setRows([...(data || []), ...(artifacts.data || []).map((row) => ({ ...row, artifact: true }))]);
+      setError(readError?.message || artifacts.error?.message || "");
+    } else { setRows(data || []); setError(readError?.message || ""); }
+    setLoading(false);
+  };
+  useEffect(() => { void refresh(); }, [kind, botId, primary]);
+  useEffect(() => {
+    if (kind !== "routines") return;
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    const channel = supabase.channel(`routine-list:${botId || "all"}`).on("postgres_changes", { event: "*", schema: "public", table: "agent_routines" }, () => void refresh()).subscribe();
+    return () => { clearInterval(timer); void supabase.removeChannel(channel); };
+  }, [kind, botId, primary]);
+  const toggleRoutine = async (row: any) => {
+    if (pendingRef.current) return;
+    pendingRef.current = true;
+    setPending(row.id);
+    try {
+      const { data, error } = await supabase.from("agent_routines").update({ active: !row.active }).eq("id", row.id).eq("active", row.active).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("Routine changed. Refresh and try again.");
+      await refresh();
+    } catch { toast.error("Could not update this routine. Try again."); }
+    finally { pendingRef.current = false; setPending(null); }
+  };
+  const remove = async (id: string) => {
+    const row = rows.find((item) => item.id === id);
+    if (row?.artifact) {
+      const found = await supabase.from("agent_artifacts").select("storage_path").eq("id", id).single();
+      if (found.error) { toast.error(found.error.message); return; }
+      const removed = await supabase.storage.from("agent-artifacts").remove([found.data.storage_path]);
+      if (removed.error) { toast.error(removed.error.message); return; }
+    }
+    const { error } = await (supabase as any).from(row?.artifact ? "agent_artifacts" : table).delete().eq("id", id);
+    if (error) toast.error(error.message); else await refresh();
+  };
+  const download = async (row: any) => {
+    let blob = new Blob([row.content || ""], { type: row.mime || "text/plain" });
+    if (row.artifact) { try { const artifact = await loadArtifact(row.id); if (!artifact) throw new Error("File unavailable"); blob = artifact.blob; } catch { toast.error("Could not download this file"); return; } }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a"); link.href = url; link.download = row.name; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  if (loading) return <p className="p-4 text-muted-foreground" role="status">Loading…</p>;
+  if (error) return <div className="p-4"><p className="text-destructive" role="alert">{error}</p><Button variant="ghost" onClick={() => void refresh()}><RefreshCw />Retry</Button></div>;
+  const shown = rows.filter((r) => `${r.name || r.title} ${r.goal || ""}`.toLowerCase().includes(query.toLowerCase()));
+  return <div className="px-4">{!shown.length && <p className="py-8 text-muted-foreground">{kind === "files" ? "No saved files" : "No routines"}</p>}{shown.map((row) => <div key={row.id} className="flex items-start gap-2 border-b border-border py-3">
+    <div className="min-w-0 flex-1"><strong className="block break-words">{row.name || row.title}</strong>{kind === "routines" && <><p className="text-sm text-muted-foreground break-words">{row.goal}</p><small className={routineState(row, now) === "overdue" ? "text-destructive" : "text-muted-foreground"}>{({ paused: "Paused", running: "Running", overdue: "Overdue", scheduled: "Scheduled" })[routineState(row, now)]}</small>{row.active && <p className="text-xs text-muted-foreground">{routineState(row, now) === "overdue" ? "Due: " : "Next: "}{new Date(row.next_run_at).toLocaleString()}</p>}{row.last_error && <p className="break-words text-sm text-destructive">{row.last_error}</p>}{row.last_result && <details className="mt-2"><summary className="cursor-pointer text-sm text-muted-foreground">Last result</summary><p className="mt-1 whitespace-pre-wrap break-words text-sm">{row.last_result}</p></details>}</>}</div>
+    {kind === "files" ? <Button variant="ghost" size="icon-sm" aria-label={`Download ${row.name}`} onClick={() => download(row)}><Download /></Button> : <Button variant="ghost" size="icon-sm" disabled={pending !== null} aria-busy={pending === row.id} title={row.active ? "Pause" : "Resume"} aria-label={row.active ? `Pause ${row.title}` : `Resume ${row.title}`} onClick={() => void toggleRoutine(row)}>{row.active ? <Pause /> : <Play />}</Button>}
+    <Button variant="ghost" size="icon-sm" disabled={pending !== null} aria-label={`Delete ${row.name || row.title}`} onClick={() => void remove(row.id)}><Trash2 /></Button>
+  </div>)}</div>;
+}

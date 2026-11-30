@@ -1,0 +1,3 @@
+- In-app chat links (href starting with "/") render as router Link buttons (.cx-app-action) in ChatLink. Why: subscribe/trial links in replies must navigate, not show as plain text.
+- Bot file links (/home/user/x.csv, report.pdf…) render as download buttons that fetch the owner's saved artifact/document by name; math needs $$ or \( \) because single $ is never math. Why: dead file links and prices mangled as LaTeX.
+- Chat rows never use content-visibility; upward touch/wheel unpins auto-follow at once. Why: estimated heights and late unpinning caused scroll jumps.

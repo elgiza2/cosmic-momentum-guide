@@ -1,0 +1,2 @@
+ALTER TABLE public.agent_memories ADD COLUMN IF NOT EXISTS bot_id uuid REFERENCES public.bots(id) ON DELETE CASCADE;
+CREATE INDEX IF NOT EXISTS agent_memories_user_bot_idx ON public.agent_memories (user_id, bot_id);

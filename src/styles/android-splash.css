@@ -1,0 +1,62 @@
+/* Android app boot splash: robot looks up, "ceyo" is drawn, then quick robot swaps until ready.
+   Black is fixed on purpose: it must match the native window colour, not the app theme. */
+.android-splash {
+  position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center;
+  background: #000; opacity: 1; transition: opacity .4s cubic-bezier(.2, .8, .2, 1);
+  contain: strict; user-select: none;
+}
+.android-splash.is-leaving { opacity: 0; pointer-events: none; }
+.android-splash.is-leaving .as-stage { transform: scale(1.06); }
+.as-stage { display: grid; justify-items: center; gap: 14px; transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+.as-robot { width: 150px; height: 150px; display: grid; place-items: center; animation: as-swap .26s cubic-bezier(.2, .9, .3, 1.3); }
+.as-robot svg { display: block; overflow: visible; filter: drop-shadow(0 0 22px color-mix(in oklab, var(--glow) 55%, transparent)); }
+.as-head, .as-robot rect { transition: fill .2s ease; }
+.as-antenna line { stroke: var(--glow); stroke-width: 5; stroke-linecap: round; }
+.as-antenna circle, .as-antenna path { fill: var(--glow); }
+/* Look up: head tilts back, eyes travel to the top of the visor. */
+.as-robot svg { transform-origin: 50% 80%; }
+.as-robot.is-intro svg { animation: as-tilt 1.1s cubic-bezier(.3, .7, .2, 1) both; }
+.as-eyes { animation: as-look 1.1s cubic-bezier(.3, .7, .2, 1) both, as-blink 2.4s 1.2s infinite; transform-box: fill-box; transform-origin: center; }
+.as-word text {
+  font: 700 54px/1 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; letter-spacing: -.02em;
+  fill: transparent; stroke: #fff; stroke-width: 1.6; stroke-dasharray: 320; stroke-dashoffset: 320;
+  animation: as-draw 1s .45s cubic-bezier(.5, 0, .2, 1) forwards, as-fill .4s 1.3s forwards;
+}
+.android-splash-error { position: absolute; top: calc(50% + 130px); width: min(320px, 90%); text-align: center; color: #fff; }
+.android-splash-error p { margin-bottom: 12px; }
+@keyframes as-tilt { 0% { transform: translateY(10px) rotateX(0); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateY(-4px) rotate(-3deg); } }
+@keyframes as-look { 0%, 30% { transform: translateY(6px); } 100% { transform: translateY(-9px); } }
+@keyframes as-blink { 0%, 92%, 100% { transform: translateY(-9px) scaleY(1); } 95% { transform: translateY(-9px) scaleY(.1); } }
+@keyframes as-draw { to { stroke-dashoffset: 0; } }
+@keyframes as-fill { to { fill: #fff; stroke-width: 0; } }
+@keyframes as-swap { from { transform: scale(.82) rotate(-6deg); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .as-robot, .as-robot svg, .as-eyes, .as-word text { animation: none; }
+  .as-word text { fill: #fff; stroke-width: 0; }
+}
+
+/* Android app: behave like a native app, not a web page. Inputs and chat text stay selectable. */
+html.ceyo-native body { user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+html.ceyo-native :is(input, textarea, [contenteditable="true"], pre, code, .cx-msg-text, .markdown, .prose) { user-select: text; -webkit-touch-callout: default; }
+html.ceyo-native img { -webkit-user-drag: none; }
+
+/* Home-page robot (AgentOrb): looks up during the intro, then keeps looking around. */
+.as-robot.is-intro .ag-orb { animation: as-tilt 1.1s cubic-bezier(.3,.7,.2,1) both; transform-origin: 50% 80%; }
+/* White robot with dark eyes that keep glancing around while the app loads. */
+.as-robot .ag-orb { --ag-c1: #ffffff; --ag-c2: #eef0f3; --ag-c3: #c9cdd4; --ag-eye: #121316; }
+.as-robot .ag-orb__body { box-shadow: inset 0 -8px 16px rgb(0 0 0 / .14), 0 0 36px -6px rgb(255 255 255 / .45); }
+.as-robot .ag-orb__eyes { animation: as-orb-look-around 3.2s cubic-bezier(.45,0,.2,1) .3s infinite; }
+@keyframes as-orb-look-around {
+  0%, 8% { transform: translate(-50%,-50%); }
+  18%, 30% { transform: translate(-50%,-78%); }
+  40%, 52% { transform: translate(-82%,-56%); }
+  62%, 74% { transform: translate(-18%,-56%); }
+  84%, 100% { transform: translate(-50%,-50%); }
+}
+.as-shape-1 .ag-orb__body { border-radius: 24%; }
+.as-shape-2 .ag-orb__body { border-radius: 48% 52% 38% 62%; }
+.as-shape-3 .ag-orb__body { border-radius: 22%; clip-path: polygon(50% 0,95% 24%,100% 75%,50% 100%,0 76%,5% 25%); }
+.as-shape-4 .ag-orb__body { border-radius: 38%; transform: rotate(9deg); }
+.as-shape-5 .ag-orb__body { border-radius: 60% 40% 55% 45%; }
+.as-shape-6 .ag-orb__body { border-radius: 30%; clip-path: polygon(0 35%,12% 25%,12% 10%,35% 0,55% 8%,76% 3%,90% 20%,90% 38%,100% 55%,92% 82%,70% 90%,50% 100%,30% 91%,10% 90%,0 70%); }
+@media (prefers-reduced-motion: reduce) { .as-robot .ag-orb, .as-robot .ag-orb__eyes { animation: none; } }

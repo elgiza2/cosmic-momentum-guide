@@ -1,0 +1,48 @@
+/* Home promo cards: one bright colour per card, block-letter tiles, swipeable row. */
+.hub-promo{
+  --promo-pro:#dcff7a;--promo-win:#f08fd8;--promo-on:#0a0a0a;
+  display:flex;gap:8px;margin:0 -12px 12px;padding:0 12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:12px;scrollbar-width:none;overscroll-behavior-x:contain;
+  font-family:"Readex Pro",system-ui,sans-serif;
+}
+.hub-promo::-webkit-scrollbar{display:none}
+.hub-promo-card{
+  --c:var(--promo-pro);
+  position:relative;flex:0 0 calc(50% - 4px);display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:58px;padding:8px 10px;
+  border:0;border-radius:18px;background:var(--c);color:var(--promo-on);scroll-snap-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:transform .25s cubic-bezier(.32,.72,0,1);
+}
+.hub-promo[data-count="1"] .hub-promo-card{flex-basis:100%}
+.hub-promo-card[data-tone=win]{--c:var(--promo-win)}
+.hub-promo-card:active{transform:scale(.97)}
+.hub-promo-word{display:flex;gap:1px;align-self:center}
+.hub-promo-word i{
+  display:grid;place-items:center;width:26px;min-height:30px;
+  color:var(--promo-on);font:normal 400 21px/1 "Dela Gothic One","Readex Pro",system-ui,sans-serif;
+}
+.hub-promo-cta{
+  align-self:center;flex:none;padding:6px 10px;border-radius:999px;
+  background:color-mix(in oklab,var(--c) 82%,var(--promo-on));color:var(--promo-on);font-size:11px;font-weight:500;line-height:1;
+}
+@media (max-width:360px){.hub-promo-word i{width:22px;min-height:26px;font-size:18px}.hub-promo-cta{padding:5px 8px;font-size:10px}}
+
+/* Letters sit straight on the card: no tiles, no edges. */
+.hub-promo-card{border-radius:18px}
+.hub-promo-word i{border-radius:0;color:var(--promo-on);background:none;box-shadow:none}
+.hub-promo-cta{border-radius:999px;background:var(--promo-on);color:var(--c);font-weight:600}
+
+/* Inside the home three-dots menu: keep the exact bright PRO/WIN cards intact. */
+.hub-apps-menu:has(.hub-apps-promos){width:min(332px,calc(100vw - 28px));min-width:296px}
+.hub-apps-promos{padding:10px 10px 4px;border-top:1px solid rgba(255,255,255,.06)}
+html[data-theme="light"] .hub-apps-promos{border-top-color:rgba(0,0,0,.06)}
+.hub-apps-menu .hub-promo{margin:0;padding:0;gap:8px;overflow:visible}
+.hub-apps-menu .hub-promo-card,
+html[data-theme="light"] .hub-apps-menu .hub-promo-card{
+  display:flex;flex:1 1 0;width:auto;min-height:58px;align-items:center;justify-content:space-between;gap:6px;
+  padding:8px 10px;border:0;border-radius:18px;background:var(--c) !important;color:var(--promo-on) !important;
+  font-size:inherit;font-weight:inherit;text-align:center;
+}
+.hub-apps-menu .hub-promo-card + .hub-promo-card{border-top:0}
+.hub-apps-menu .hub-promo-card:hover,
+html[data-theme="light"] .hub-apps-menu .hub-promo-card:hover{background:var(--c) !important;filter:brightness(.97)}
+.hub-apps-menu .hub-promo-word i{width:22px;min-height:26px;font-size:18px;color:var(--promo-on) !important}
+.hub-apps-menu .hub-promo-cta{padding:5px 9px;font-size:10.5px;background:var(--promo-on) !important;color:var(--c) !important}

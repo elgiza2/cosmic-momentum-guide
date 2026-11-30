@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="14dp" android:background="@drawable/ceyo_widget_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Today" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold"/>
+            <TextView android:id="@+id/k_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#80FFFFFF" android:textSize="11sp"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/k_plan" android:layout_width="wrap_content" android:layout_height="32dp" android:orientation="horizontal" android:gravity="center" android:background="@drawable/ceyo_pill" android:paddingHorizontal="11dp" android:contentDescription="Plan with Ceyo">
+            <ImageView android:layout_width="13dp" android:layout_height="13dp" android:src="@drawable/ic_widget_spark" android:importantForAccessibility="no"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="5dp" android:text="Plan" android:textColor="#000000" android:textSize="12sp" android:textStyle="bold"/>
+        </LinearLayout>
+        <ImageView android:id="@+id/k_add" android:layout_width="32dp" android:layout_height="32dp" android:layout_marginStart="6dp" android:padding="7dp" android:src="@drawable/ic_widget_plus" android:background="@drawable/ceyo_glass_chip" android:contentDescription="Add task"/>
+    </LinearLayout>
+    <TextView android:id="@+id/k_empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:text="No tasks yet. Tap + to add one." android:textColor="#80FFFFFF" android:textSize="13sp"/>
+    <LinearLayout android:id="@+id/k_list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp" android:orientation="vertical">
+        <LinearLayout android:id="@+id/k_r0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:id="@+id/k_c0" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_widget_check_off" android:contentDescription="Toggle task"/>
+            <TextView android:id="@+id/k_t0" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:textColor="#FFFFFF" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/k_r1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:id="@+id/k_c1" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_widget_check_off" android:contentDescription="Toggle task"/>
+            <TextView android:id="@+id/k_t1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:textColor="#FFFFFF" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/k_r2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:id="@+id/k_c2" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_widget_check_off" android:contentDescription="Toggle task"/>
+            <TextView android:id="@+id/k_t2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:textColor="#FFFFFF" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/k_r3" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:id="@+id/k_c3" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_widget_check_off" android:contentDescription="Toggle task"/>
+            <TextView android:id="@+id/k_t3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:textColor="#FFFFFF" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"/>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

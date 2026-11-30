@@ -1,0 +1,11 @@
+[
+ {"capability": "code", "source": "github elgiza2/starlight-momentum-compass @057d0d3", "outcome": "copied as-is (same Lovable TanStack template, identical TanStack/Vite pins); added .oj-cache to eslint ignores; source .env not copied", "status": "verified", "next_action": "none"},
+ {"capability": "database schema and records", "source": "user's Supabase project kcrssdgsefhpzoidlhhm", "outcome": "kept: this project is connected to the same Supabase project (59 public tables, 76 applied migrations, latest 20261130010244 matches the repo)", "status": "verified", "next_action": "none"},
+ {"capability": "auth identities and authorization", "source": "same Supabase project", "outcome": "kept in place; 44 existing users, passwords and policies unchanged", "status": "migrated", "next_action": "user signs in once in the preview to confirm"},
+ {"capability": "uploaded file bytes", "source": "same Supabase project storage", "outcome": "kept in place", "status": "migrated", "next_action": "none"},
+ {"capability": "edge functions, webhooks, schedules", "source": "supabase/functions (21)", "outcome": "code copied; deployed copies and their secrets stay on the user's Supabase, not redeployed", "status": "migrated", "next_action": "redeploy only if changed"},
+ {"capability": "external providers (Dodo, Kashier, Clerk, Hostinger email, AI and agent providers, Sentry, Telegram)", "source": "app server code", "outcome": "preserved in code", "status": "pending", "next_action": "add each provider key to this project's secrets when its feature is needed"},
+ {"capability": "server secrets", "source": "previous Lovable project secrets", "outcome": "only LOVABLE_API_KEY and LOVABLE_CRON_SECRET exist here", "status": "pending", "next_action": "user adds provider keys through the secure secret form"},
+ {"capability": "cutover", "source": "app.ceyo.si, Android shell, Vercel config", "outcome": "unchanged; still point at the old hosts", "status": "pending", "next_action": "user decides when to publish and move the domain"},
+ {"capability": "verification", "source": "preview", "outcome": "build OK; /, /auth and /pricing render at 390x844 without page errors", "status": "verified", "next_action": "signed-in flows not checked"}
+]

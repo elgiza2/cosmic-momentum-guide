@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:padding="6dp" android:background="@drawable/ceyo_widget_bg">
+        <LinearLayout android:id="@+id/t_memo" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="4dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/ceyo_tile" android:contentDescription="Voice memo">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_widget_mic" android:importantForAccessibility="no"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Voice memo" android:textColor="#E6FFFFFF" android:textSize="11sp" android:maxLines="1"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/t_scan" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="4dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/ceyo_tile" android:contentDescription="Scan text">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_widget_scanner" android:importantForAccessibility="no"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Scan text" android:textColor="#E6FFFFFF" android:textSize="11sp" android:maxLines="1"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/t_link" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="4dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/ceyo_tile" android:contentDescription="Read link">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_widget_globe" android:importantForAccessibility="no"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Read link" android:textColor="#E6FFFFFF" android:textSize="11sp" android:maxLines="1"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/t_tasks" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="4dp" android:orientation="vertical" android:gravity="center" android:background="@drawable/ceyo_tile" android:contentDescription="Plan day">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_widget_tasks" android:importantForAccessibility="no"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Plan day" android:textColor="#E6FFFFFF" android:textSize="11sp" android:maxLines="1"/>
+        </LinearLayout>
+</LinearLayout>

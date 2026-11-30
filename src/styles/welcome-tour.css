@@ -1,0 +1,90 @@
+.wt{--ease:cubic-bezier(.16,1,.3,1);--lime:#dcfc7c;position:fixed;inset:0;z-index:200;background:#050506;color:#fff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px calc(env(safe-area-inset-bottom,0px) + 18px);font-family:"Readex Pro",system-ui,sans-serif;overflow:hidden;touch-action:pan-y}
+.wt button{font-family:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.wt-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 0%,#dcfc7c18,transparent 55%);opacity:0;transition:opacity .5s var(--ease)}
+.wt-glow[data-step="2"]{opacity:1}
+.wt-top{position:relative;z-index:2;display:flex;align-items:center;gap:14px}
+.wt-bars{flex:1;display:flex;gap:6px}
+.wt-bars button{flex:1;height:18px;background:none;border:0;padding:0;display:flex;align-items:center}
+.wt-bars i{display:block;width:100%;height:3px;border-radius:3px;background:#ffffff26;position:relative;overflow:hidden}
+.wt-bars i::after{content:"";position:absolute;inset:0;background:#fff;transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+[dir=rtl] .wt-bars i::after{transform-origin:right}
+.wt-bars .done i::after,.wt-bars .on i::after{transform:scaleX(1)}
+.wt-skip{background:#ffffff14;border:0;color:#fffc;font-size:13px;padding:6px 14px;border-radius:999px}
+.wt-stage{position:relative;z-index:1;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:22px;padding-bottom:18px}
+.wt-stage.in-next{animation:wt-in-n .55s var(--ease) both}
+.wt-stage.in-prev{animation:wt-in-p .55s var(--ease) both}
+[dir=rtl] .wt-stage.in-next{animation-name:wt-in-p}
+[dir=rtl] .wt-stage.in-prev{animation-name:wt-in-n}
+@keyframes wt-in-n{from{opacity:0;transform:translateX(40px)}}
+@keyframes wt-in-p{from{opacity:0;transform:translateX(-40px)}}
+.wt-head{text-align:center}
+.wt-brand{font-family:"Dela Gothic One",sans-serif;font-size:40px;letter-spacing:.04em;line-height:1}
+.wt-head h2{font-size:22px;font-weight:700;line-height:1.3;margin:10px auto 0;max-width:320px}
+.wt-hint{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:#fffa;animation:wt-up .4s var(--ease) both}
+.wt-tap{display:none;width:10px;height:10px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 0 #dcfc7c88;animation:wt-ping 1.4s infinite}
+@keyframes wt-ping{70%{box-shadow:0 0 0 10px #dcfc7c00}100%{box-shadow:0 0 0 0 #dcfc7c00}}
+@keyframes wt-up{from{opacity:0;transform:translateY(8px)}}
+/* slide 1: bubbles */
+.wt-bubbles{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.wt-bub{position:relative;align-self:flex-start;max-width:82%;background:var(--c);color:#0b0b0c;border:0;border-radius:24px 24px 24px 6px;padding:14px 18px;font-size:17px;font-weight:600;line-height:1.3;text-align:start;animation:wt-drop .7s var(--ease) both;transition:transform .25s var(--ease),filter .25s}
+.wt-bub.r{align-self:flex-end;border-radius:24px 24px 6px 24px}
+.wt-bub:active{transform:scale(.95)}
+.wt-bub:not(.on){filter:saturate(.85)}
+.wt-bub.on{transform:scale(1.04);animation:wt-drop .7s var(--ease) both,wt-pop .35s var(--ease)}
+.wt-bub-ck{position:absolute;top:-8px;inset-inline-end:-8px;width:26px;height:26px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;font-size:14px;transform:scale(0);transition:transform .3s var(--ease);box-shadow:0 0 0 3px #050506}
+.wt-bub.on .wt-bub-ck{transform:scale(1)}
+@keyframes wt-drop{from{opacity:0;transform:translateY(-120px) scale(.9)}}
+@keyframes wt-pop{50%{transform:scale(1.1)}}
+.wt-bub.sent{animation:wt-send .5s var(--ease) forwards}
+.wt-bub.fade{animation:wt-out .35s ease forwards}
+@keyframes wt-send{30%{transform:scale(1.06)}100%{transform:translateY(-40px) scale(.9);opacity:0}}
+@keyframes wt-out{to{opacity:0;transform:scale(.92)}}
+/* slide 2: bot group chat */
+.wt-group{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.wt-group-head{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid #ffffff12}
+.wt-group-orbs{display:flex;align-items:center}
+.wt-group-orbs .ag-orb+.ag-orb{margin-inline-start:-6px}
+.wt-group-head b{display:block;font-size:15px;font-weight:700;color:#fff}
+.wt-group-head span{display:block;font-size:12px;color:#fff7}
+.wt-group-feed{display:flex;flex-direction:column;gap:12px}
+.wt-gmsg{display:flex;align-items:flex-end;gap:10px;animation:wt-msg-in .5s var(--ease) both}
+.wt-gorb{flex:none}
+.wt-gbub{background:#141418;border-radius:20px 20px 20px 6px;padding:10px 14px;max-width:82%}
+[dir=rtl] .wt-gbub{border-radius:20px 20px 6px 20px}
+.wt-gbub b{display:block;font-size:12px;font-weight:700;color:var(--c);margin-bottom:2px}
+.wt-gbub p{margin:0;font-size:14px;line-height:1.4;color:#fffe}
+@keyframes wt-msg-in{from{opacity:0;transform:translateY(16px) scale(.96)}}
+.wt-head-big{text-align:start}
+.wt-head-big h2,.wt-head-pro .wt-brand{font-family:"Dela Gothic One",sans-serif;font-weight:400}
+.wt-head-big h2{font-size:30px;line-height:1.15;margin:0;max-width:none}
+.wt-head-big p,.wt-head-pro p{margin:10px 0 0;font-size:15px;line-height:1.5;color:#fff9}
+/* slide 3: gold & silver mini-bots swarm + PRO perks card */
+.wt-glow[data-step="2"]{background:radial-gradient(90% 48% at 50% 6%,#e6cf9e24,#ffffff0d 45%,transparent 72%)}
+.wt-pro-hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;animation:wt-up .6s var(--ease) both}
+.wt-pro-swarm{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 0 22px}
+.wt-pro-swarm::before{content:"";position:absolute;inset:-6px 10%;border-radius:999px;background:radial-gradient(circle,#e6cf9e2e,#ffffff12 55%,transparent 75%);filter:blur(22px);pointer-events:none}
+.wt-pro-mini{position:relative;z-index:1;display:grid;place-items:center;animation:wt-float 3.2s ease-in-out infinite}
+.wt-pro-mini:nth-child(1),.wt-pro-mini:nth-child(5){transform:translateY(8px)}
+.wt-pro-mini:nth-child(2),.wt-pro-mini:nth-child(4){transform:translateY(-4px)}
+.wt-pro-mini:nth-child(3){transform:translateY(-10px)}
+@keyframes wt-float{0%,100%{translate:0 0}50%{translate:0 -7px}}
+.wt-pro-kicker{font-size:12px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:#e6cf9ecc;margin-bottom:8px}
+[dir=rtl] .wt-pro-kicker{letter-spacing:0;font-size:13px}
+.wt-pro-hero .wt-brand{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:42px;line-height:1;background:linear-gradient(105deg,#e4c686 0%,#f4f4f6 34%,#fff 46%,#d9b870 60%,#eef0f4 100%);background-size:240% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:wt-sheen 4.8s ease-in-out infinite}
+@keyframes wt-sheen{0%{background-position:100% 0}60%,100%{background-position:-50% 0}}
+.wt-limited{margin-top:12px;font-size:19px;font-weight:700;line-height:1.35;color:#f5f2ea;max-width:310px}
+.wt-pro-card{width:100%;margin-top:22px;padding:8px 18px;border-radius:22px;background:linear-gradient(160deg,#e6cf9e14,#ffffff0a 48%,#e6cf9e0a);border:1px solid #e6cf9e33;box-shadow:inset 0 1px 0 #ffffff22;backdrop-filter:blur(12px);text-align:start}
+.wt-pro-perk{display:flex;align-items:center;gap:12px;padding:12px 0;font-size:14.5px;font-weight:600;color:#f7f5f0;border-bottom:1px solid #e6cf9e1c}
+.wt-pro-perk:last-child{border-bottom:0}
+.wt-pro-ico{flex:none;color:#e6cf9e}
+.wt-pro-actions{position:relative;z-index:2;display:flex;flex-direction:column;gap:6px}
+.wt-pro-btn{width:100%;border:0;border-radius:999px;background:linear-gradient(135deg,#f6f4ee 0%,#e5cc93 52%,#f1f2f5 100%);color:#0b0b0c;font-size:18px;font-weight:800;padding:17px;box-shadow:0 12px 38px -10px #e5cc9375;transition:transform .2s var(--ease)}
+.wt-pro-btn:active{transform:scale(.97)}
+/* buttons */
+.wt-next{position:relative;z-index:2;border:0;border-radius:999px;background:#fff;color:#000;font-size:17px;font-weight:700;padding:17px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .2s var(--ease)}
+.wt-next:active{transform:scale(.97)}
+.wt-free{width:100%;padding:13px;border:0;border-radius:999px;background:none;color:#fff8;font-size:15px;font-weight:600}
+.wt-top{min-height:18px}
+/* Solid, top-most layer so the home screen never shows through the tour */
+.wt{z-index:2147483000!important;background:#050506!important;opacity:1!important;isolation:isolate}
+.wt-stage,.wt-top{background:transparent}

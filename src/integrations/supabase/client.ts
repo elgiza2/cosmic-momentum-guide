@@ -45,6 +45,49 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
   };
 }
 
+// Some networks block *.supabase.co. In the browser every request to the backend host
+// (this client, direct function calls, the native OAuth and Telegram clients) falls back,
+// after a network failure, to the app's own /api/sb relay and keeps using it on this device.
+const RELAY_FLAG = 'ceyo.sb.relay.v1';
+const BACKEND_ORIGIN = 'https://kcrssdgsefhpzoidlhhm.supabase.co';
+function installBackendRelay() {
+  if (typeof window === 'undefined' || !/^https?:$/.test(window.location.protocol)) return;
+  const w = window as Window & { __ceyoRelay?: boolean };
+  if (w.__ceyoRelay) return;
+  w.__ceyoRelay = true;
+  const origins = new Set([BACKEND_ORIGIN, (import.meta.env['VITE_SUPABASE_URL'] || '').replace(/\/+$/, '')].filter(Boolean));
+  const nativeFetch = window.fetch.bind(window);
+  const relayOn = () => { try { return localStorage.getItem(RELAY_FLAG) === '1'; } catch { return false; } };
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const origin = [...origins].find((o) => url.startsWith(`${o}/`));
+    if (!origin) return nativeFetch(input, init);
+    const target = `${window.location.origin}/api/sb${url.slice(origin.length)}`;
+    const viaRelay = () => input instanceof Request ? nativeFetch(new Request(target, input), init) : nativeFetch(target, init);
+    if (relayOn()) return viaRelay();
+    const copy = input instanceof Request ? input.clone() : null;
+    // A blocked network often hangs instead of failing, which held startup for minutes.
+    // Safe reads (GET/HEAD, not function calls) give up on the direct route after 6s and use the relay.
+    const method = (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    const canTimeout = (method === 'GET' || method === 'HEAD') && !url.includes('/functions/v1/');
+    const guard = canTimeout ? new AbortController() : null;
+    const outer = init?.signal || (input instanceof Request ? input.signal : undefined);
+    outer?.addEventListener('abort', () => guard?.abort(), { once: true });
+    const timer = guard ? setTimeout(() => guard.abort(), 6000) : undefined;
+    try {
+      return await nativeFetch(input instanceof Request && guard ? new Request(input, { signal: guard.signal }) : input, guard ? { ...init, signal: guard.signal } : init);
+    } catch (error) {
+      if (outer?.aborted) throw error;
+      const res = await (copy ? nativeFetch(new Request(target, copy), init) : nativeFetch(target, init));
+      try { localStorage.setItem(RELAY_FLAG, '1'); } catch { /* storage unavailable */ }
+      return res;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
+}
+installBackendRelay();
+
 
 function createSupabaseClient() {
   // Use import.meta.env for client-side (Vite build-time replacement)

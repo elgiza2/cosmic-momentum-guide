@@ -1,0 +1,5 @@
+<en-US>
+New animated launch: the Ceyo robot looks up, writes its name and changes shape while the app loads.
+Select text in any app and choose "Ask Ceyo". Long-press the Ceyo icon for New chat and Quick note.
+Smoother, app-like touch without accidental copy menus.
+</en-US>

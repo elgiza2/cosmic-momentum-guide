@@ -1,10 +1,3 @@
-/*
- * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
- * - Keep every @import in this top block, above @theme and the rest of the file. Install an
- *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
- *   build resolves @import from the filesystem. Load those with a <link> in the head() of
- *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
- */
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -13,10 +6,6 @@
 
 /*
  * Design system definition.
- *
- * The design lives in this file: oklch color tokens on the shadcn variables
- * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
- * new tokens as needed, font tokens, and custom styles and animations.
  *
  * The @theme inline block maps CSS custom properties to Tailwind utility
  * classes (e.g. --color-primary -> bg-primary, text-primary).
@@ -73,6 +62,7 @@
 }
 
 :root {
+
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
@@ -109,7 +99,6 @@
 }
 
 .dark {
-  color-scheme: dark;
   --background: oklch(0.129 0.042 264.695);
   --foreground: oklch(0.984 0.003 247.858);
   --card: oklch(0.208 0.042 265.755);
@@ -144,6 +133,7 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
+
 @layer base {
   * {
     border-color: var(--color-border);
@@ -154,3 +144,25 @@
     color: var(--color-foreground);
   }
 }
+
+/* Live "thinking" headline: a soft light sweeps across the text. */
+.thinking-shimmer {
+  background: linear-gradient(90deg, color-mix(in oklab, currentColor 45%, transparent) 0%, color-mix(in oklab, currentColor 45%, transparent) 35%, currentColor 50%, color-mix(in oklab, currentColor 45%, transparent) 65%, color-mix(in oklab, currentColor 45%, transparent) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: thinking-sweep 2.2s linear infinite;
+}
+[dir="rtl"] .thinking-shimmer { animation-direction: reverse; }
+@keyframes thinking-sweep { from { background-position: 125% 0; } to { background-position: -125% 0; } }
+
+/* Social post cards: platform brand accents */
+.social-story-ring { background: conic-gradient(from 210deg, oklch(0.75 0.17 75), oklch(0.62 0.24 15), oklch(0.55 0.25 330), oklch(0.75 0.17 75)); }
+.social-verified { color: oklch(0.62 0.19 250); }
+.social-follow { background: oklch(0.62 0.19 250); color: oklch(0.99 0 0); }
+.social-follow-text { color: oklch(0.62 0.19 250); }
+.social-logo-instagram { color: oklch(0.6 0.24 0); }
+.social-logo-youtube { color: oklch(0.58 0.24 28); }
+.social-logo-facebook, .social-logo-linkedin { color: oklch(0.55 0.18 255); }
+.social-logo-reddit { color: oklch(0.65 0.22 40); }

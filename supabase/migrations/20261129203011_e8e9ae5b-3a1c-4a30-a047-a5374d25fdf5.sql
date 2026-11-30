@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS agent_memories_bot_id_idx ON public.agent_memories (bot_id);

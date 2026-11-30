@@ -1,0 +1,1 @@
+- Default/neutral/solid Button variants use app-action semantic tokens from the active src/index.css entry. Why: shared plain CTAs must not inherit the retired gradient treatment or unrelated legacy primary colors.
