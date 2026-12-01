@@ -3,6 +3,7 @@ import { z } from "zod";
 import { disabledTools } from "@/lib/ceyo/botSkills";
 import { chatFailure } from "@/lib/ceyo/chatFailure";
 import { normalizeChatHistory } from "@/lib/ceyo/chatHistory";
+import { hasInteractiveHandoff, needsBrowserLogin } from "@/lib/ceyo/taskOutcome";
 
 export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
   POST: async ({ request }) => {
@@ -143,7 +144,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         } else {
           text = await runAgentLoop(system, turnHistory, emit, runSignal, poll, { usageOwner: userId, botId: conv.bot_id, conversationId: conv.id, disabledTools: disabledTools(bot?.look), deadlineMs: 20 * 60_000, chatModel: true, extras: tools, maxSteps: 30 });
         }
-        if (!text.trim() && !events.some((e) => e.type === "agent.tool_result" && ["ask_user", "connect_app", "request_integration_action"].includes(String(e.part && typeof e.part === "object" ? (e.part as Record<string, unknown>).tool_name : "")))) throw new Error("No answer was completed. Please try again.");
+        if (!text.trim() && !hasInteractiveHandoff(events)) throw new Error("No answer was completed. Please try again.");
         await endProgress();
         const { error } = await db.from("messages").upsert({ id: rid, conversation_id: conv.id, user_id: userId, bot_id: conv.bot_id, role: "assistant", content: text.trim(), metadata: { events: events.filter((e) => e.type.startsWith("agent.tool")), transcript: events } as never }, { onConflict: "id" });
         if (error) throw new Error(error.message);
@@ -167,7 +168,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         }
         if (!runSignal.aborted) emit({ id: `${rid}-error`, type: "session.error", message: error instanceof Error ? (/^(fetch failed|network|terminated)/i.test(error.message) ? "The connection dropped for a moment. Send it again and I'll pick up where I left off." : /[a-z]{4}/i.test(error.message) ? "Something went wrong and I couldn't finish. Please send it again." : error.message) : "I couldn't finish. Please send it again." });
       }
-      if (failed || runSignal.aborted) break;
+      if (failed || runSignal.aborted || needsBrowserLogin(events)) break;
       // Queue: messages sent while this reply ran each get their own answer, in order.
       const { data: waiting } = await db.from("messages").select("id").eq("conversation_id", conv.id).eq("role", "user").gt("created_at", turnCursor).contains("metadata", { queued: true }).limit(1);
       if (!waiting?.length) break;

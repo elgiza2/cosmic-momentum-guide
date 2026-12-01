@@ -43,13 +43,13 @@ export async function runJob(jobId: string): Promise<string> {
       job.system_prompt + "\nComplete this background task and export produced files. Only perform account actions explicitly authorized in the user's goal. If login is required, hand off and stop. No workspace or integration API actions are available; do not claim them.",
       [{ role: "user", content: job.goal }], (event) => { if (event.type !== "agent.reasoning") transcript.push(event); }, AbortSignal.timeout(8 * 60000), poll, { usageOwner: job.user_id, botId: job.bot_id, maxSteps: 40 },
     );
-    if (!text.trim()) throw new Error("No completed answer");
+    const waiting = needsBrowserLogin(transcript);
+    if (!text.trim() && !waiting) throw new Error("No completed answer");
     const { error } = await db.from("messages").upsert(
       { id: job.id, user_id: job.user_id, conversation_id: job.conversation_id, bot_id: job.bot_id, role: "assistant", content: text, metadata: { fromJob: job.id, transcript: transcript as never } },
       { onConflict: "id", ignoreDuplicates: true },
     );
     if (error) throw new Error(error.message);
-    const waiting = needsBrowserLogin(transcript);
     const { error: stateError } = await db.from("agent_jobs").update({ status: waiting ? "failed" : "completed", result: text, error: waiting ? "Sign-in required; send the task again after login" : null }).eq("id", job.id).eq("status", "running");
     if (stateError) throw new Error("Could not save task completion");
     await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", job.conversation_id);

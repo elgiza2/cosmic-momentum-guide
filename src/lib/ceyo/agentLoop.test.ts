@@ -3,6 +3,31 @@ import { runAgentLoop } from "./agentLoop.server";
 function reply(delta: object) { return new Response(`data: ${JSON.stringify({ choices: [{ delta }] })}\n\ndata: [DONE]\n\n`); }
 describe("steerable execution", () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+  it.each(["login", "show_user"])("pauses after %s without text or executing the next tool", async (action) => {
+    vi.stubEnv("CEREBRAS_API_KEY", "test-only");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const handoff = JSON.stringify({ type: "ceyo.widget", widget: "browser_handoff", handoff: "ceyo.browser_login" });
+    const browserRun = vi.fn(async () => handoff);
+    const nextRun = vi.fn(async () => "must not execute");
+    const fetcher = vi.fn().mockResolvedValue(reply({ tool_calls: [
+      { index: 0, id: "login", function: { name: "browser", arguments: JSON.stringify({ action }) } },
+      { index: 1, id: "next", function: { name: "next_tool", arguments: "{}" } },
+    ] }));
+    vi.stubGlobal("fetch", fetcher);
+    const events: Record<string, unknown>[] = [];
+    const result = await runAgentLoop("Partner", [{ role: "user", content: "Open sign-in" }], (event) => events.push(event), new AbortController().signal, async () => [], {
+      maxSteps: 1,
+      extras: [
+        { name: "browser", def: { type: "function", function: { name: "browser", parameters: { type: "object", properties: {} } } }, run: browserRun },
+        { name: "next_tool", def: { type: "function", function: { name: "next_tool", parameters: { type: "object", properties: {} } } }, run: nextRun },
+      ],
+    });
+    expect(result).toBe("");
+    expect(browserRun).toHaveBeenCalledWith({ action });
+    expect(nextRun).not.toHaveBeenCalled();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(events.some((event) => event.type === "agent.tool_result" && (event.part as Record<string, unknown>)?.result === handoff)).toBe(true);
+  });
   it("does not mark step exhaustion as completion", async () => {
     vi.stubEnv("CEREBRAS_API_KEY", "test-only");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");

@@ -21,6 +21,7 @@ import { compactMessages, createFailureTracker, looksLikeFakeToolCall, looksLike
 import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
+import { isInteractiveHandoff } from "./taskOutcome";
 /** @doc Bot reply loop: Cerebras streams the answer and may call web tools (Browserbase) several times before it finishes. */
 const CEREBRAS_URL = "https://api.cerebras.ai/v1/chat/completions";
 /** Cerebras fallback model (CoArena keys override it per request). */
@@ -481,11 +482,8 @@ export async function runAgentLoop(
       const check = failures.record(c.name, args, status === "ok");
       const blocked = status === "ok" ? blockedPageNote(result) : null;
       messages.push({ role: "tool", tool_call_id: c.id, content: [result, blocked, check.note].filter(Boolean).join("\n\n") });
-      if (status === "ok" && c.name === "browser" && args.action === "login") {
-        // The chat shows a browser card with an "I'm done" button that resumes this task.
-        return answer;
-      }
-      if (status === "ok" && (c.name === "ask_user" || c.name === "connect_app" || (c.name === "request_integration_action" && !/"executed":true/.test(result)))) return answer;
+      // login and show_user both yield the same card; do not run further tools until the user returns.
+      if (isInteractiveHandoff(c.name, status, result)) return answer;
     }
     if (redirected) continue;
   }

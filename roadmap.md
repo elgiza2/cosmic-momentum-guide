@@ -1,5 +1,11 @@
 # Roadmap — Android 1.3.0
 
+## Current pass — browser login handoff errors
+- [x] Treat successful login/show_user cards as a paused turn, not an empty-answer failure; stop subsequent tools and preserve background handoff cards.
+- [x] 39 regression tests and automatic build; stream tests verify persisted cards and no session.error, while genuine empty replies remain errors.
+- [x] Publication requested on cosmic-momentum-guide.lovable.app; deployment completion is not confirmed by scheduling.
+- [ ] Signed-in login/I'm done/readback — blocked by unavailable user-managed app session.
+
 ## Current pass — Hyperbrowser disconnect recovery
 - [x] Keep new and resumed Hyperbrowser sessions alive after each CDP step.
 - [x] 32 regression tests and live Google sign-in disconnect/reconnect check: baseline closed, fixed remained active through two disconnects; temporary sessions stopped.
