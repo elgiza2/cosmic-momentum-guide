@@ -3,7 +3,7 @@
 ## Current pass — Hyperbrowser disconnect recovery
 - [x] Keep new and resumed Hyperbrowser sessions alive after each CDP step.
 - [x] 32 regression tests and live Google sign-in disconnect/reconnect check: baseline closed, fixed remained active through two disconnects; temporary sessions stopped.
-- [ ] Publish the verified fix to the current test host.
+- [x] Publication requested for cosmic-momentum-guide.lovable.app; deployment completion and signed-in Android flow remain unverified.
 
 ## Current pass — Hyperbrowser
 - [x] Secure credential configured and owner/bot profile field added.
