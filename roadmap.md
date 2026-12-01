@@ -1,11 +1,13 @@
 # Roadmap — Android 1.3.0
 
 ## Current pass — 2026-12-01 (requested Ceyo test APK + current-site publication)
-- [ ] Publish current web app to its Lovable URL; keep production domain unchanged.
-- [ ] Build signed ceyo test APK pointing at the newly published host, and provide download.
-- [ ] Check existing Google Play verification/key configuration before asking for credentials.
-- [ ] Configure/verify Play products if operator access is available; otherwise report exact blocker.
-- [ ] Run focused Android/payment tests and inspect APK signature, host and private-file exclusion.
+- [x] Initial publication requested; host returned 200. Final publication requested after saving changes; production domain unchanged.
+- [x] Signed ceyo test APK code 14 built for cosmic-momentum-guide.lovable.app; verified downloadable.
+- [x] Uploaded signing kit includes Google service account; saved in service-only Vault and wired into verification.
+- [x] Six subscriptions + first-month/trial offers verified ACTIVE; six gift products created and verified ACTIVE. Google regional maximums exclude some annual gift markets (Ultra yearly in Egypt); prices unchanged.
+- [x] 24 focused web tests + 23 native tests; APK signature/alignment/host/name/private-file exclusion verified.
+- [ ] Real-device purchase and license-tester verification — requires an Android device and permitted Google Play tester account; external Supabase session cannot be minted here.
+- Google rejected first-two-months (only one paid phase allowed); current first-month fallback retained. Second-month design is not part of this release.
 
 
 ## Current pass — 2026-12-01 (gift cards on Play, paywall look, copy, browser)
@@ -13,7 +15,7 @@
 - [x] Copy button in the long-press message menu.
 - [x] Bot browser continues in the same window across replies; leases always released.
 - [x] Gift card Google Play purchase: web, server verification and Android plugin code written.
-- [ ] Owner: create the 6 one-time products in Play Console (ceyo_gift_<plus|pro|ultra>_<monthly|yearly>, prices as in PLAY_GIFT_CATALOG) and ship a new Android build; the plugin change is not compiled or device-tested.
+- [x] Six one-time products created/activated; new APK compiled, signed and tested. Real-device payment remains unverified.
 - [ ] Owner: Browserbase account returns HTTP 402 (payment required); add credit or a Browser Use key, otherwise the browser cannot open.
 
 ## Current pass — 2026-11-30

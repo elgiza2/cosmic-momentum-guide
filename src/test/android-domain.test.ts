@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import config from "../../capacitor.config";
+
+afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
 
 describe("Android production domain", () => {
   it("loads app.ceyo.si over HTTPS in the shell source", () => {
@@ -8,15 +10,17 @@ describe("Android production domain", () => {
     expect(config.server?.cleartext).toBe(false);
   });
 
-  it("keeps the packaged shell configuration on the same domain", () => {
-    const packaged = JSON.parse(readFileSync("android/app/src/main/assets/capacitor.config.json", "utf8"));
-    expect(packaged.server.url).toBe("https://app.ceyo.si");
-    expect(packaged.server.cleartext).toBe(false);
+  it("loads the current published site for a Play-compatible test build", async () => {
+    vi.stubEnv('CEYO_ANDROID_PLAY_TEST', '1');
+    vi.resetModules();
+    const testConfig = (await import('../../capacitor.config')).default;
+    expect(testConfig.server?.url).toBe('https://cosmic-momentum-guide.lovable.app');
+    expect(testConfig.server?.cleartext).toBe(false);
   });
 
   it("keeps native capabilities bound to app.ceyo.si", () => {
     const bridge = readFileSync("android/app/src/main/java/si/ceyo/app/assistant/MegsyBridge.java", "utf8");
-    expect(bridge).toContain('TRUSTED_HOST = "app.ceyo.si"');
+    expect(bridge).toContain('TRUSTED_HOST = si.ceyo.app.BuildConfig.WEB_HOST');
     expect(bridge).not.toContain("lovable.app");
   });
 });

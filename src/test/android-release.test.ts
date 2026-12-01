@@ -9,6 +9,6 @@ describe("Android 1.3.0 release", () => {
   });
 
   it("increments the upload code beyond the previously uploaded version 9", () => {
-    expect(gradle).toContain("versionCode = (System.getenv('CEYO_ANDROID_VERSION_CODE') ?: '10').toInteger()");
+    expect(gradle).toContain("versionCode = (System.getenv('CEYO_ANDROID_VERSION_CODE') ?: '14').toInteger()");
   });
 });

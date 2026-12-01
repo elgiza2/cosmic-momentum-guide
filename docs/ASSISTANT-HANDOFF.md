@@ -1,9 +1,11 @@
 # Assistant repair — living handoff
 
-Updated: 2026-11-30. Phase: Ceyo Try 1.3.0-try/versionCode 11 rebuilt and signed with the newly uploaded signing kit. Arm64 APK is 54,216,330 bytes; signature, alignment, package identity, test host and private-file exclusion verified. This is a test APK, not a new Play upload.
+Updated: 2026-12-01. Current phase: signed ceyo test 1.3.0/code 14, package si.ceyo.app, current host cosmic-momentum-guide.lovable.app. Six subscription products/first-month/trial offers and six gift products verified ACTIVE; Vault-backed Play verification implemented. 24 focused web tests + 23 native tests pass; APK signature, 16KB alignment and private-file exclusion verified. No phone/payment transaction verification. Production domain unchanged.
+
+Prior phase: Ceyo Try 1.3.0-try/versionCode 11 rebuilt and signed with the newly uploaded signing kit. Arm64 APK is 54,216,330 bytes; signature, alignment, package identity, test host and private-file exclusion verified. This is a test APK, not a new Play upload.
 
 ## Current release boundaries
-- Trial web host is https://starlight-momentum-compass.lovable.app; production remains https://app.ceyo.si. The published trial host returned HTTP 200 and rejected an unauthenticated native voice request with HTTP 401.
+- Current test web host is https://cosmic-momentum-guide.lovable.app; previous test host was https://starlight-momentum-compass.lovable.app; production remains https://app.ceyo.si. The published trial host returned HTTP 200 and rejected an unauthenticated native voice request with HTTP 401.
 - Source implements a transparent system splash followed by one 3-second-minimum home AgentOrb; native gallery thumbnails with original URI attachment; standalone authenticated Deepgram voice and a single call service; policy-gated full-screen ringing; centered widget task entry and private local voice memos.
 - The native assistant uses an encrypted expiring user session and the owner's saved primary-bot voice. Sign in and initialize a voice call inside Ceyo once before standalone activation; microphone/overlay access is requested at use.
 - Standalone live voice is conversational, not an independent action-execution engine. Wake-up intents in text use existing authenticated scheduled-call tools; direct native OCR/link tools, offline history/trash and Play trial activation remain separate unfinished work.

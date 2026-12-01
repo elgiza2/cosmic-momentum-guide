@@ -4,13 +4,12 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { priceOf, playProductId, playGiftProductId, type BillingInterval, type Tier } from "./plans";
 import { newGiftCode } from "./giftCode";
 import { PaymentsUnavailable } from "./kashier.server";
+import { googlePlayConfiguration } from "./playCredentials.server";
 
 const db = () => supabaseAdmin as any;
 
 async function playToken() {
-  const raw = process.env.GOOGLE_PLAY_SERVICE_ACCOUNT;
-  const pkg = process.env.GOOGLE_PLAY_PACKAGE_NAME;
-  if (!raw || !pkg) throw new PaymentsUnavailable("Google Play billing is not configured");
+  const { raw, pkg } = await googlePlayConfiguration();
   const sa = JSON.parse(raw) as { client_email: string; private_key: string };
   const key = await importPKCS8(sa.private_key, "RS256");
   const now = Math.floor(Date.now() / 1000);

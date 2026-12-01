@@ -1,5 +1,7 @@
 apply plugin: 'com.android.application'
 
+def testShell = System.getenv("CEYO_ANDROID_TRY") == "1" || System.getenv("CEYO_ANDROID_PLAY_TEST") == "1"
+
 android {
     androidResources { noCompress += ["onnx"] }
     splits { abi { enable true; reset(); include "arm64-v8a", "armeabi-v7a"; universalApk false } }
@@ -9,12 +11,12 @@ android {
         applicationId (System.getenv("CEYO_ANDROID_TRY") == "1" ? "si.ceyo.app.trial" : "si.ceyo.app")
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode = (System.getenv('CEYO_ANDROID_VERSION_CODE') ?: '13').toInteger()
+        versionCode = (System.getenv('CEYO_ANDROID_VERSION_CODE') ?: '14').toInteger()
         versionName (System.getenv("CEYO_ANDROID_TRY") == "1" ? "1.3.0-try" : "1.3.0")
-        resValue "string", "app_name", System.getenv("CEYO_ANDROID_TRY") == "1" ? "Ceyo Try" : "Ceyo"
-        resValue "string", "title_activity_main", System.getenv("CEYO_ANDROID_TRY") == "1" ? "Ceyo Try" : "Ceyo"
+        resValue "string", "app_name", testShell ? "ceyo test" : "Ceyo"
+        resValue "string", "title_activity_main", testShell ? "ceyo test" : "Ceyo"
         // Test builds load the Lovable published app while in testing; store builds keep the production host.
-        buildConfigField "String", "WEB_HOST", System.getenv("CEYO_ANDROID_TRY") == "1" ? '"starlight-momentum-compass.lovable.app"' : '"app.ceyo.si"'
+        buildConfigField "String", "WEB_HOST", testShell ? '"cosmic-momentum-guide.lovable.app"' : '"app.ceyo.si"'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
