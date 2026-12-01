@@ -1,6 +1,8 @@
 # Assistant repair — living handoff
 
-Updated: 2026-12-01. Current phase: signed ceyo test 1.3.0/code 14, package si.ceyo.app, current host cosmic-momentum-guide.lovable.app. Six subscription products/first-month/trial offers and six gift products verified ACTIVE; Vault-backed Play verification implemented. 24 focused web tests + 23 native tests pass; APK signature, 16KB alignment and private-file exclusion verified. No phone/payment transaction verification. Production domain unchanged.
+Updated: 2026-12-01. Current phase: signed isolated ceyo test 1.3.0-try/code 15, package si.ceyo.app.trial, current host cosmic-momentum-guide.lovable.app; user requested installation alongside production. Six focused web tests + 23 native tests pass; APK identity, signature, 16KB alignment and private-file exclusion verified. APK is 66,920,889 bytes. Delivery pointer: src/assets/ceyo-test-isolated-v15.apk.asset.json. Separate-package Play purchases are unsupported; no web checkout added. No physical-device installation verification. Production configuration/domain unchanged.
+
+Previous phase: Play-compatible ceyo test 1.3.0/code 14 used package si.ceyo.app. Six subscription products/first-month/trial offers and six gift products verified ACTIVE; Vault-backed Play verification implemented. 24 focused web tests + 23 native tests passed. No phone/payment transaction verification.
 
 Prior phase: Ceyo Try 1.3.0-try/versionCode 11 rebuilt and signed with the newly uploaded signing kit. Arm64 APK is 54,216,330 bytes; signature, alignment, package identity, test host and private-file exclusion verified. This is a test APK, not a new Play upload.
 

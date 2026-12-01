@@ -1,5 +1,10 @@
 # Roadmap — Android 1.3.0
 
+## Current pass — 2026-12-01 (isolated test installation)
+- [x] Built and delivered signed `ceyo test` code 15 with package `si.ceyo.app.trial` on the current published host, separate from production.
+- [x] Verified actual APK identity, signature, 16KB alignment, host and private-file exclusion; 6 focused web tests + 23 native tests pass. Google Play purchases are not supported by this separate package.
+- [ ] Physical-device installation check — requires the user's Android phone; APK package separation verified here.
+
 ## Current pass — 2026-12-01 (requested Ceyo test APK + current-site publication)
 - [x] Initial publication requested; host returned 200. Final publication requested after saving changes; production domain unchanged.
 - [x] Signed ceyo test APK code 14 built for cosmic-momentum-guide.lovable.app; verified downloadable.
