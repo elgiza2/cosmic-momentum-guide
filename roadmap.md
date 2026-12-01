@@ -1,5 +1,12 @@
 # Roadmap — Android 1.3.0
 
+## Current pass — Hyperbrowser
+- [x] Secure credential configured and owner/bot profile field added.
+- [x] Hyperbrowser primary provider with persisted sign-ins and existing live handoff/recovery.
+- [ ] Multiple Hyperbrowser keys: automatic LRU distribution, confirmed-failure rotation and account-bound saved profiles.
+- [ ] Focused tests and live profile persistence verification.
+- [ ] Signed-in chat login/readback — requires a real app session.
+
 ## Current pass — 2026-12-01 (isolated test installation)
 - [x] Built and delivered signed `ceyo test` code 15 with package `si.ceyo.app.trial` on the current published host, separate from production.
 - [x] Verified actual APK identity, signature, 16KB alignment, host and private-file exclusion; 6 focused web tests + 23 native tests pass. Google Play purchases are not supported by this separate package.

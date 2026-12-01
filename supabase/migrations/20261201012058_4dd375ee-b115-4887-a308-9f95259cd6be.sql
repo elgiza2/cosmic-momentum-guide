@@ -1,0 +1,1 @@
+ALTER TABLE public.agent_browser_contexts ADD COLUMN IF NOT EXISTS hyperbrowser_profile_id text;

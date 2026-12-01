@@ -111,6 +111,7 @@ export type Database = {
           browser_use_profile_id: string | null
           context_id: string | null
           created_at: string
+          hyperbrowser_profile_id: string | null
           id: string
           lease_token: string | null
           lease_until: string | null
@@ -128,6 +129,7 @@ export type Database = {
           browser_use_profile_id?: string | null
           context_id?: string | null
           created_at?: string
+          hyperbrowser_profile_id?: string | null
           id?: string
           lease_token?: string | null
           lease_until?: string | null
@@ -145,6 +147,7 @@ export type Database = {
           browser_use_profile_id?: string | null
           context_id?: string | null
           created_at?: string
+          hyperbrowser_profile_id?: string | null
           id?: string
           lease_token?: string | null
           lease_until?: string | null
@@ -2447,6 +2450,7 @@ export type Database = {
           browser_use_profile_id: string | null
           context_id: string | null
           created_at: string
+          hyperbrowser_profile_id: string | null
           id: string
           lease_token: string | null
           lease_until: string | null
