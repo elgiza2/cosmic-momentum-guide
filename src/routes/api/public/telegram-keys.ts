@@ -20,10 +20,11 @@ export function telegramAdminIds(config: string | undefined): number[] {
   return (config ?? "").split(",").map((v) => v.trim()).filter((v) => /^[1-9]\d*$/.test(v)).map(Number).filter(Number.isSafeInteger);
 }
 
-type ProviderId = "cerebras" | "browserbase" | "composio" | "e2b" | "pexels" | "pixabay" | "apify" | "deepgram" | "cartesia" | "anam" | "telnyx" | "kashier_merchant_id" | "kashier_api_key";
+type ProviderId = "cerebras" | "browserbase" | "hyperbrowser" | "composio" | "e2b" | "pexels" | "pixabay" | "apify" | "deepgram" | "cartesia" | "anam" | "telnyx" | "kashier_merchant_id" | "kashier_api_key";
 const PROVIDERS: Record<ProviderId, { label: string; icon: string; use: string }> = {
   cerebras: { label: "Cerebras", icon: "🧠", use: "ذكاء اصطناعي — ردود الوكلاء" },
   browserbase: { label: "Browserbase", icon: "🌐", use: "كمبيوتر — تصفح الويب" },
+  hyperbrowser: { label: "Hyperbrowser", icon: "🌐", use: "متصفح — جلسات محفوظة" },
   e2b: { label: "E2B", icon: "💻", use: "كمبيوتر — تشغيل الأكواد والملفات" },
   deepgram: { label: "Deepgram", icon: "🎙️", use: "صوت — تحويل الكلام لنص والمكالمات" },
   cartesia: { label: "Cartesia", icon: "🔊", use: "صوت — نطق الردود والتعليق الصوتي" },
@@ -53,6 +54,7 @@ async function validateKey(p: ProviderId, key: string): Promise<boolean> {
   const checks: Partial<Record<ProviderId, () => Promise<Response>>> = {
     cerebras: () => fetch("https://api.cerebras.ai/v1/models", { headers: { Authorization: `Bearer ${key}` } }),
     browserbase: () => fetch("https://api.browserbase.com/v1/projects", { headers: { "X-BB-API-Key": key } }),
+    hyperbrowser: () => fetch("https://api.hyperbrowser.ai/api/sessions?limit=1", { headers: { "x-api-key": key } }),
     pexels: () => fetch("https://api.pexels.com/v1/search?query=test&per_page=1", { headers: { Authorization: key } }),
     pixabay: () => fetch(`https://pixabay.com/api/?key=${encodeURIComponent(key)}&q=test&per_page=3`),
     e2b: () => fetch("https://api.e2b.app/sandboxes", { headers: { "X-API-Key": key } }),

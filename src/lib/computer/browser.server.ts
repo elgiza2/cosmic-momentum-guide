@@ -1,4 +1,4 @@
-import { getProviderKey, isKeyFailure, markProviderKeyFailed } from "@/lib/keys/providerKey";
+import { getProviderKey, getProviderKeyChoice, getProviderKeyById, isKeyFailure, markProviderKeyFailed, markProviderKeyOk } from "@/lib/keys/providerKey";
 import { browserAction, publicBrowserUrl, browserSessionLifetime, browserRecovery, withBrowserTimeout, BROWSER_SESSION_MS, canResumeBrowser, keepBrowserOpen, browserNeverConnected } from "./browserRules";
 import { directBrowser } from "./directBrowser.server";
 import { browserUse, browserUseCanFallback } from "./browserUse.server";
@@ -9,9 +9,9 @@ const PROVIDER_STATUS: Record<number, string> = {
   401: "API key rejected", 402: "payment required: the Browserbase account has no remaining credit or plan",
   403: "access denied", 429: "rate limited", 503: "provider unavailable",
 };
-type Session = { id: string; connectUrl: string; key: string; expiresAt: number; liveUrl: () => Promise<string | null>; stop: () => Promise<unknown> };
+type Session = { id: string; keyId?: string; connectUrl: string; key: string; expiresAt: number; liveUrl: () => Promise<string | null>; stop: () => Promise<unknown> };
 const LEASE_MS = 12 * 60_000;
-type SessionPatch = Partial<Record<"session_id" | "session_provider" | "session_connect_url" | "session_live_url" | "session_expires_at" | "lease_until", string | null>>;
+type SessionPatch = Partial<Record<"session_id" | "session_key_id" | "session_provider" | "session_connect_url" | "session_live_url" | "session_expires_at" | "lease_until", string | null>>;
 export function createBotBrowser(userId: string, botId: string) {
   let session: Session | null = null;
   const token = crypto.randomUUID();
@@ -26,10 +26,11 @@ export function createBotBrowser(userId: string, botId: string) {
   };
   /** The open window is saved so the next reply continues in it instead of starting a blank browser. */
   async function remember(s: Session, provider: "hyperbrowser" | "browser_use" | "browserbase", liveUrl: string | null) {
-    await (await mine())({ session_id: s.id, session_provider: provider, session_connect_url: s.connectUrl, session_live_url: liveUrl, session_expires_at: new Date(s.expiresAt).toISOString() });
+    const saved = await (await mine())({ session_id: s.id, session_key_id: s.keyId ?? null, session_provider: provider, session_connect_url: s.connectUrl, session_live_url: liveUrl, session_expires_at: new Date(s.expiresAt).toISOString() });
+    if (saved.error) throw new Error("Browser session could not be saved");
   }
   async function forget() {
-    await (await mine())({ session_id: null, session_provider: null, session_connect_url: null, session_live_url: null, session_expires_at: null });
+    await (await mine())({ session_id: null, session_key_id: null, session_provider: null, session_connect_url: null, session_live_url: null, session_expires_at: null });
   }
   async function dropSession() {
     const old = session; session = null;
@@ -90,32 +91,43 @@ export function createBotBrowser(userId: string, botId: string) {
     // Continue in the window an earlier reply (or the user's sign-in) left open.
     if (row.session_id && row.session_connect_url && row.session_provider && canResumeBrowser(row.session_expires_at)) {
       const id = row.session_id, bu = row.session_provider === "browser_use", hb = row.session_provider === "hyperbrowser", live = row.session_live_url, project = row.project_id;
-      const key = (await getProviderKey(hb ? "hyperbrowser" : bu ? "browser_use" : "browserbase")) ?? "";
+      const key = (hb ? await getProviderKeyById("hyperbrowser", row.session_key_id ?? "env") : await getProviderKey(bu ? "browser_use" : "browserbase")) ?? "";
       session = {
-        id, key, connectUrl: row.session_connect_url, expiresAt: Date.parse(row.session_expires_at ?? ""),
+        id, key, ...(hb ? { keyId: row.session_key_id ?? "env" } : {}), connectUrl: row.session_connect_url, expiresAt: Date.parse(row.session_expires_at ?? ""),
         liveUrl: async () => (bu || hb ? live : (await api(key, `/sessions/${id}/debug`)).debuggerFullscreenUrl),
         stop: async () => { if (!key) return; if (hb) await hyperbrowser(key).stop(id); else if (bu) await browserUse(key).stop(id); else await api(key, `/sessions/${id}`, { status: "REQUEST_RELEASE", projectId: project }); },
       };
       return session;
     }
-    const hyperKey = await getProviderKey("hyperbrowser");
-    if (hyperKey) {
+    const failedHyperKeys: string[] = [];
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const existingProfiles = row.hyperbrowser_profiles && typeof row.hyperbrowser_profiles === "object" && !Array.isArray(row.hyperbrowser_profiles) ? row.hyperbrowser_profiles : {};
+      const choice = await getProviderKeyChoice("hyperbrowser", failedHyperKeys, Object.keys(existingProfiles));
+      if (!choice) break;
+      const hyperKey = choice.key;
       const provider = hyperbrowser(hyperKey);
       try {
-        const profileId = row.hyperbrowser_profile_id || await provider.createProfile();
-        if (!row.hyperbrowser_profile_id) {
-          const saved = await db.from("agent_browser_contexts").update({ hyperbrowser_profile_id: profileId }).eq("bot_id", botId).eq("user_id", userId).eq("lease_token", token).select("id").maybeSingle();
+        const profiles = row.hyperbrowser_profiles && typeof row.hyperbrowser_profiles === "object" && !Array.isArray(row.hyperbrowser_profiles) ? { ...row.hyperbrowser_profiles } : {};
+        const previous = profiles[choice.id];
+        const profileId = typeof previous === "string" ? previous : await provider.createProfile();
+        if (typeof previous !== "string") {
+          profiles[choice.id] = profileId;
+          const saved = await db.from("agent_browser_contexts").update({ hyperbrowser_profiles: profiles }).eq("bot_id", botId).eq("user_id", userId).eq("lease_token", token).select("id").maybeSingle();
           if (saved.error || !saved.data) throw new Error("Browser profile could not be saved");
+          row.hyperbrowser_profiles = profiles;
         }
         const created = await provider.open(profileId);
-        session = { id: created.id, key: hyperKey, connectUrl: created.wsEndpoint, expiresAt: Date.now() + BROWSER_SESSION_MS, liveUrl: async () => created.liveUrl, stop: () => provider.stop(created.id) };
+        session = { id: created.id, keyId: choice.id, key: hyperKey, connectUrl: created.wsEndpoint, expiresAt: Date.now() + BROWSER_SESSION_MS, liveUrl: async () => created.liveUrl, stop: () => provider.stop(created.id) };
         await remember(session, "hyperbrowser", created.liveUrl);
+        await markProviderKeyOk("hyperbrowser", hyperKey).catch(() => undefined);
         return session;
       } catch (error) {
         if (!hyperbrowserCanFallback(error)) {
           uncertain = true;
           throw new Error("Hyperbrowser could not confirm a session; try again later");
         }
+        failedHyperKeys.push(hyperKey);
+        if (error instanceof Error && "status" in error && typeof error.status === "number") await markProviderKeyFailed("hyperbrowser", hyperKey, error.status).catch(() => undefined);
       }
     }
     const primaryKey = await getProviderKey("browser_use");

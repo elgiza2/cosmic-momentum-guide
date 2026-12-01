@@ -1,0 +1,1 @@
+ALTER TABLE public.agent_browser_contexts ADD COLUMN IF NOT EXISTS hyperbrowser_profiles jsonb NOT NULL DEFAULT '{}'::jsonb, ADD COLUMN IF NOT EXISTS session_key_id text; UPDATE public.agent_browser_contexts SET hyperbrowser_profiles = jsonb_build_object('env', hyperbrowser_profile_id) WHERE hyperbrowser_profile_id IS NOT NULL AND hyperbrowser_profiles = '{}'::jsonb;

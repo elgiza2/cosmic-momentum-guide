@@ -112,6 +112,7 @@ export type Database = {
           context_id: string | null
           created_at: string
           hyperbrowser_profile_id: string | null
+          hyperbrowser_profiles: Json
           id: string
           lease_token: string | null
           lease_until: string | null
@@ -119,6 +120,7 @@ export type Database = {
           session_connect_url: string | null
           session_expires_at: string | null
           session_id: string | null
+          session_key_id: string | null
           session_live_url: string | null
           session_provider: string | null
           updated_at: string
@@ -130,6 +132,7 @@ export type Database = {
           context_id?: string | null
           created_at?: string
           hyperbrowser_profile_id?: string | null
+          hyperbrowser_profiles?: Json
           id?: string
           lease_token?: string | null
           lease_until?: string | null
@@ -137,6 +140,7 @@ export type Database = {
           session_connect_url?: string | null
           session_expires_at?: string | null
           session_id?: string | null
+          session_key_id?: string | null
           session_live_url?: string | null
           session_provider?: string | null
           updated_at?: string
@@ -148,6 +152,7 @@ export type Database = {
           context_id?: string | null
           created_at?: string
           hyperbrowser_profile_id?: string | null
+          hyperbrowser_profiles?: Json
           id?: string
           lease_token?: string | null
           lease_until?: string | null
@@ -155,6 +160,7 @@ export type Database = {
           session_connect_url?: string | null
           session_expires_at?: string | null
           session_id?: string | null
+          session_key_id?: string | null
           session_live_url?: string | null
           session_provider?: string | null
           updated_at?: string
@@ -2451,6 +2457,7 @@ export type Database = {
           context_id: string | null
           created_at: string
           hyperbrowser_profile_id: string | null
+          hyperbrowser_profiles: Json
           id: string
           lease_token: string | null
           lease_until: string | null
@@ -2458,6 +2465,7 @@ export type Database = {
           session_connect_url: string | null
           session_expires_at: string | null
           session_id: string | null
+          session_key_id: string | null
           session_live_url: string | null
           session_provider: string | null
           updated_at: string

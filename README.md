@@ -570,6 +570,11 @@ bunx vitest run
 
 ## Current work
 
+### Hyperbrowser — 2026-12-01
+- Hyperbrowser is the primary browser provider; Browser Use and Browserbase remain standbys. Its credential is securely configured. Updated browser profiles persist cookies/storage per owner, bot and key account, and existing windows resume with their exact key reference.
+- Multiple keys can be added through the owner-only Telegram provider menu. New bot sessions use the existing least-used pool; returning bots prefer a usable saved-profile key to preserve sign-ins. Confirmed rejections cool down and rotate to another key; ambiguous starts are not replayed. Different provider accounts do not share login state.
+- Verification: 30 focused tests pass; real Hyperbrowser profile creation, two remote browser sessions, cookie and local-storage readback both passed, then test sessions/profile were removed. Tests cover persistence, distribution, failed/cooling keys and exact reattachment; preview build OK. Signed-in app chat remains unverified because this user-managed backend cannot mint a sandbox session. No new database warnings; 24 unrelated findings predate the migrations. Publication has not been requested in this pass.
+
 ### Gift cards, referral art and group finishing — 2026-11-30
 - Added `/settings/gift-cards` with stacked collectible-card artwork, plan/interval selection, existing verified Kashier checkout, purchaser purchase history, copyable paid codes, and atomic signed-in redemption. Gift orders use `payment_orders.purpose='gift'`; verified settlement activates the card rather than subscribing the purchaser, and redemption activates or extends the recipient plan once.
 - Redesigned `/settings/referrals` around the same shared card artwork, preserving its owner-bound referral RPC, link, sharing, statistics and payout flow. Group management also gained one-click Add all bots, Save only when dirty, and shorter permission labels without Telegram-style descriptive copy.

@@ -3,8 +3,8 @@
 ## Current pass — Hyperbrowser
 - [x] Secure credential configured and owner/bot profile field added.
 - [x] Hyperbrowser primary provider with persisted sign-ins and existing live handoff/recovery.
-- [ ] Multiple Hyperbrowser keys: automatic LRU distribution, confirmed-failure rotation and account-bound saved profiles.
-- [ ] Focused tests and live profile persistence verification.
+- [x] Multiple Hyperbrowser keys: automatic LRU distribution, confirmed-failure rotation and account-bound saved profiles; owner Telegram intake enabled.
+- [x] 30 focused tests and live two-session cookie/local-storage persistence verification; temporary profiles/sessions removed.
 - [ ] Signed-in chat login/readback — requires a real app session.
 
 ## Current pass — 2026-12-01 (isolated test installation)
@@ -28,7 +28,7 @@
 - [x] Bot browser continues in the same window across replies; leases always released.
 - [x] Gift card Google Play purchase: web, server verification and Android plugin code written.
 - [x] Six one-time products created/activated; new APK compiled, signed and tested. Real-device payment remains unverified.
-- [ ] Owner: Browserbase account returns HTTP 402 (payment required); add credit or a Browser Use key, otherwise the browser cannot open.
+- [x] Browserbase HTTP 402 blocker bypassed with configured, live-verified Hyperbrowser primary; Browserbase remains an optional standby.
 
 ## Current pass — 2026-11-30
 - [x] Production release AAB (si.ceyo.app, versionCode 13, app.ceyo.si host, signed); Play products, base plans, 3-day trial and first-month offers verified active via Play API.

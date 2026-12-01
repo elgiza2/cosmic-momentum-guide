@@ -32,6 +32,11 @@ function adminDb() {
 
 /** Picks one usable key; `exclude` skips keys that already failed in this request. */
 export async function getProviderKey(provider: KeyProvider, exclude: string[] = []): Promise<string | null> {
+  return (await getProviderKeyChoice(provider, exclude))?.key ?? null;
+}
+
+/** The row id is a non-secret account binding; never persist key material in session rows. */
+export async function getProviderKeyChoice(provider: KeyProvider, exclude: string[] = [], preferredIds: string[] = []): Promise<{ id: string; key: string } | null> {
   const db = adminDb();
   if (db) {
     const { data } = await db
@@ -45,14 +50,22 @@ export async function getProviderKey(provider: KeyProvider, exclude: string[] = 
       (r) => r.api_key && !exclude.includes(r.api_key) && (!r.cooldown_until || new Date(r.cooldown_until).getTime() < Date.now()),
     );
     const pool = usable.slice(0, 3);
-    const row = pool[Math.floor(Math.random() * pool.length)];
+    const row = usable.find((r) => preferredIds.includes(r.id)) ?? pool[Math.floor(Math.random() * pool.length)];
     if (row?.api_key) {
-      void db.from("provider_api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", row.id);
-      return row.api_key;
+      await db.from("provider_api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", row.id);
+      return { id: row.id, key: row.api_key };
     }
   }
   const env = process.env[ENV[provider]]?.trim() || null;
-  return env && !exclude.includes(env) ? env : null;
+  return env && !exclude.includes(env) ? { id: "env", key: env } : null;
+}
+
+export async function getProviderKeyById(provider: KeyProvider, id: string): Promise<string | null> {
+  if (id === "env") return process.env[ENV[provider]]?.trim() || null;
+  const db = adminDb();
+  if (!db) return null;
+  const { data } = await db.from("provider_api_keys").select("api_key").eq("id", id).eq("provider", provider).eq("status", "active").maybeSingle();
+  return data?.api_key || null;
 }
 
 /** 401/403 = key disabled after 3 strikes; 402/429/5xx = short cooldown. */
