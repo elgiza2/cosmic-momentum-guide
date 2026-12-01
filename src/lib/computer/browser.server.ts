@@ -2,7 +2,7 @@ import { getProviderKey, getProviderKeyChoice, getProviderKeyById, isKeyFailure,
 import { browserAction, publicBrowserUrl, browserSessionLifetime, browserRecovery, withBrowserTimeout, BROWSER_SESSION_MS, canResumeBrowser, keepBrowserOpen, browserNeverConnected } from "./browserRules";
 import { directBrowser } from "./directBrowser.server";
 import { browserUse, browserUseCanFallback } from "./browserUse.server";
-import { hyperbrowser, hyperbrowserCanFallback } from "./hyperbrowser.server";
+import { hyperbrowser, hyperbrowserCanFallback, hyperbrowserConnectUrl } from "./hyperbrowser.server";
 
 const API = "https://api.browserbase.com/v1";
 const PROVIDER_STATUS: Record<number, string> = {
@@ -93,7 +93,7 @@ export function createBotBrowser(userId: string, botId: string) {
       const id = row.session_id, bu = row.session_provider === "browser_use", hb = row.session_provider === "hyperbrowser", live = row.session_live_url, project = row.project_id;
       const key = (hb ? await getProviderKeyById("hyperbrowser", row.session_key_id ?? "env") : await getProviderKey(bu ? "browser_use" : "browserbase")) ?? "";
       session = {
-        id, key, ...(hb ? { keyId: row.session_key_id ?? "env" } : {}), connectUrl: row.session_connect_url, expiresAt: Date.parse(row.session_expires_at ?? ""),
+        id, key, ...(hb ? { keyId: row.session_key_id ?? "env" } : {}), connectUrl: hb ? hyperbrowserConnectUrl(row.session_connect_url) : row.session_connect_url, expiresAt: Date.parse(row.session_expires_at ?? ""),
         liveUrl: async () => (bu || hb ? live : (await api(key, `/sessions/${id}/debug`)).debuggerFullscreenUrl),
         stop: async () => { if (!key) return; if (hb) await hyperbrowser(key).stop(id); else if (bu) await browserUse(key).stop(id); else await api(key, `/sessions/${id}`, { status: "REQUEST_RELEASE", projectId: project }); },
       };

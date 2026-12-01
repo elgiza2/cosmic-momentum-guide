@@ -1,5 +1,10 @@
 # Roadmap — Android 1.3.0
 
+## Current pass — Hyperbrowser disconnect recovery
+- [x] Keep new and resumed Hyperbrowser sessions alive after each CDP step.
+- [x] 32 regression tests and live Google sign-in disconnect/reconnect check: baseline closed, fixed remained active through two disconnects; temporary sessions stopped.
+- [ ] Publish the verified fix to the current test host.
+
 ## Current pass — Hyperbrowser
 - [x] Secure credential configured and owner/bot profile field added.
 - [x] Hyperbrowser primary provider with persisted sign-ins and existing live handoff/recovery.

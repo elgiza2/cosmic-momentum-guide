@@ -1,11 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
-import { hyperbrowser, HyperbrowserRejected, hyperbrowserCanFallback } from "./hyperbrowser.server";
+import { hyperbrowser, HyperbrowserRejected, hyperbrowserCanFallback, hyperbrowserConnectUrl } from "./hyperbrowser.server";
 
 describe("Hyperbrowser saved sign-ins", () => {
   it("reuses the supplied profile and persists updated login state", async () => {
     const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ id: "session-1", wsEndpoint: "wss://browser.example/cdp", liveUrl: "https://browser.example/live" })));
-    await hyperbrowser("fixture", request).open("profile-owner-bot");
+    const session = await hyperbrowser("fixture", request).open("profile-owner-bot");
+    expect(new URL(session.wsEndpoint).searchParams.get("keepAlive")).toBe("true");
+    expect(session.liveUrl).toBe("https://browser.example/live");
     expect(JSON.parse(String(request.mock.calls[0]?.[1]?.body))).toMatchObject({ profile: { id: "profile-owner-bot", persistChanges: true }, timeoutMinutes: 10, useProxy: false, solveCaptchas: false, viewOnlyLiveView: false });
+  });
+  it("normalizes saved connection URLs without losing provider parameters", () => {
+    const url = new URL(hyperbrowserConnectUrl("wss://browser.example/cdp?token=fixture&keepAlive=false"));
+    expect(url.searchParams.get("keepAlive")).toBe("true");
+    expect(url.searchParams.getAll("keepAlive")).toEqual(["true"]);
+    expect(url.searchParams.get("token")).toBe("fixture");
+    expect(hyperbrowserConnectUrl(url.toString())).toBe(url.toString());
+  });
+  it("rejects insecure controller connections", () => {
+    expect(() => hyperbrowserConnectUrl("https://browser.example/cdp")).toThrow("invalid connection");
   });
   it("saves separate profile identifiers and stops sessions through the official API", async () => {
     const request = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response('{"id":"profile-1"}')).mockResolvedValueOnce(new Response('{}'));

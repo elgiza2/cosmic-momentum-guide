@@ -7,6 +7,14 @@ export class HyperbrowserRejected extends Error {
 }
 export const hyperbrowserCanFallback = (error: unknown) => error instanceof HyperbrowserRejected && [401, 402, 403, 404, 429, 503].includes(error.status);
 
+/** CDP controllers disconnect after each tool step; the user's window must stay open. */
+export function hyperbrowserConnectUrl(endpoint: string) {
+  const url = new URL(endpoint);
+  if (url.protocol !== "wss:") throw new Error("Hyperbrowser returned an invalid connection");
+  url.searchParams.set("keepAlive", "true");
+  return url.toString();
+}
+
 /** Fetch-only adapter: no desktop SDK or browser binaries in the server runtime. */
 export function hyperbrowser(key: string, request = fetch) {
   async function api(path: string, method: string, body?: object) {
@@ -30,7 +38,7 @@ export function hyperbrowser(key: string, request = fetch) {
         enableWebRecording: false, enableVideoWebRecording: false, viewOnlyLiveView: false,
       })).json();
       const parsed = sessionSchema.safeParse(raw);
-      if (parsed.success) return parsed.data;
+      if (parsed.success) return { ...parsed.data, wsEndpoint: hyperbrowserConnectUrl(parsed.data.wsEndpoint) };
       const partial = z.object({ id }).safeParse(raw);
       if (partial.success) await stop(partial.data.id).catch(() => undefined);
       throw new Error("Hyperbrowser returned an incomplete session");
