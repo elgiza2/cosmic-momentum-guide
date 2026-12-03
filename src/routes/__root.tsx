@@ -89,15 +89,6 @@ s.parentNode.insertBefore(t,s)}(window, document,'script',
 fbq('init', '2321967525258219');
 fbq('track', 'PageView');`;
 
-
-
-
-
-
-
-
-
-
 const CLARITY_SCRIPT = `(function(c,l,a,r,i,t,y){
     c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
     t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
