@@ -37,7 +37,10 @@ Optional measurement tools may process visits, interactions, conversions and bro
 We may also disclose information when required by law or to protect the rights and safety of users and the public. We do not sell your private chats, memories or documents.
 
 ## 4. How long we keep it
-Workspace data is persisted to support your account and its history. Available deletion controls remove items from the active workspace, and you can contact us to request account deletion or ask about a request. Retention can depend on security, billing and legal requirements. Device-local copies may require separate removal on each device.
+Workspace data is persisted to support your account and its history. Available deletion controls remove items from the active workspace, and you can delete your account and its data yourself in the app at Settings → Account → Delete Account, or contact us at hello@ceyo.si to request deletion or ask about a request. Retention can depend on security, billing and legal requirements. Device-local copies may require separate removal on each device.
+
+### Content reports
+When you report AI-generated content in the app, we store the report with your account ID, the reported message or item ID, the bot, a short excerpt of the reported content (up to 500 characters), the reason you chose and any details you add. Only you can read your own reports and our team uses them to review the content within 24 hours and improve safety. Reports are deleted if you delete your account.
 
 ## 5. Security
 Account access controls restrict workspace data to authorized users, and hosted network requests use HTTPS. Only authorized processing can access the content needed to answer your requests. Device-local data is not a substitute for encrypted secret storage. See [Security](/security) for scope and reporting.

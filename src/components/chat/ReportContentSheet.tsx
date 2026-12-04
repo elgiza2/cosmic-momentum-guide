@@ -1,6 +1,6 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { Flag, Info } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { t, useUserLang } from "@/lib/authI18n";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,7 @@ export function ReportContentSheet({ target, onClose }: { target: ReportTarget |
             {REPORT_REASONS.map((value) => <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3"><input type="radio" name="report-reason" value={value} checked={reason === value} required onChange={() => setReason(value)} />{t(reasonKeys[value], lang)}</label>)}
           </fieldset>
           <label className="block space-y-2"><span>{t("reportDetails", lang)}</span><textarea className="min-h-24 w-full rounded-md border border-input bg-background p-3 text-foreground" dir="auto" maxLength={1000} value={details} disabled={busy} onChange={(e) => setDetails(e.target.value)} /></label>
-          {signIn && <p role="alert">{t("reportSignIn", lang)} <Button asChild variant="link"><Link to="/auth" onClick={onClose}>{t("reportSignInAction", lang)}</Link></Button></p>}
+          {signIn && <p role="alert">{t("reportSignIn", lang)} <Button asChild variant="link"><a href="/auth">{t("reportSignInAction", lang)}</a></Button></p>}
           <div className="flex gap-3"><Button className="min-h-11 flex-1" type="submit" disabled={busy || !reason}>{t(busy ? "reportSending" : "reportSubmit", lang)}</Button><Button className="min-h-11 flex-1" type="button" variant="outline" disabled={busy} onClick={onClose}>{t("reportCancel", lang)}</Button></div>
         </form>
       </div>
@@ -67,4 +67,9 @@ export function ReportButton({ target }: { target?: ReportTarget }) {
 export function AIContentNotice() {
   const lang = useUserLang();
   return <div className="flex shrink-0 items-start gap-2 px-4 py-2 text-xs leading-relaxed text-muted-foreground" dir={lang.startsWith("ar") ? "rtl" : "ltr"} data-no-translate><Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" /><span>{t("reportNotice", lang)} <Button asChild variant="link" className="h-auto whitespace-normal p-0 text-xs"><Link to="/settings/report-content">{t("reportPolicy", lang)}</Link></Button></span></div>;
+}
+
+/** AI-generated image, video, file or page: always shows its own Report button under it. */
+export function ReportableCard({ contentType, excerpt, children }: { contentType: NonNullable<ReportTarget["contentType"]>; excerpt?: string; children: ReactNode }) {
+  return <div className="flex flex-col items-start">{children}<ReportButton target={{ contentType, excerpt }} /></div>;
 }

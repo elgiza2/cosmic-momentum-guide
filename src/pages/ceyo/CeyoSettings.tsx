@@ -25,7 +25,7 @@ import "@/styles/agent-hub.css";
 import "@/styles/ceyo.css";
 import "@/styles/settings-polish.css";
 const CheckoutSheet = lazy(() => import("@/components/billing/CheckoutSheet").then((m) => ({ default: m.CheckoutSheet })));
-import { useUserLang, setUserLang, detectLang } from "@/lib/authI18n";
+import { useUserLang, setUserLang, detectLang, t } from "@/lib/authI18n";
 import { normalizeAppLanguage } from "@/lib/i18n/bundledLocales";
 import { PermissionPromptSheet, type PermissionPromptKind } from "@/components/permissions/PermissionPromptSheet";
 import { isNativeApp } from "@/lib/native/bridge";
@@ -196,7 +196,8 @@ function Main({ nav }: { nav: Nav }) {
   const [language, setLanguage] = useState("System");
   const [permissions, setPermissions] = useState<PermissionPreferences>(DEFAULT_PERMISSIONS);
   const usage = useUsage();
-  const ar = useUserLang().startsWith("ar");
+  const lang = useUserLang();
+  const ar = lang.startsWith("ar");
   const tz = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
 
   useEffect(() => {
@@ -250,6 +251,7 @@ function Main({ nav }: { nav: Nav }) {
         <Row label="Subscription Terms" onClick={() => nav("/subscription-terms")} right={<Ext />} />
         <Row label="Cookies & Local Storage" onClick={() => nav("/cookies")} right={<Ext />} />
         <Row label="Security" onClick={() => nav("/security")} right={<Ext />} />
+        <Row label={t("reportContent", lang)} sub={ar ? "الإبلاغ عن محتوى الذكاء الاصطناعي" : "Report AI-generated content"} onClick={() => nav("/settings/report-content")} />
       </Group>
       <p className="ceyo-legal-note">Ceyo is owned and operated by Megsy LLC.</p>
       <Group><Row label="Send Feedback" onClick={() => nav("/settings/feedback")} /></Group>
@@ -1107,6 +1109,20 @@ function Subscription({ nav }: { nav: Nav }) {
   );
 }
 
+function ReportContentInfo({ nav }: { nav: Nav }) {
+  const lang = useUserLang();
+  return (
+    <Shell title={t("reportContent", lang)} back={() => backToPrevious(() => nav("/settings"))}>
+      <div className="ceyo-fb" dir={lang.startsWith("ar") ? "rtl" : "ltr"} data-no-translate>
+        <p>{t("reportNotice", lang)}</p>
+        <p>{t("reportHelp", lang)}</p>
+        <p>{t("reportContact", lang).replace("hello@ceyo.si", "")}<a href="mailto:hello@ceyo.si">hello@ceyo.si</a></p>
+        <p><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>
+      </div>
+    </Shell>
+  );
+}
+
 function Feedback({ nav }: { nav: Nav }) {
   const live = useWorkspaceStore() as { agents?: { name?: string }[] };
   const [text, setText] = useState("");
@@ -1219,6 +1235,7 @@ export default function CeyoSettings() {
     case "plans": return <Plans nav={nav} />;
     case "subscription": return <Subscription nav={nav} />;
     case "feedback": return <Feedback nav={nav} />;
+    case "report-content": return <ReportContentInfo nav={nav} />;
     case "referrals": return <Referrals nav={nav} />;
     case "vault": return <Vault_ nav={nav} />;
 

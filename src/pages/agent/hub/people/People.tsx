@@ -6,12 +6,13 @@ import { GroupMemberPicker } from "./GroupMemberPicker";
 import { canChangeMessage, firstUnreadMessage, mergeMessages } from "@/lib/people/messageState";
 import { readThread, writeThread } from "@/lib/people/threadCache";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, ChevronLeft, LogOut, UserRoundPlus, UsersRound, Bot, X, AtSign, Check, MoreHorizontal, Trash2, Ban, Reply, Link2, Paperclip, FileText, Copy, CheckCheck, Pencil } from "lucide-react";
+import { ArrowUp, ChevronLeft, LogOut, UserRoundPlus, UsersRound, Bot, X, AtSign, Check, MoreHorizontal, Trash2, Ban, Reply, Link2, Paperclip, FileText, Copy, CheckCheck, Pencil, Flag } from "lucide-react";
 import { describeAttachments, parseAttachments, uploadPeopleFile, useAttachmentUrl, withAttachments, type PeopleAttachment } from "@/lib/people/peopleMedia";
 import { useSwipeReply } from "@/hooks/useSwipeReply";
 import { quoteFor, splitReply, withReply } from "@/lib/chat/replyQuote";
 import { askConfirm } from "@/components/common/CeyoConfirm";
 import { FormattedAnswer } from "@/components/chat/FormattedAnswer";
+import { AIContentNotice, ReportButton, ReportTargetScope, useReportContent } from "@/components/chat/ReportContentSheet";
 import { supabase } from "@/integrations/supabase/client";
 import type { AgentInfo } from "@/lib/agentsky/client";
 import { peopleApi, personLabel, myUserId, USERNAME_RE, normalizeUsername, type PersonInfo, type PeopleMessage, type ThreadSummary, type ThreadBot, type PeopleReaction, type PeopleThread } from "@/lib/people/peopleApi";
@@ -215,6 +216,7 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
   const [readState, setReadState] = useState<Record<string, string>>({});
   const [reactions, setReactions] = useState<PeopleReaction[]>([]);
   const [actionFor, setActionFor] = useState<PeopleMessage | null>(null);
+  const reportContent = useReportContent();
   const swipe = useSwipeReply<PeopleMessage>((m) => { setReplyTo(m); textarea.current?.focus(); });
   const scroller = useRef<HTMLDivElement>(null);
   const latestRef = useRef("");
@@ -481,6 +483,7 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
                       {m.deleted_at ? <MessageContent message={m} /> : hit ? <FormattedAnswer text={m.content} onSend={(message) => { void send(message); }} /> : <MessageContent message={m} />}
                       <Reactions list={m.deleted_at ? [] : reactionsFor.get(m.id)} />
                     </div>
+                    {hit && !m.deleted_at && <ReportTargetScope target={{ messageId: m.id, botId: m.bot_id || undefined, sessionId: threadId, excerpt: m.content }}><div className="flex items-center gap-1"><ReportButton /></div></ReportTargetScope>}
                   </div>
                   <span className="cx-time">{time}</span>
                 </div>
@@ -500,6 +503,7 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
       {blocked && <p className="pp-muted pp-blocked" role="status">You blocked this person. Unblock from the menu to send messages.</p>}
       {mentionMatches.length > 0 && <div className="cx-mentions" role="listbox">{mentionMatches.map((b) => <button type="button" role="option" key={b.id} onPointerDown={(e) => { e.preventDefault(); pickMention(b.name); }}><BotAvatar agent={bots.get(b.id)?.agent || botAgent(b)} size={26} /><span>{b.name}</span></button>)}</div>}
       {pending.length > 0 && <div className="cx-files">{pending.map((f, i) => <span key={`${f.name}-${i}`} className="cx-file-chip"><Paperclip size={13} /><span>{f.name}</span><button type="button" aria-label="Remove file" onClick={() => setPending((c) => c.filter((_, j) => j !== i))}><X size={13} /></button></span>)}</div>}
+      <AIContentNotice />
       <div className="cx-composer">
         <AttachMenu ar={ar} disabled={blocked || uploading} label={ar ? "إرسال صورة أو ملف" : "Send photo or file"} accept="image/*,video/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" onFiles={(list) => setPending((c) => [...c, ...list].slice(0, 10))} />
         <textarea
@@ -527,6 +531,7 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
         <div className="pp-action-menu">
           <button type="button" onClick={() => { setReplyTo(actionFor); setActionFor(null); textarea.current?.focus(); }}><Reply size={18} />Reply</button>
           <button type="button" onClick={() => { void navigator.clipboard?.writeText(parseAttachments(splitReply(actionFor.content).body).text); setActionFor(null); }}><Copy size={18} />Copy</button>
+          {actionFor.bot_id && !actionFor.deleted_at && <button type="button" onClick={() => { const m = actionFor; setActionFor(null); reportContent?.({ messageId: m.id, botId: m.bot_id || undefined, sessionId: threadId, excerpt: m.content }); }}><Flag size={18} />{ar ? "إبلاغ" : "Report"}</button>}
           {canChangeMessage(actionFor, me) && <>
             <Button variant="ghost" onClick={() => { setEditing(actionFor); setEditText(parseAttachments(splitReply(actionFor.content).body).text); setActionFor(null); }}><Pencil size={18} />Edit</Button>
             <Button variant="ghost" disabled={savingEdit} onClick={() => void changeMessage(actionFor, true)}><Trash2 size={18} />Delete for everyone</Button>

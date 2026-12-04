@@ -1,4 +1,4 @@
-import { ReportButton, ReportTargetScope, AIContentNotice, useReportContent } from "@/components/chat/ReportContentSheet";
+import { ReportButton, ReportableCard, ReportTargetScope, AIContentNotice, useReportContent } from "@/components/chat/ReportContentSheet";
 import { consumePhonePrompt, phoneLiveEnd, phoneLiveUpdate, phoneReply, phoneSpeak, takePhoneVoiceReply } from "@/lib/native/assistantBridge";
 import { useSwipeReply } from "@/hooks/useSwipeReply";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -136,7 +136,6 @@ export function Composer({
   const [listening, setListening] = useState(false);
   const recordingAlive = useRef(true);
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const reportContent = useReportContent();
   const ar = lang === "ar";
 
   useEffect(() => {
@@ -680,8 +679,8 @@ export function HubChat({
                         )}
                         {b.lastPart && b.turn.cards?.map((card: any) => {
                           if (card.kind === "agent-proposal") return <AgentProposalCard key={card.id} proposal={card.proposal} />;
-                          if (card.kind === "media") return <MediaCard key={card.id} media={card.media} lang={lang} />;
-                          if (card.kind === "file") return <FilePreview key={card.id} id={card.id} name={card.name} content={card.content} />;
+                          if (card.kind === "media") return <ReportableCard key={card.id} contentType={card.media?.kind === "video" ? "video" : "image"} excerpt={b.text}><MediaCard media={card.media} lang={lang} /></ReportableCard>;
+                          if (card.kind === "file") return <ReportableCard key={card.id} contentType={/\.(html?|svg)$/i.test(card.name || "") ? "page" : "file"} excerpt={card.name}><FilePreview id={card.id} name={card.name} content={card.content} /></ReportableCard>;
                           if (card.kind === "video") return <VideoProposalCard key={card.id} proposal={card.proposal} models={models} tier={tier} lang={lang} onUpgrade={() => nav("/pricing")} />;
                           if (card.kind === "question") return <ChoiceCard key={card.id} question={card.question} options={card.options} allowFreeText={card.allowFreeText} answered={card.answered} ar={ar} onAnswer={(v) => s.send(v)} />;
                           if (card.kind === "widget") {
@@ -701,7 +700,7 @@ export function HubChat({
                           if (card.kind === "task") return <TaskCard key={card.id} title={card.title} dueAt={card.dueAt} lang={lang} onOpen={() => card.taskKind === "routine" ? onProfile() : nav("/agents")} />;
                           return null;
                         })}
-                        <div className="flex items-center gap-1"><ReportButton /></div>
+                        {(b.text || !b.turn.cards?.some((c: any) => c.kind === "media" || c.kind === "file")) && <div className="flex items-center gap-1"><ReportButton /></div>}
                       </div></ReportTargetScope>
                       <span className="cx-time">{time}</span>
                     </div>
@@ -782,7 +781,7 @@ export function HubChat({
               {!appCopyRestricted() && <button type="button" onClick={() => void copy(sheet.turnId, ar ? "اتنسخ رقم الطلب" : "Request ID copied")}><Copy size={20} />{ar ? "نسخ رقم الطلب" : "Copy Request ID"}</button>}
             </div>
             <div className="cx-sheet-group" hidden={sheet.role === "user"}>
-              <ReportButton target={{ messageId: sheet.messageId, botId: (sheet.speaker || agent).id, sessionId, excerpt: sheet.text }} />
+              <button type="button" onClick={() => { const target = { messageId: sheet.messageId, botId: (sheet.speaker || agent).id, sessionId, excerpt: sheet.text }; setSheet(null); reportContent?.(target); }}><Flag size={20} />{ar ? "إبلاغ" : "Report"}</button>
             </div>
           </div>
         </>
