@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Copy, Flag, Info, MoreHorizontal } from "lucide-react";
+import { Copy, Flag, MoreHorizontal } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { t, useUserLang } from "@/lib/authI18n";
@@ -84,7 +84,7 @@ export function AIContentNotice() {
     return () => window.removeEventListener(NOTICE_EVENT, sync);
   }, []);
   if (hidden) return null;
-  return <div className="cx-ai-notice" role="note" dir={lang.startsWith("ar") ? "rtl" : "ltr"} data-no-translate><Info size={14} aria-hidden="true" /><span>{t("reportNotice", lang)} <Link to="/settings/report-content">{t("reportPolicy", lang)}</Link></span></div>;
+  return <div className="cx-ai-notice" role="note" dir={lang.startsWith("ar") ? "rtl" : "ltr"} data-no-translate><span>{t("reportNoticeShort", lang)} <Link to="/settings/report-content">{t("reportPolicy", lang)}</Link></span></div>;
 }
 
 /** Compact ⋯ menu on an assistant reply: Copy (when text is available) and Report. */

@@ -16,6 +16,7 @@ export const CONTENT_REPORTING_EN = {
   reportError: "Could not send your report. Please try again.",
   reportSignIn: "Please sign in to report content.",
   reportSignInAction: "Sign in",
+  reportNoticeShort: "Ceyo AI can make mistakes. Report via the ⋯ menu.",
   reportNotice: "Ceyo AI can make mistakes. If a reply looks wrong or inappropriate, tap the ⋯ menu under the latest reply and choose Report. You can also report from Settings.",
   reportPolicy: "Report policy",
   reportContent: "Report content",

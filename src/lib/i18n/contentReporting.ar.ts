@@ -17,6 +17,7 @@ export const CONTENT_REPORTING_AR: Record<keyof typeof CONTENT_REPORTING_EN, str
   reportError: "معرفناش نبعت البلاغ. جرّب تاني.",
   reportSignIn: "سجّل دخول علشان تبلغ عن المحتوى.",
   reportSignInAction: "دخول",
+  reportNoticeShort: "Ceyo ممكن يغلط. بلّغ من قايمة ⋯.",
   reportNotice: "الذكاء الاصطناعي في Ceyo ممكن يغلط. لو أي رد باين عليه غلط أو مش مناسب، دوس على قايمة ⋯ تحت آخر رد واختار إبلاغ. وتقدر تبلغ كمان من الإعدادات.",
   reportPolicy: "سياسة الإبلاغ",
   reportContent: "الإبلاغ عن محتوى",

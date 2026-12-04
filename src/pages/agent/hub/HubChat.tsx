@@ -114,6 +114,7 @@ export function Composer({
   onUnqueue,
   onConnect,
   onCall,
+  above,
   members = [],
 }: {
   lang: HubLang;
@@ -129,6 +130,8 @@ export function Composer({
   onConnect: () => void;
   /** Starts the voice call; shown in the Send slot while the input is empty (not in group chats). */
   onCall?: () => void;
+  /** Floating control shown centered just above the input bar (scroll to latest). */
+  above?: ReactNode;
   members?: AgentInfo[];
 }) {
   const [text, setText] = useState("");
@@ -194,6 +197,7 @@ export function Composer({
 
   return (
     <div className="cx-composer-wrap">
+      {above}
       {mentionMatches.length > 0 && <div className="cx-mentions" role="listbox">{mentionMatches.map((m) => <button type="button" role="option" key={m.id} onPointerDown={(e) => { e.preventDefault(); pickMention(m); }}><BotAvatar agent={m} size={26} /><span>{m.name}</span></button>)}</div>}
       {queue.map((q) => (
         <div className="cx-queued" key={q.id}>
@@ -755,7 +759,6 @@ export function HubChat({
           </div>
         )}
       </div>
-      {!empty && <LatestButton scroller={scroller} sentinel={bottomSentinel} ar={ar} onJump={() => { pinnedRef.current = true; scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }} />}
 
       {findOpen ? (
         <div className="cx-find">
@@ -777,6 +780,7 @@ export function HubChat({
           onStop={s.stop}
           onUnqueue={s.unqueue}
           onConnect={() => nav("/settings/apps")}
+          above={!empty && <LatestButton scroller={scroller} sentinel={bottomSentinel} ar={ar} onJump={() => { pinnedRef.current = true; scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }} />}
           onCall={group ? undefined : () => () => { unlockCallAudio(); setMenuOpen(false); calls.start({ kind: "voice", agent, agentIds: agents.map((a) => a.id), conversationId: sessionId }); try { navigator.vibrate?.(15); } catch {} }}
           members={group ? agents.filter((a) => group.memberIds.includes(a.id)) : undefined}
         />
