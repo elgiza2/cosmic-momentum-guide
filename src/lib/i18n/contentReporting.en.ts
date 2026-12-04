@@ -16,9 +16,9 @@ export const CONTENT_REPORTING_EN = {
   reportError: "Could not send your report. Please try again.",
   reportSignIn: "Please sign in to report content.",
   reportSignInAction: "Sign in",
-  reportNotice: "Ceyo AI can make mistakes and may generate inaccurate or inappropriate content. Tap the flag under any reply to report it.",
+  reportNotice: "Ceyo AI can make mistakes and may generate inaccurate or inappropriate content. Open the menu on any reply and choose Report.",
   reportPolicy: "Report policy",
   reportContent: "Report content",
-  reportHelp: "Tap the flag under any AI message, image, video, page or file, or long-press an AI message and choose Report. Select a reason, optionally add details, then submit. Reports are stored with your reporting account ID and reviewed within 24 hours. Abusive content may be removed and repeat violations restricted.",
+  reportHelp: "Open the three-dot menu on any AI message, image, video, page or file and choose Report, or long-press an AI message and choose Report. Select a reason, optionally add details, then submit. Reports are stored with your reporting account ID and reviewed within 24 hours. Abusive content may be removed and repeat violations restricted.",
   reportContact: "For anything else, contact hello@ceyo.si.",
 } as const;

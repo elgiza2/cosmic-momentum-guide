@@ -12,7 +12,7 @@ import { useSwipeReply } from "@/hooks/useSwipeReply";
 import { quoteFor, splitReply, withReply } from "@/lib/chat/replyQuote";
 import { askConfirm } from "@/components/common/CeyoConfirm";
 import { FormattedAnswer } from "@/components/chat/FormattedAnswer";
-import { AIContentNotice, ReportButton, ReportTargetScope, useReportContent } from "@/components/chat/ReportContentSheet";
+import { AIContentNotice, ReplyMoreMenu, ReportTargetScope, useReportContent } from "@/components/chat/ReportContentSheet";
 import { supabase } from "@/integrations/supabase/client";
 import type { AgentInfo } from "@/lib/agentsky/client";
 import { peopleApi, personLabel, myUserId, USERNAME_RE, normalizeUsername, type PersonInfo, type PeopleMessage, type ThreadSummary, type ThreadBot, type PeopleReaction, type PeopleThread } from "@/lib/people/peopleApi";
@@ -476,14 +476,16 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
                 <SeenLine people={seenBy.get(m.id)} group={isGroup} last={m.id === lastMine} /></>
               ) : (
                 <div className="cx-row cx-row-agent" {...rowProps(m)}>
-                  <div className="cx-avatar">{hit ? <BotAvatar agent={hit.agent} size={22} /> : <button type="button" className="pp-avatar-btn" aria-label={`Open ${personLabel(person)}'s profile`} onClick={() => person && setProfile(person)}><PersonAvatar person={person} size={22} /></button>}</div>
+                  <div className="cx-avatar">{(() => { const n = messages[i + 1]; const show = !n || n.sender_id !== m.sender_id || n.bot_id !== m.bot_id; if (!show) return null; return hit ? <BotAvatar agent={hit.agent} size={22} /> : <button type="button" className="pp-avatar-btn" aria-label={`Open ${personLabel(person)}'s profile`} onClick={() => person && setProfile(person)}><PersonAvatar person={person} size={22} /></button>; })()}</div>
                   <div className="cx-agent-body">
                     {isGroup && <span className="cx-author" dir="auto">{hit ? hit.bot.name : personLabel(person)}</span>}
-                    <div data-no-translate className="cx-bubble cx-bubble-agent" dir="auto">
-                      {m.deleted_at ? <MessageContent message={m} /> : hit ? <FormattedAnswer text={m.content} onSend={(message) => { void send(message); }} /> : <MessageContent message={m} />}
-                      <Reactions list={m.deleted_at ? [] : reactionsFor.get(m.id)} />
+                    <div className="cx-bubble-wrap">
+                      <div data-no-translate className="cx-bubble cx-bubble-agent" dir="auto">
+                        {m.deleted_at ? <MessageContent message={m} /> : hit ? <FormattedAnswer text={m.content} onSend={(message) => { void send(message); }} /> : <MessageContent message={m} />}
+                        <Reactions list={m.deleted_at ? [] : reactionsFor.get(m.id)} />
+                      </div>
+                      {hit && !m.deleted_at && <ReportTargetScope target={{ messageId: m.id, botId: m.bot_id || undefined, sessionId: threadId, excerpt: m.content }}><ReplyMoreMenu text={m.content} onCopy={(value) => { void navigator.clipboard?.writeText(value); }} /></ReportTargetScope>}
                     </div>
-                    {hit && !m.deleted_at && <ReportTargetScope target={{ messageId: m.id, botId: m.bot_id || undefined, sessionId: threadId, excerpt: m.content }}><div className="flex items-center gap-1"><ReportButton /></div></ReportTargetScope>}
                   </div>
                   <span className="cx-time">{time}</span>
                 </div>

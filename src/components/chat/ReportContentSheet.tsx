@@ -1,10 +1,12 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
-import { Flag, Info } from "lucide-react";
+import { Copy, Flag, Info, MoreHorizontal } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { t, useUserLang } from "@/lib/authI18n";
+import { appCopyRestricted } from "@/lib/appInteractionPolicy";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { REPORT_REASONS, ReportSignInRequired, submitContentReport, type ReportTarget } from "@/lib/chat/contentReports";
 
 const ReportContext = createContext<((target: ReportTarget) => void) | null>(null);
@@ -69,7 +71,47 @@ export function AIContentNotice() {
   return <div className="flex shrink-0 items-start gap-2 px-4 py-2 text-xs leading-relaxed text-muted-foreground" dir={lang.startsWith("ar") ? "rtl" : "ltr"} data-no-translate><Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" /><span>{t("reportNotice", lang)} <Button asChild variant="link" className="h-auto whitespace-normal p-0 text-xs"><Link to="/settings/report-content">{t("reportPolicy", lang)}</Link></Button></span></div>;
 }
 
-/** AI-generated image, video, file or page: always shows its own Report button under it. */
+/** Compact ⋯ menu on an assistant reply: Copy (when text is available) and Report. */
+export function ReplyMoreMenu({ text, target, onCopy }: { text?: string; target?: ReportTarget; onCopy?: (text: string) => void }) {
+  const inherited = useContext(TargetContext);
+  const report = useReportContent();
+  const lang = useUserLang();
+  const resolved = { ...inherited, ...target };
+  const canReport = !!report && !!(target || inherited);
+  const canCopy = !!text?.trim() && !appCopyRestricted();
+  if (!canReport && !canCopy) return null;
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className="cx-msg-more"
+          aria-label={lang.startsWith("ar") ? "المزيد" : "More"}
+          title={lang.startsWith("ar") ? "المزيد" : "More"}
+          data-no-translate
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <MoreHorizontal size={16} aria-hidden="true" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={4} className="min-w-40 z-[60]" style={{ direction: lang.startsWith("ar") ? "rtl" : "ltr" }} data-no-translate onCloseAutoFocus={(e) => e.preventDefault()}>
+        {canCopy && (
+          <DropdownMenuItem className="min-h-11 gap-2" onSelect={() => { const value = text!.trim(); if (onCopy) onCopy(value); else void navigator.clipboard.writeText(value); }}>
+            <Copy size={16} aria-hidden="true" />{t("copy", lang)}
+          </DropdownMenuItem>
+        )}
+        {canReport && (
+          <DropdownMenuItem className="min-h-11 gap-2" onSelect={() => report(resolved)}>
+            <Flag size={16} aria-hidden="true" />{t("report", lang)}
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** AI-generated image, video, file or page: report (and copy, when excerpt exists) via the ⋯ menu. */
 export function ReportableCard({ contentType, excerpt, children }: { contentType: NonNullable<ReportTarget["contentType"]>; excerpt?: string; children: ReactNode }) {
-  return <div className="flex flex-col items-start">{children}<ReportButton target={{ contentType, excerpt }} /></div>;
+  return <div className="cx-bubble-wrap">{children}<ReplyMoreMenu target={{ contentType, excerpt }} text={excerpt} /></div>;
 }

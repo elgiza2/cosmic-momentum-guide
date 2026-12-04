@@ -1,4 +1,4 @@
-import { ReportButton, ReportableCard, ReportTargetScope, AIContentNotice, useReportContent } from "@/components/chat/ReportContentSheet";
+import { ReplyMoreMenu, ReportableCard, ReportTargetScope, AIContentNotice, useReportContent } from "@/components/chat/ReportContentSheet";
 import { consumePhonePrompt, phoneLiveEnd, phoneLiveUpdate, phoneReply, phoneSpeak, takePhoneVoiceReply } from "@/lib/native/assistantBridge";
 import { useSwipeReply } from "@/hooks/useSwipeReply";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -71,6 +71,7 @@ import { toast as notify } from "sonner";
 import { Button } from "@/components/ui/button";
 import { isUsageExhausted, usageMessageText } from "@/lib/ceyo/usage";
 import { isPendingMessageConfirmed } from "@/lib/chat/pendingMessage";
+import { isInterruptedReply } from "./interruptedReply";
 
 const DrawingCanvasModal = lazy(() => import("./DrawingCanvasModal"));
 
@@ -651,6 +652,10 @@ export function HubChat({
               const settings = speaker.voiceSettings || voicePreferences[speaker.id] || voiceSettings;
               const reaction = reactions[b.key] || botReacts[b.key];
               const time = fmtTime(b.at);
+              const next = bubbles[i + 1];
+              const showAvatar = !next || next.role !== "agent" || (next.speaker || agent).id !== speaker.id;
+              const interrupted = isInterruptedReply(b.text);
+              const copyLabel = ar ? "اتنسخ" : "Copied";
               return (
                 <div key={b.key} id={`cx-${b.key}`} className="cx-row-wrap">
                   {showDay && <p className="cx-day">{new Date(b.at || "").toDateString() === new Date().toDateString() ? (ar ? "النهارده " : "Today ") : ""}{time}</p>}
@@ -665,16 +670,30 @@ export function HubChat({
                     </div>
                   ) : !b.text && !(b.lastPart && b.turn.cards?.length) ? null : (
                     <div className="cx-row cx-row-agent" {...swipeReply(b.text)}>
-                      <div className="cx-avatar"><BotAvatar agent={b.speaker || agent} size={22} state="idle" /></div>
+                      <div className="cx-avatar">{showAvatar ? <BotAvatar agent={b.speaker || agent} size={22} state="idle" /> : null}</div>
+                      {interrupted ? (
+                        <div className="cx-interrupted" role="status">
+                          <span>{ar ? "الرد اتقطع." : "The reply was interrupted."}</span>
+                          {input && !demo && <button type="button" className="cx-retry" onClick={() => { const raw = input.text.startsWith("> ") ? input.text.split("\n\n").slice(1).join("\n\n") : input.text; const images = Array.isArray(input.turn.images) ? input.turn.images as string[] : []; if (raw || images.length) void s.send(raw, images); }}>{ar ? "حاول تاني" : "Retry"}</button>}
+                        </div>
+                      ) : (
                       <ReportTargetScope target={{ messageId: b.messageId, botId: speaker.id, sessionId, excerpt: b.text }}><div className="cx-agent-body">
                         {(group || b.partIndex === 0) && <span className="cx-author" dir="auto">{b.speaker?.name || title}</span>}
                         {b.lastPart && b.turn.cards?.filter((c: any) => c.kind === "plan").map((c: any) => <PlanCard key={c.id} title={c.title} steps={c.steps} lang={lang} />)}
-                        {voiceReply && input ? <VoiceMessage text={b.text} recordingId={`${input.turn.recordingId || input.turnId}:${b.partIndex}`} agentId={speaker.id} agentIds={agents.map((a) => a.id)} settings={settings} ar={ar} /> : b.text && (
-                          <div data-no-translate className="cx-bubble cx-bubble-agent" data-hit={hit} data-select={selectable === b.key} dir="auto" {...handlers}>
-                            {q ? <p><Highlight text={b.text} q={q} /></p> : (
-                              <FormattedAnswer text={b.text} decorate={decorateAnswer} onSend={sendAnswer} />
-                            )}
-                            {reaction && <em className="cx-reaction">{reaction}</em>}
+                        {voiceReply && input ? (
+                          <div className="cx-bubble-wrap">
+                            <VoiceMessage text={b.text} recordingId={`${input.turn.recordingId || input.turnId}:${b.partIndex}`} agentId={speaker.id} agentIds={agents.map((a) => a.id)} settings={settings} ar={ar} />
+                            <ReplyMoreMenu text={b.text} onCopy={() => void copy(b.text, copyLabel)} />
+                          </div>
+                        ) : b.text && (
+                          <div className="cx-bubble-wrap">
+                            <div data-no-translate className="cx-bubble cx-bubble-agent" data-hit={hit} data-select={selectable === b.key} dir="auto" {...handlers}>
+                              {q ? <p><Highlight text={b.text} q={q} /></p> : (
+                                <FormattedAnswer text={b.text} decorate={decorateAnswer} onSend={sendAnswer} />
+                              )}
+                              {reaction && <em className="cx-reaction">{reaction}</em>}
+                            </div>
+                            <ReplyMoreMenu text={b.text} onCopy={() => void copy(b.text, copyLabel)} />
                           </div>
                         )}
                         {b.lastPart && b.turn.cards?.map((card: any) => {
@@ -700,8 +719,9 @@ export function HubChat({
                           if (card.kind === "task") return <TaskCard key={card.id} title={card.title} dueAt={card.dueAt} lang={lang} onOpen={() => card.taskKind === "routine" ? onProfile() : nav("/agents")} />;
                           return null;
                         })}
-                        {(b.text || !b.turn.cards?.some((c: any) => c.kind === "media" || c.kind === "file")) && <div className="flex items-center gap-1"><ReportButton /></div>}
+                        {!b.text && !b.turn.cards?.some((c: any) => c.kind === "media" || c.kind === "file") && <ReplyMoreMenu />}
                       </div></ReportTargetScope>
+                      )}
                       <span className="cx-time">{time}</span>
                     </div>
                   )}

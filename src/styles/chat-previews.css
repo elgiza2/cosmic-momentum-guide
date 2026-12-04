@@ -46,4 +46,4 @@
 .cx-pins-unpin{display:grid;place-items:center;flex:none;width:34px;height:34px;margin-inline-end:4px;border:0;border-radius:9px;background:transparent;color:var(--cv-muted)}
 .cx-pins-open:hover,.cx-pins-unpin:hover{background:var(--cv-pricing-panel);color:var(--cv-ink)}
 .cx-pins-bar:focus-visible,.cx-pins-open:focus-visible,.cx-pins-unpin:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
-.cx-chat[data-has-pins=true] .cx-column{padding-top:calc(max(14px,env(safe-area-inset-top)) + 112px)}
+.cx-chat[data-has-pins=true] .cx-column{padding-top:calc(var(--cx-head-clear, calc(max(14px,env(safe-area-inset-top)) + 96px)) + 42px)}
