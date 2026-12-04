@@ -37,8 +37,19 @@ describe("steerable execution", () => {
   it("rejects an empty final response even after successful tools", async () => {
     vi.stubEnv("CEREBRAS_API_KEY", "test-only");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply({})));
+    const fetcher = vi.fn().mockImplementation(async () => reply({}));
+    vi.stubGlobal("fetch", fetcher);
     await expect(runAgentLoop("Partner", [], () => {}, new AbortController().signal)).rejects.toThrow("did not complete");
+    // The empty final step is retried exactly once, and the retry offers no tools.
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetcher.mock.calls[1][1].body).tools).toBeUndefined();
+  });
+  it("recovers when the retry of an empty final step answers", async () => {
+    vi.stubEnv("CEREBRAS_API_KEY", "test-only");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const fetcher = vi.fn().mockResolvedValueOnce(reply({})).mockResolvedValueOnce(reply({ content: "Here is the answer." }));
+    vi.stubGlobal("fetch", fetcher);
+    await expect(runAgentLoop("Partner", [{ role: "user", content: "hi" }], () => {}, new AbortController().signal)).resolves.toBe("Here is the answer.");
   });
   it("does not execute a stale command when the user asks to stop", async () => {
     vi.stubEnv("CEREBRAS_API_KEY", "test-only");

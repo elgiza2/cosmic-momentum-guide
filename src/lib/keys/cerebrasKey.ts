@@ -79,6 +79,11 @@ export async function getCerebrasKeys(): Promise<CerebrasKey[]> {
   return [...coarena, ...(await getCerebrasOnlyKeys(supabase))];
 }
 
+/** Cerebras-only keys (no CoArena): the independent backup used when the primary model returns nothing. */
+export async function getCerebrasFallbackKeys(): Promise<CerebrasKey[]> {
+  return getCerebrasOnlyKeys(adminClient());
+}
+
 async function getCerebrasOnlyKeys(supabase: SupabaseClient | null): Promise<CerebrasKey[]> {
   const rows: CerebrasKey[] = [];
   if (supabase) {

@@ -10,7 +10,7 @@ describe("real chat model routing", () => {
       const signal = new AbortController().signal;
       const models = modelsFor(role);
       await chatModelResponse([{ role: "user", content: "hello" }], [], signal, models);
-      expect(requestCerebrasChatCompletion).toHaveBeenLastCalledWith(expect.objectContaining({ stream: true }), signal, models);
+      expect(requestCerebrasChatCompletion).toHaveBeenLastCalledWith(expect.objectContaining({ stream: true }), signal, models, false);
     }
   });
 });

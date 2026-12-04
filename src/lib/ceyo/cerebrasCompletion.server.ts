@@ -1,4 +1,4 @@
-import { CEREBRAS_MODELS, getCerebrasKeys } from "@/lib/keys/cerebrasKey";
+import { CEREBRAS_MODELS, getCerebrasFallbackKeys, getCerebrasKeys } from "@/lib/keys/cerebrasKey";
 import { cerebrasRequest } from "./agentLoop.server";
 
 export type CerebrasCompletion = {
@@ -16,8 +16,11 @@ export async function requestCerebrasChatCompletion(
   body: Record<string, unknown>,
   signal: AbortSignal,
   coarenaModels?: string[],
+  fallbackOnly = false,
 ): Promise<Response> {
-  const keys = await getCerebrasKeys();
+  // fallbackOnly: skip CoArena and use the Cerebras keys when any exist (retry of an empty reply).
+  const fallback = fallbackOnly ? await getCerebrasFallbackKeys() : [];
+  const keys = fallback.length ? fallback : await getCerebrasKeys();
   return cerebrasRequest(keys, JSON.stringify({ ...body, model: CEREBRAS_MODELS.text }), signal, undefined, undefined, coarenaModels);
 }
 

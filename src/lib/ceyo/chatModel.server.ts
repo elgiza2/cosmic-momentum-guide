@@ -33,6 +33,7 @@ export async function chatModelResponse(
   tools: unknown[],
   signal: AbortSignal,
   coarenaModels?: string[],
+  fallbackOnly = false,
 ): Promise<Response> {
   const parsedMessages = z
     .array(message)
@@ -78,5 +79,6 @@ export async function chatModelResponse(
     },
     signal,
     coarenaModels,
+    fallbackOnly,
   );
 }

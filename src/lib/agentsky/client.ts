@@ -117,6 +117,13 @@ function watchSavedReply(sessionId: string, messageId: string) {
       }
     } catch { /* the history reload shows whatever was saved */ }
     if (running.get(sessionId) === live) running.delete(sessionId);
+    if (stale && (await reclaimStaleReply(sessionId, messageId, [...pushed].length ? live.events.filter((e) => e.type !== "session.status_running") : []).catch(() => false))) {
+      push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: "end_turn" } });
+      const claim = newLive();
+      running.set(sessionId, claim);
+      void startReply(sessionId, claim).catch(() => {});
+      return;
+    }
     if (stale) push({ id: messageId + "-cut", type: "agent.message", parts: [{ type: "text", text: "The reply was interrupted. Send your message again and I'll continue.", stream_id: messageId + "-cut" }] });
     push({ id: crypto.randomUUID(), type: "session.status_idle", stop_reason: { type: stale ? "interrupted" : "end_turn" } });
   })();
@@ -124,6 +131,18 @@ function watchSavedReply(sessionId: string, messageId: string) {
 
 const conversationIdOf = (m: any): string => String(m?.conversation_id || "");
 function resumeKey(messageId: string) { return "ceyo-resumed:" + messageId; }
+
+/** A reply cut off by a stopped worker is picked up once, automatically: the dead row is closed and a fresh reply starts from the saved chat. */
+const AUTO_RESUME_MAX_AGE_MS = 10 * 60000;
+async function reclaimStaleReply(sessionId: string, messageId: string, transcript: RawEvent[], createdAt?: string): Promise<boolean> {
+  if (createdAt && Date.now() - Date.parse(createdAt) > AUTO_RESUME_MAX_AGE_MS) return false;
+  try { if (sessionStorage.getItem(resumeKey(messageId)) === "1") return false; sessionStorage.setItem(resumeKey(messageId), "1"); } catch { /* storage unavailable: try anyway, the update below is the real guard */ }
+  // Only one tab/device wins this update; the others see the closed row.
+  const { data, error } = await db.from("messages").update({ metadata: { incomplete: true, interrupted: true, transcript } as never }).eq("id", messageId).contains("metadata", { in_progress: true }).select("id");
+  if (error || !data?.length) return false;
+  const { data: last } = await db.from("messages").select("role").eq("conversation_id", sessionId).neq("id", messageId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  return last?.role === "user";
+}
 
 async function startReply(sessionId: string, claimed?: Live) {
   const live: Live = claimed ?? newLive();
@@ -395,6 +414,7 @@ export const agentApi = {
     if (data.length > HISTORY_LIMIT) data.splice(0, data.length - HISTORY_LIMIT);
     const events: RawEvent[] = [];
     let inProgress: string | null = null;
+    let resumeClaim: { id: string; transcript: RawEvent[]; createdAt: string } | null = null;
     const embeddedUsers = new Set((data || []).flatMap((m: any) => (m.metadata?.transcript || []).filter((e: RawEvent) => e.type === "user.message").map((e: RawEvent) => e.id)));
     for (const m of data ?? []) {
       if (isInternalMessage(m.metadata)) continue;
@@ -408,6 +428,7 @@ export const agentApi = {
           events.push({ id: m.id + "-run", type: "session.status_running", messageId: m.id });
           events.push(...transcript.filter((event) => event.type !== "session.status_running"));
           if (isFreshProgress(m.metadata)) { inProgress = m.id; continue; }
+          if (m === (data ?? [])[(data ?? []).length - 1] && !running.has(id) && !resumeClaim) { resumeClaim = { id: m.id, transcript, createdAt: m.created_at }; continue; }
           events.push({ id: m.id + "-cut", type: "agent.message", parts: [{ type: "text", text: "The reply was interrupted. Send your message again and I'll continue.", stream_id: m.id + "-cut" }] });
           events.push({ id: m.id + "-idle", type: "session.status_idle", stop_reason: { type: "interrupted" } });
           continue;
@@ -426,6 +447,18 @@ export const agentApi = {
       }
     }
     if (inProgress && !running.has(id)) watchSavedReply(id, inProgress);
+    if (resumeClaim && !running.has(id)) {
+      const stale = resumeClaim;
+      const claim = newLive();
+      running.set(id, claim);
+      void reclaimStaleReply(id, stale.id, stale.transcript, stale.createdAt).then((ok) => {
+        if (ok) { void startReply(id, claim).catch(() => {}); return; }
+        // Not resumable (too old, already tried, or another device took it): show the notice with the Retry button.
+        if (running.get(id) === claim) running.delete(id);
+        const cut: RawEvent[] = [{ id: stale.id + "-cut", type: "agent.message", parts: [{ type: "text", text: "The reply was interrupted. Send your message again and I'll continue.", stream_id: stale.id + "-cut" }] }, { id: stale.id + "-idle", type: "session.status_idle", stop_reason: { type: "interrupted" } }];
+        cut.forEach((e) => { claim.events.push(e); claim.subs.forEach((f) => f(e)); });
+      }).catch(() => { if (running.get(id) === claim) running.delete(id); });
+    }
     // A message saved just before a reload whose reply never started: start it once.
     const last = [...(data || [])].reverse().find((m: any) => !isInternalMessage(m.metadata));
     if (!inProgress && !running.has(id) && last?.role === "user" && conversationIdOf(last) === id) {

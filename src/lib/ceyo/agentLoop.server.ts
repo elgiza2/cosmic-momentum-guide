@@ -74,15 +74,41 @@ const tools = [
   },
 ];
 
+/** After one Browserbase failure, lookups skip it for a while instead of waiting on it again. */
+let bbDownUntil = 0;
+const bbDown = () => Date.now() < bbDownUntil;
+
+/** Lookups must answer fast; the model gets an error string and tries something else. */
+const TOOL_TIMEOUT_MS = 25_000;
+const TIMED_TOOLS = new Set(["web_search", "news_search", "read_url", "find_person", "read_vault", "grep_code", "code_outline", "find_integration_tools", "list_connected_accounts", "find_tools"]);
+function withToolTimeout(name: string, run: () => Promise<string>): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<string>((_, reject) => { timer = setTimeout(() => reject(new Error(`${name} took longer than ${TOOL_TIMEOUT_MS / 1000}s and was stopped. Try a shorter query, another source or a different tool.`)), TOOL_TIMEOUT_MS); });
+  return Promise.race([run(), limit]).finally(() => clearTimeout(timer));
+}
+
+/** One model-stream read that gives up when the provider goes silent (the step is then redone, see `dropped`). */
+const STREAM_FIRST_CHUNK_MS = 90_000;
+const STREAM_STALL_MS = 60_000;
+async function readWithStall(reader: ReadableStreamDefaultReader<Uint8Array>, ms: number): Promise<ReadableStreamReadResult<Uint8Array>> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stall = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("model stream stalled")), ms); });
+  try { return await Promise.race([reader.read(), stall]); }
+  catch (error) { if (/stalled/.test(String((error as Error)?.message))) void reader.cancel().catch(() => {}); throw error; }
+  finally { clearTimeout(timer); }
+}
+
 async function bbFetch(url: string): Promise<string> {
+  if (bbDown()) throw new Error("Browser is temporarily unavailable");
   const key = await getProviderKey("browserbase");
   if (!key) throw new Error("Browser is not configured");
   const r = await fetch("https://api.browserbase.com/v1/fetch", {
+    signal: AbortSignal.timeout(20_000),
     method: "POST",
     headers: { "X-BB-API-Key": key, "Content-Type": "application/json" },
     body: JSON.stringify({ url }),
-  });
-  if (!r.ok) throw new Error(`Browser failed (${r.status})`);
+  }).catch((error) => { bbDownUntil = Date.now() + 10 * 60_000; throw error; });
+  if (!r.ok) { bbDownUntil = Date.now() + 10 * 60_000; throw new Error(`Browser failed (${r.status})`); }
   const j: any = await r.json();
   return String(j.content ?? "");
 }
@@ -111,7 +137,11 @@ async function runTool(name: string, args: any, computer: Computer): Promise<str
       const r = await webSearch(q, 8);
       if (r.results.length) return r.results.map((x) => `- ${x.title}\n  ${x.url}\n  ${x.snippet}`).join("\n");
     } catch { /* fall back to DuckDuckGo */ }
-    const html = await bbFetch("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(String(args.query ?? "")));
+    const ddg = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(String(args.query ?? ""));
+    let html = "";
+    // Browserbase is tried once; after a failure the search goes straight to a direct read until it recovers.
+    if (!bbDown()) { try { html = await bbFetch(ddg); } catch { /* skipped for the next 10 minutes */ } }
+    if (!html) html = await fetch(ddg, { headers: { "User-Agent": "Mozilla/5.0 (compatible; CeyoBot/1.0)" }, signal: AbortSignal.timeout(10_000) }).then((r) => r.text()).catch(() => "");
     const out: string[] = [];
     const re = /<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g;
     let m: RegExpExecArray | null;
@@ -128,7 +158,7 @@ async function runTool(name: string, args: any, computer: Computer): Promise<str
     const url = String(args.url ?? "");
     if (!/^https?:\/\//.test(url)) return "Invalid URL.";
     let html = "";
-    try { html = await bbFetch(url); } catch { /* fall back to a direct read */ }
+    if (!bbDown()) { try { html = await bbFetch(url); } catch { /* fall back to a direct read */ } }
     if (!strip(html)) html = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; CeyoBot/1.0)" }, signal: AbortSignal.timeout(20_000) }).then((r) => r.text()).catch(() => "");
     return strip(html).slice(0, 12000) || "Empty page. Try another source from web_search or the browser tool.";
   }
@@ -245,7 +275,8 @@ export async function runAgentLoop(
   const extras = [...(opts.extras || []), ...(opts.extra ? [opts.extra] : [])];
   const toolCache = new Map<string, Promise<string>>();
   const execOne = (name: string, args: any): Promise<string> => {
-    const run = () => { const extra = extras.find((e) => e.name === name); return extra ? extra.run(args) : runTool(name, args, computer); };
+    const raw = () => { const extra = extras.find((e) => e.name === name); return extra ? extra.run(args) : runTool(name, args, computer); };
+    const run = () => (TIMED_TOOLS.has(name) ? withToolTimeout(name, raw) : raw());
     if (!CACHEABLE.has(name)) return run();
     const k = name + JSON.stringify(args ?? {});
     if (!toolCache.has(k)) { const p = run(); toolCache.set(k, p); p.catch(() => toolCache.delete(k)); }
@@ -308,6 +339,9 @@ export async function runAgentLoop(
   let refusalNudged = false;
   let techAskNudged = false;
   let toolsUsed = 0;
+  // An empty final step is retried once without tools on the independent Cerebras keys before it counts as a failure.
+  let emptyRetried = false;
+  let forceFallback = false;
   const turn = crypto.randomUUID().slice(0, 8);
   const lastUser = [...history].reverse().find((m: any) => m.role === "user") as any;
   const lastUserText = typeof lastUser?.content === "string" ? lastUser.content : Array.isArray(lastUser?.content) ? lastUser.content.map((p: any) => p?.text ?? "").join(" ") : "";
@@ -328,14 +362,14 @@ export async function runAgentLoop(
     // Near the step budget: stop exploring and deliver; the last step has no tools, so a real answer always arrives.
     const budget = overTime ? `\n\nTIME LIMIT REACHED (${Math.round((Date.now() - startedAt) / 60000)} min): no more tools. Tell the user plainly the task timed out before finishing, give everything you have so far and what is left.` : left <= 1 ? "\n\nThis is your LAST step: no more tools. Give the final answer now with everything you found, clearly marking estimates and anything unfinished." : left <= 4 ? `\n\nOnly ${left} steps left: stop researching, finish the deliverable with what you have now (estimates allowed, say so) and answer.` : "";
     messages[0] = { role: "system", content: `${system}\n\n${PLANNING_RULES}${plan.length ? `\nCurrent plan:\n${plan.join("\n")}` : ""}${budget}\n\n${replyLanguageInstruction(messages)}` };
-    const stepTools = left <= 1 ? [] : [...allTools, ...activated];
+    const stepTools = left <= 1 || forceFallback ? [] : [...allTools, ...activated];
     const role = pickRole({ step, finalStep: left <= 1, bigTask, lastTools, hasImages: (step === 0 && userPhotos) || sawScreenshot });
     lastTools = [];
     sawScreenshot = false;
     if (opts.usageOwner) await (await import("./usage.server")).chargeUsage(opts.usageOwner, `${usageRun}:${step}`);
     const res = opts.chatModel
-      ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, modelsFor(role))
-      : await cerebrasRequest(keys, JSON.stringify({ model: MODEL, messages, ...(stepTools.length ? { tools: stepTools } : {}), stream: true, reasoning_effort: "medium" }), signal, undefined, undefined, modelsFor(role));
+      ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, modelsFor(role), forceFallback)
+      : await cerebrasRequest(forceFallback ? (keys.filter((k) => typeof k === "string" || k.provider !== "coarena").length ? keys.filter((k) => typeof k === "string" || k.provider !== "coarena") : keys) : keys, JSON.stringify({ model: MODEL, messages, ...(stepTools.length ? { tools: stepTools } : {}), stream: true, reasoning_effort: "medium" }), signal, undefined, undefined, modelsFor(role));
     if (!res.ok || !res.body) throw new Error(`AI error ${res.status}: ${(await res.text()).slice(0, 200)}`);
     const reader = res.body.getReader();
     const dec = new TextDecoder();
@@ -345,6 +379,7 @@ export async function runAgentLoop(
     const sid = `${turn}-${step}`;
     let n = 0;
     let dropped = false;
+    let gotChunk = false;
     let stepTokens = 0;
     // Live text: after a short checked prefix the answer streams as it is written (see liveStream.ts).
     let live = false;
@@ -358,7 +393,7 @@ export async function runAgentLoop(
     for (;;) {
       let chunk: ReadableStreamReadResult<Uint8Array>;
       // A dropped stream surfaces as a raw "fetch failed"; give the user a clear, actionable message instead.
-      try { chunk = await reader.read(); } catch (error) { if (signal.aborted) throw error; dropped = true; break; }
+      try { chunk = await readWithStall(reader, gotChunk ? STREAM_STALL_MS : STREAM_FIRST_CHUNK_MS); gotChunk = true; } catch (error) { if (signal.aborted) throw error; dropped = true; break; }
       const { value, done } = chunk;
       if (done) break;
       buf += dec.decode(value, { stream: true });
@@ -438,7 +473,17 @@ export async function runAgentLoop(
       }
       flush();
       if (!steer.length) {
-        if (!text.trim()) throw new Error("The agent did not complete an answer. No success was recorded.");
+        if (!text.trim()) {
+          if (!emptyRetried) {
+            emptyRetried = true;
+            forceFallback = true;
+            messages.push({ role: "user", content: "Your last reply was empty. Reply now with a complete final answer for the user, in their language, using what you already know and found. Do not call tools." });
+            step--;
+            continue;
+          }
+          if (answer.trim()) return answer;
+          throw new Error("The agent did not complete an answer. No success was recorded.");
+        }
         return answer;
       }
       if (text) messages.push({ role: "assistant", content: text });
