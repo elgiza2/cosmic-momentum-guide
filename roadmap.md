@@ -1,3 +1,8 @@
+## AI content reporting — interrupted pass
+- [x] Applied owner-only content_reports migration and added shared reporting sheet, translations and HubChat flag.
+- [ ] Finish PeopleChat/card coverage, settings/notice link destination, legal updates and tests; credits exhausted.
+- [ ] Verify 1.3.1/code 14 release; /root/abuild setup/build scripts unavailable (uploaded kit exists).
+
 # Roadmap — Android 1.3.0
 
 ## Current pass — browser login handoff errors

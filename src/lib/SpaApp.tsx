@@ -1,3 +1,4 @@
+import { ReportContentProvider } from "@/components/chat/ReportContentSheet";
 import { HelmetProvider } from "react-helmet-async";
 import { LazyMotion } from "framer-motion";
 import App from "@/App";
@@ -17,7 +18,7 @@ export default function SpaApp() {
     <HelmetProvider>
       <LazyMotion features={loadMotionFeatures} strict={false}>
         <ClerkGate>
-          <App />
+          <ReportContentProvider><App /></ReportContentProvider>
         </ClerkGate>
       </LazyMotion>
     </HelmetProvider>

@@ -1,3 +1,4 @@
+import { ReportButton, ReportTargetScope, AIContentNotice, useReportContent } from "@/components/chat/ReportContentSheet";
 import { consumePhonePrompt, phoneLiveEnd, phoneLiveUpdate, phoneReply, phoneSpeak, takePhoneVoiceReply } from "@/lib/native/assistantBridge";
 import { useSwipeReply } from "@/hooks/useSwipeReply";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -135,6 +136,7 @@ export function Composer({
   const [listening, setListening] = useState(false);
   const recordingAlive = useRef(true);
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const reportContent = useReportContent();
   const ar = lang === "ar";
 
   useEffect(() => {
@@ -293,6 +295,7 @@ export function HubChat({
   const press = useRef<number | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const s = useAgentSession(demo ? null : sessionId, lang);
+  const reportContent = useReportContent();
   const ar = lang === "ar";
   const title = group?.name || agent.name;
 
@@ -664,7 +667,7 @@ export function HubChat({
                   ) : !b.text && !(b.lastPart && b.turn.cards?.length) ? null : (
                     <div className="cx-row cx-row-agent" {...swipeReply(b.text)}>
                       <div className="cx-avatar"><BotAvatar agent={b.speaker || agent} size={22} state="idle" /></div>
-                      <div className="cx-agent-body">
+                      <ReportTargetScope target={{ messageId: b.messageId, botId: speaker.id, sessionId, excerpt: b.text }}><div className="cx-agent-body">
                         {(group || b.partIndex === 0) && <span className="cx-author" dir="auto">{b.speaker?.name || title}</span>}
                         {b.lastPart && b.turn.cards?.filter((c: any) => c.kind === "plan").map((c: any) => <PlanCard key={c.id} title={c.title} steps={c.steps} lang={lang} />)}
                         {voiceReply && input ? <VoiceMessage text={b.text} recordingId={`${input.turn.recordingId || input.turnId}:${b.partIndex}`} agentId={speaker.id} agentIds={agents.map((a) => a.id)} settings={settings} ar={ar} /> : b.text && (
@@ -698,7 +701,8 @@ export function HubChat({
                           if (card.kind === "task") return <TaskCard key={card.id} title={card.title} dueAt={card.dueAt} lang={lang} onOpen={() => card.taskKind === "routine" ? onProfile() : nav("/agents")} />;
                           return null;
                         })}
-                      </div>
+                        <div className="flex items-center gap-1"><ReportButton /></div>
+                      </div></ReportTargetScope>
                       <span className="cx-time">{time}</span>
                     </div>
                   )}
@@ -758,6 +762,7 @@ export function HubChat({
         />
       )}
 
+      <AIContentNotice />
       {sheet && (
         <>
           <div className="cx-sheet-scrim" onPointerDown={() => setSheet(null)} />
@@ -776,8 +781,8 @@ export function HubChat({
               {!appCopyRestricted() && <button type="button" onClick={() => { setSelectable(sheet.key); setSheet(null); }}><TextCursor size={20} />{ar ? "تحديد النص" : "Select Text"}</button>}
               {!appCopyRestricted() && <button type="button" onClick={() => void copy(sheet.turnId, ar ? "اتنسخ رقم الطلب" : "Request ID copied")}><Copy size={20} />{ar ? "نسخ رقم الطلب" : "Copy Request ID"}</button>}
             </div>
-            <div className="cx-sheet-group">
-              <button type="button" onClick={() => { setSheet(null); setToast({ title: ar ? "شكرًا، وصلنا البلاغ" : "Thanks, report received" }); }}><Flag size={20} />{ar ? "إبلاغ" : "Report"}</button>
+            <div className="cx-sheet-group" hidden={sheet.role === "user"}>
+              <ReportButton target={{ messageId: sheet.messageId, botId: (sheet.speaker || agent).id, sessionId, excerpt: sheet.text }} />
             </div>
           </div>
         </>

@@ -63,3 +63,7 @@ Read docs/ARCHITECTURE.md, root AGENTS.md, android/AGENTS.md, README.md and the 
 - `wake_mic` marker = wake engine currently holds AudioRecord (replaces wake_init check that caused false "mic busy").
 - `CeyoListeningPolicy.describe(code)` gives the Arabic reason shown in the island.
 - Phone options moved to `/settings/android` (PhoneSettings in CeyoSettings.tsx). Not yet verified on a device.
+
+
+## AI content reporting — 1.3.1 / code 14 (incomplete)
+Applied content_reports migration with owner-only insertion/read, added shared sheet and English/Egyptian Arabic keys, started HubChat reporting. Google Play AI-Generated Content fix is NOT complete: PeopleChat/cards, settings/legal copy and verification remain. No new signed AAB: /root/abuild setup.sh/build.sh are unavailable. No real-device testing or release verification performed. Credits exhausted during implementation.

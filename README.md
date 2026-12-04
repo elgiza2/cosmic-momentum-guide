@@ -765,3 +765,7 @@ Calls use src/lib/audio/vapiCall.ts (Vapi web SDK, shared Ceyo assistant configu
 Power/home long-press or the wake word opens CeyoVoiceSessionService's floating card; CeyoLiveCall streams 16 kHz PCM to a Vapi websocket call created by /api/public/voice-call using a per-phone key (native_voice_devices, hash only) issued via registerVoiceDevice after sign-in. Verified: server endpoint returned a live call and Vapi audio; APK v17 built and signed; widget, tile, car and wake notifications route to the same card (key kept in private Files metadata). Not verified on a real phone.
 
 - 2026-11-29: shared AttachMenu in bot and people chats (tested 390px/1280px in a demo harness), auth paths never redirect to pricing, permission scene ignores clicks, light-theme chat contrast, voice catalogue failure toast. Light theme and signed-in people chat not checked in a browser.
+
+
+## AI content reporting — 1.3.1 / code 14 (incomplete)
+Applied content_reports migration with owner-only insertion/read, added shared sheet and English/Egyptian Arabic keys, started HubChat reporting. Google Play AI-Generated Content fix is NOT complete: PeopleChat/cards, settings/legal copy and verification remain. No new signed AAB: /root/abuild setup.sh/build.sh are unavailable. No real-device testing or release verification performed. Credits exhausted during implementation.

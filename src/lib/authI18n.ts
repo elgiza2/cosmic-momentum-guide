@@ -1,3 +1,5 @@
+import { CONTENT_REPORTING_EN } from "./i18n/contentReporting.en";
+import { CONTENT_REPORTING_AR } from "./i18n/contentReporting.ar";
 /**
  * Localized strings for the whole UI — English + Egyptian colloquial Arabic.
  *
@@ -33,6 +35,7 @@ type Entry = Partial<Record<AuthLang, string>> & { en: string };
 
 
 const DICT: Record<string, Entry> = {
+  ...Object.fromEntries(Object.entries(CONTENT_REPORTING_EN).map(([key, en]) => [key, { en, "ar-eg": CONTENT_REPORTING_AR[key as keyof typeof CONTENT_REPORTING_AR] }])),
   // ── Toast / error messages (existing) ────────────────────────────────
   invalidEmail: { en: "Please enter a valid email address", "ar-eg": "من فضلك اكتب إيميل صحيح" },
   couldNotCheckEmail: { en: "Could not check email", "ar-eg": "معرفناش نتأكد من الإيميل" },

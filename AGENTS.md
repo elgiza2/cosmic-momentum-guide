@@ -87,3 +87,5 @@ use the editor.
 - Browser requests to the backend host fall back to /api/sb relay via a fetch patch in client.ts (keep it). Why: some networks block supabase.co.
 - Chat history loads only the latest 150 messages. Why: full-history reads took minutes.
 - Custom skills: bot_skills table, enabled ones appended to the prompt in /api/ceyo-chat. Why: per-bot taught skills.
+
+- AI content reports use one shared sheet and owner-scoped content_reports writes; never acknowledge success before persistence. Why: all entry points must submit real reports without cross-user access.

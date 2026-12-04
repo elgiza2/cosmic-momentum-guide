@@ -977,6 +977,52 @@ export type Database = {
           },
         ]
       }
+      content_reports: {
+        Row: {
+          bot_id: string | null
+          content_excerpt: string | null
+          content_type: string | null
+          created_at: string | null
+          details: string | null
+          id: string
+          message_id: string | null
+          reason: string
+          session_id: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bot_id?: string | null
+          content_excerpt?: string | null
+          content_type?: string | null
+          created_at?: string | null
+          details?: string | null
+          id?: string
+          message_id?: string | null
+          reason: string
+          session_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          bot_id?: string | null
+          content_excerpt?: string | null
+          content_type?: string | null
+          created_at?: string | null
+          details?: string | null
+          id?: string
+          message_id?: string | null
+          reason?: string
+          session_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       conversations: {
         Row: {
           bot_id: string | null
