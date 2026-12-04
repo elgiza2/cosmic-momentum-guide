@@ -1,7 +1,7 @@
 import { userErrorText } from "@/lib/errors";
 /** WhatsApp-style voice note button: hold to record, slide to cancel, slide up to lock, release to send. */
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, AudioLines, ChevronLeft, ChevronRight, Lock, Send, Trash2, Loader2 } from "lucide-react";
+import { ArrowUp, Mic, ChevronLeft, ChevronRight, Lock, Send, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { microphoneRecording, type Recording } from "@/lib/audio/voiceClient";
 import { Button } from "@/components/ui/button";
@@ -102,7 +102,7 @@ export function HoldToRecord({ ar: _ar, disabled, onRecording, onRecorded }: { a
     {state && <span className="cx-wa-lock" data-locked={state.locked} aria-label={state.locked ? (ar ? "التسجيل مقفول" : "Recording locked") : undefined}><Lock size={16} />{!state.locked && <ArrowUp size={14} className="cx-wa-up" />}</span>}
     <Button variant="ghost" size="icon" ref={btn} type="button" className={`cx-circle cx-mic ${state?.locked ? "cx-wa-send" : ""}`} data-active={!!state} disabled={disabled || finishing} aria-label={state?.locked ? (ar ? "إرسال" : "Send") : (ar ? "اضغط مطوّلاً للتسجيل" : "Hold to record")}
       onPointerDown={e => { sendTap.current = Boolean(session.current?.locked); if (!session.current?.locked) begin(e); }} onPointerMove={move} onPointerUp={release} onPointerCancel={() => { if (!session.current?.locked) void finish(false); }} onClick={e => { if (session.current?.locked && (sendTap.current || e.detail === 0)) void finish(true); sendTap.current = false; }} onContextMenu={e => e.preventDefault()}>
-      {finishing ? <Loader2 size={17} className="animate-spin" /> : state?.locked ? <Send size={17} /> : <AudioLines size={19} strokeWidth={2.2} />}
+      {finishing ? <Loader2 size={17} className="animate-spin" /> : state?.locked ? <Send size={17} /> : <Mic size={18} strokeWidth={2.2} />}
     </Button>
   </>;
 }

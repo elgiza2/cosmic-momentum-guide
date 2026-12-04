@@ -1,4 +1,4 @@
-import { ReplyMoreMenu, ReportableCard, ReportTargetScope, AIContentNotice, useReportContent } from "@/components/chat/ReportContentSheet";
+import { ReplyMoreMenu, ReportableCard, ReportTargetScope, AIContentNotice, dismissAIContentNotice, useReportContent } from "@/components/chat/ReportContentSheet";
 import { consumePhonePrompt, phoneLiveEnd, phoneLiveUpdate, phoneReply, phoneSpeak, takePhoneVoiceReply } from "@/lib/native/assistantBridge";
 import { useSwipeReply } from "@/hooks/useSwipeReply";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -35,7 +35,6 @@ import {
   CircleAlert,
   Mic,
   AudioLines,
-  Phone,
   MapPin,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -114,6 +113,7 @@ export function Composer({
   onStop,
   onUnqueue,
   onConnect,
+  onCall,
   members = [],
 }: {
   lang: HubLang;
@@ -127,6 +127,8 @@ export function Composer({
   onStop: () => void;
   onUnqueue: (id: string) => void;
   onConnect: () => void;
+  /** Starts the voice call; shown in the Send slot while the input is empty (not in group chats). */
+  onCall?: () => void;
   members?: AgentInfo[];
 }) {
   const [text, setText] = useState("");
@@ -224,13 +226,12 @@ export function Composer({
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
           }}
         />
+        <HoldToRecord ar={ar} disabled={uploading} onRecording={setListening} onRecorded={sendRecording} />
         {text.trim() || files.length ? (
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-send" aria-label="Send" disabled={uploading} onClick={() => void submit()}><ArrowUp size={18} /></Button>
-        ) : (
-          <>
-            <HoldToRecord ar={ar} disabled={uploading} onRecording={setListening} onRecorded={sendRecording} />
-          </>
-        )}
+        ) : onCall && !listening ? (
+          <Button variant="ghost" size="icon" type="button" className="cx-circle cx-send cx-call" aria-label={ar ? "مكالمة صوتية" : "Voice call"} title={ar ? "مكالمة صوتية" : "Voice call"} onClick={onCall}><AudioLines size={19} strokeWidth={2.2} /></Button>
+        ) : null}
       </div>
     </div>
   );
@@ -489,6 +490,7 @@ export function HubChat({
     });
     return out;
   }, [s.turns, group, agents, agent, demo, ar, firstMessage, sessionId, pinOverrides]);
+  const lastAgentIndex = (() => { for (let k = bubbles.length - 1; k >= 0; k--) if (bubbles[k].role === "agent") return k; return -1; })();
 
   const pinnedBubbles = useMemo(() => {
     const seen = new Set<string>();
@@ -590,13 +592,10 @@ export function HubChat({
       <div className="cx-head" aria-label={ar ? "إجراءات المحادثة" : "Conversation actions"}>
         <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass" aria-label={ar ? "رجوع" : "Back"} onClick={onBack}><ChevronLeft size={22} /></Button>
         <Button variant="ghost" type="button" className="cx-title-pill cx-glass" aria-label={ar ? `فتح بروفايل ${title}` : `Open ${title} profile`} onClick={onProfile}>
-          {group ? <span className="cx-stack">{group.memberIds.slice(0, 6).flatMap((id) => { const member = agents.find((a) => a.id === id); return member ? [<BotAvatar key={member.id} agent={member} size={22} />] : []; })}{group.memberIds.length > 6 && <span className="cx-stack-more">+{group.memberIds.length - 6}</span>}</span> : <BotAvatar agent={agent} size={24} state="idle" />}
+          {group ? <span className="cx-stack">{group.memberIds.slice(0, 6).flatMap((id) => { const member = agents.find((a) => a.id === id); return member ? [<BotAvatar key={member.id} agent={member} size={22} />] : []; })}{group.memberIds.length > 6 && <span className="cx-stack-more">+{group.memberIds.length - 6}</span>}</span> : <BotAvatar agent={agent} size={22} state="idle" />}
           <strong dir="auto">{title}</strong>
         </Button>
-        <div className="cx-head-actions" data-calls={!group}>
-          {!group && <div className="cx-head-calls">
-            <Button variant="ghost" type="button" className="cx-hcall" aria-label={ar ? "مكالمة صوتية" : "Voice call"} title={ar ? "مكالمة صوتية" : "Voice call"} onClick={() => { unlockCallAudio(); setMenuOpen(false); calls.start({ kind: "voice", agent, agentIds: agents.map((a) => a.id), conversationId: sessionId }); try { navigator.vibrate?.(15); } catch {} }}><Phone size={19} strokeWidth={1.9} /></Button>
-          </div>}
+        <div className="cx-head-actions">
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-head-menu" aria-label="Menu" title={ar ? "المزيد" : "More"} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}><MoreHorizontal size={20} /></Button>
         </div>
         {menuOpen && <div className="cx-scrim" onPointerDown={() => setMenuOpen(false)} />}
@@ -638,6 +637,8 @@ export function HubChat({
             {s.loading && !bubbles.length && <HubSpinner label={ar ? "بنحمّل الرسائل…" : "Loading messages…"} />}
             {bubbles.map((b, i) => {
               const prev = bubbles[i - 1];
+              // The ⋯ menu (copy / report) lives only on the newest assistant message.
+              const isLastAgent = b.role === "agent" && i === lastAgentIndex;
               const showDay = b.at && (!prev?.at || new Date(prev.at).toDateString() !== new Date(b.at).toDateString() || (new Date(b.at).getTime() - new Date(prev.at).getTime()) > 3600_000);
               const hit = matches[findIdx] === b.key;
               const handlers = {
@@ -683,7 +684,7 @@ export function HubChat({
                         {voiceReply && input ? (
                           <div className="cx-bubble-wrap">
                             <VoiceMessage text={b.text} recordingId={`${input.turn.recordingId || input.turnId}:${b.partIndex}`} agentId={speaker.id} agentIds={agents.map((a) => a.id)} settings={settings} ar={ar} />
-                            <ReplyMoreMenu text={b.text} onCopy={() => void copy(b.text, copyLabel)} />
+                            {isLastAgent && <ReplyMoreMenu text={b.text} onCopy={() => void copy(b.text, copyLabel)} />}
                           </div>
                         ) : b.text && (
                           <div className="cx-bubble-wrap">
@@ -693,13 +694,13 @@ export function HubChat({
                               )}
                               {reaction && <em className="cx-reaction">{reaction}</em>}
                             </div>
-                            <ReplyMoreMenu text={b.text} onCopy={() => void copy(b.text, copyLabel)} />
+                            {isLastAgent && <ReplyMoreMenu text={b.text} onCopy={() => void copy(b.text, copyLabel)} />}
                           </div>
                         )}
                         {b.lastPart && b.turn.cards?.map((card: any) => {
                           if (card.kind === "agent-proposal") return <AgentProposalCard key={card.id} proposal={card.proposal} />;
-                          if (card.kind === "media") return <ReportableCard key={card.id} contentType={card.media?.kind === "video" ? "video" : "image"} excerpt={b.text}><MediaCard media={card.media} lang={lang} /></ReportableCard>;
-                          if (card.kind === "file") return <ReportableCard key={card.id} contentType={/\.(html?|svg)$/i.test(card.name || "") ? "page" : "file"} excerpt={card.name}><FilePreview id={card.id} name={card.name} content={card.content} /></ReportableCard>;
+                          if (card.kind === "media") return <ReportableCard menu={isLastAgent} key={card.id} contentType={card.media?.kind === "video" ? "video" : "image"} excerpt={b.text}><MediaCard media={card.media} lang={lang} /></ReportableCard>;
+                          if (card.kind === "file") return <ReportableCard menu={isLastAgent} key={card.id} contentType={/\.(html?|svg)$/i.test(card.name || "") ? "page" : "file"} excerpt={card.name}><FilePreview id={card.id} name={card.name} content={card.content} /></ReportableCard>;
                           if (card.kind === "video") return <VideoProposalCard key={card.id} proposal={card.proposal} models={models} tier={tier} lang={lang} onUpgrade={() => nav("/pricing")} />;
                           if (card.kind === "question") return <ChoiceCard key={card.id} question={card.question} options={card.options} allowFreeText={card.allowFreeText} answered={card.answered} ar={ar} onAnswer={(v) => s.send(v)} />;
                           if (card.kind === "widget") {
@@ -719,7 +720,7 @@ export function HubChat({
                           if (card.kind === "task") return <TaskCard key={card.id} title={card.title} dueAt={card.dueAt} lang={lang} onOpen={() => card.taskKind === "routine" ? onProfile() : nav("/agents")} />;
                           return null;
                         })}
-                        {!b.text && !b.turn.cards?.some((c: any) => c.kind === "media" || c.kind === "file") && <ReplyMoreMenu />}
+                        {!b.text && !b.turn.cards?.some((c: any) => c.kind === "media" || c.kind === "file") && isLastAgent && <ReplyMoreMenu />}
                       </div></ReportTargetScope>
                       )}
                       <span className="cx-time">{time}</span>
@@ -773,10 +774,11 @@ export function HubChat({
           queue={s.queue}
           replyTo={replyTo}
           onCancelReply={() => setReplyTo(null)}
-          onSend={(text, origin, images) => { setPinned(true); setSelectable(null); if (!sessionId && !demo) void startConversation(text, origin, images); else s.send(text, images || [], origin); }}
+          onSend={(text, origin, images) => { dismissAIContentNotice(); setPinned(true); setSelectable(null); if (!sessionId && !demo) void startConversation(text, origin, images); else s.send(text, images || [], origin); }}
           onStop={s.stop}
           onUnqueue={s.unqueue}
           onConnect={() => nav("/settings/apps")}
+          onCall={group ? undefined : () => () => { unlockCallAudio(); setMenuOpen(false); calls.start({ kind: "voice", agent, agentIds: agents.map((a) => a.id), conversationId: sessionId }); try { navigator.vibrate?.(15); } catch {} }}
           members={group ? agents.filter((a) => group.memberIds.includes(a.id)) : undefined}
         />
       )}

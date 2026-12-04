@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Copy, Flag, Info, MoreHorizontal } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -66,8 +66,24 @@ export function ReportButton({ target }: { target?: ReportTarget }) {
   if (!report || (!target && !inherited)) return null;
   return <Button type="button" variant="ghost" size="sm" className="min-h-11 min-w-11 shrink-0 gap-2 text-muted-foreground" aria-label="Report" title={t("report", lang)} data-no-translate onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); report({ ...inherited, ...target }); }}><Flag size={16} aria-hidden="true" />{t("report", lang)}</Button>;
 }
+const NOTICE_KEY = "ceyo-ai-notice-dismissed";
+const NOTICE_EVENT = "ceyo-ai-notice-dismissed";
+const noticeDismissed = () => { try { return localStorage.getItem(NOTICE_KEY) === "1"; } catch { return false; } };
+/** Called when the user sends a message: the notice has done its job and never comes back. */
+export function dismissAIContentNotice() {
+  try { localStorage.setItem(NOTICE_KEY, "1"); } catch { /* storage unavailable: it only hides for this session */ }
+  window.dispatchEvent(new Event(NOTICE_EVENT));
+}
+
 export function AIContentNotice() {
   const lang = useUserLang();
+  const [hidden, setHidden] = useState(noticeDismissed);
+  useEffect(() => {
+    const sync = () => setHidden(true);
+    window.addEventListener(NOTICE_EVENT, sync);
+    return () => window.removeEventListener(NOTICE_EVENT, sync);
+  }, []);
+  if (hidden) return null;
   return <div className="flex shrink-0 items-start gap-2 px-4 py-2 text-xs leading-relaxed text-muted-foreground" dir={lang.startsWith("ar") ? "rtl" : "ltr"} data-no-translate><Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" /><span>{t("reportNotice", lang)} <Button asChild variant="link" className="h-auto whitespace-normal p-0 text-xs"><Link to="/settings/report-content">{t("reportPolicy", lang)}</Link></Button></span></div>;
 }
 
@@ -112,6 +128,6 @@ export function ReplyMoreMenu({ text, target, onCopy }: { text?: string; target?
 }
 
 /** AI-generated image, video, file or page: report (and copy, when excerpt exists) via the ⋯ menu. */
-export function ReportableCard({ contentType, excerpt, children }: { contentType: NonNullable<ReportTarget["contentType"]>; excerpt?: string; children: ReactNode }) {
-  return <div className="cx-bubble-wrap">{children}<ReplyMoreMenu target={{ contentType, excerpt }} text={excerpt} /></div>;
+export function ReportableCard({ contentType, excerpt, children, menu = true }: { contentType: NonNullable<ReportTarget["contentType"]>; excerpt?: string; children: ReactNode; menu?: boolean }) {
+  return <div className="cx-bubble-wrap">{children}{menu && <ReplyMoreMenu target={{ contentType, excerpt }} text={excerpt} />}</div>;
 }

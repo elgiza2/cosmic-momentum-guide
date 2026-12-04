@@ -12,11 +12,11 @@ function recorder() {
   const stop = vi.fn(() => resolve(new Blob(["spoken audio"], { type: "audio/webm" })));
   return { stop, result, heard: () => true, detecting: false };
 }
-it("shows audio-wave bars instead of the old microphone icon", () => {
+it("shows a microphone icon for dictation (the waveform belongs to the call button)", () => {
   const view = render(<HoldToRecord ar={false} onRecording={vi.fn()} onRecorded={vi.fn()} />);
   const button = view.getByRole("button", { name: "Hold to record" });
-  expect(button.querySelector(".lucide-audio-lines")).not.toBeNull();
-  expect(button.querySelector(".lucide-mic")).toBeNull();
+  expect(button.querySelector(".lucide-mic")).not.toBeNull();
+  expect(button.querySelector(".lucide-audio-lines")).toBeNull();
 });
 it("keeps recording after upward lock/release until the explicit send tap", async () => {
   const rec = recorder(); mic.mockResolvedValue(rec); const sent = vi.fn();

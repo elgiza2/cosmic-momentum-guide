@@ -153,7 +153,10 @@ html:root .app-floating-controls :is(button.gx-round,.pp-detail-icon) { width:40
 html:root .ceyo-page>.app-floating-controls+.ceyo-scroll { padding-top:calc(max(12px,env(safe-area-inset-top)) + 64px); }
 .app-page-title { margin:0 0 28px;font-size:24px;font-weight:600;line-height:1.4;letter-spacing:0;color:var(--hub-ink); }
 html:root .cx-chat .cx-head { gap:8px;padding-inline:12px; }
-html:root .cx-chat .cx-title-pill { flex:1;max-width:none;padding-inline:10px; }
+html:root .cx-chat .cx-title-pill { flex:0 1 auto;width:auto;max-width:min(52%,220px);height:38px;padding-inline:8px 14px;gap:6px; }
+html:root .cx-chat .cx-title-pill strong { font-size:14px; }
+/* Dictation mic stays quiet; the white waveform button takes the Send slot while the input is empty. */
+html:root .cx-chat .cx-composer .cx-mic:not([data-active="true"]):not(.cx-wa-send) { background:transparent;color:var(--glass-fg,#fff); }
 html:root .cx-chat .cx-head-actions { gap:8px; }
 html:root .cx-chat .cx-head-calls { padding:0;width:40px;height:40px;background:transparent !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important; }
 html:root .cx-chat .cx-head .cx-hcall { width:40px;height:40px;border-radius:50%;border:1px solid var(--glass-border);background:var(--glass-solid);color:var(--glass-fg);box-shadow:var(--glass-shadow); }
