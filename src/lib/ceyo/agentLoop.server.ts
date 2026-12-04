@@ -79,17 +79,20 @@ let bbDownUntil = 0;
 const bbDown = () => Date.now() < bbDownUntil;
 
 /** Lookups must answer fast; the model gets an error string and tries something else. */
-const TOOL_TIMEOUT_MS = 25_000;
+const TOOL_TIMEOUT_MS = 30_000;
+const TOOL_TIMEOUT_OVERRIDES: Record<string, number> = { read_url: 45_000 };
 const TIMED_TOOLS = new Set(["web_search", "news_search", "read_url", "find_person", "read_vault", "grep_code", "code_outline", "find_integration_tools", "list_connected_accounts", "find_tools"]);
 function withToolTimeout(name: string, run: () => Promise<string>): Promise<string> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const limit = new Promise<string>((_, reject) => { timer = setTimeout(() => reject(new Error(`${name} took longer than ${TOOL_TIMEOUT_MS / 1000}s and was stopped. Try a shorter query, another source or a different tool.`)), TOOL_TIMEOUT_MS); });
+  const ms = TOOL_TIMEOUT_OVERRIDES[name] ?? TOOL_TIMEOUT_MS;
+  const limit = new Promise<string>((_, reject) => { timer = setTimeout(() => reject(new Error(`${name} took longer than ${ms / 1000}s and was stopped. Try a shorter query, another source or a different tool.`)), ms); });
   return Promise.race([run(), limit]).finally(() => clearTimeout(timer));
 }
 
 /** One model-stream read that gives up when the provider goes silent (the step is then redone, see `dropped`). */
-const STREAM_FIRST_CHUNK_MS = 90_000;
-const STREAM_STALL_MS = 60_000;
+// Generous: long reasoning may stream nothing for a while; only a truly dead stream is cut.
+const STREAM_FIRST_CHUNK_MS = 180_000;
+const STREAM_STALL_MS = 150_000;
 async function readWithStall(reader: ReadableStreamDefaultReader<Uint8Array>, ms: number): Promise<ReadableStreamReadResult<Uint8Array>> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const stall = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("model stream stalled")), ms); });

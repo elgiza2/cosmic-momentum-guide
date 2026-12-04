@@ -1,0 +1,54 @@
+/* Chat polish: loaded after glass-controls.css.
+   Messages scroll beneath the floating header and composer with a soft fade (no hard edge),
+   blur is limited to the composer, and cards share one calm dark-glass look. */
+
+/* Soft fades instead of edges */
+html:root .cx-chat .cx-composer-wrap { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html:root .cx-chat .cx-composer-wrap::before { content: ""; position: absolute; inset: -32px 0 0; z-index: -1; pointer-events: none; background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--cx-bg, #111113) 82%, transparent) 60%); }
+html:root .cx-chat .cx-head::before { content: ""; position: absolute; inset: 0 0 -24px; z-index: -1; pointer-events: none; background: linear-gradient(to bottom, color-mix(in oklab, var(--cx-bg, #111113) 82%, transparent) 40%, transparent); }
+
+/* Blur only where it matters: the composer. Header controls use a near-solid surface (cheap to paint while scrolling). */
+html:root .cx-chat :is(.cx-title-pill, .cx-head .cx-circle, .cx-head .cx-glass, .cx-head .cx-hcall, .cx-latest) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: color-mix(in oklab, var(--glass-solid) 92%, transparent) !important; }
+html:root .cx-chat .cx-composer { backdrop-filter: blur(12px) !important; }
+
+/* Bot name pill: compact but comfortable, next to Back */
+html:root .cx-chat .cx-title-pill { flex: 0 1 auto; width: auto; max-width: min(60%, 260px); height: 42px; min-height: 42px; padding-inline: 6px 16px; gap: 8px; }
+html:root .cx-chat .cx-title-pill strong { font-size: 15px; font-weight: 600; }
+
+/* Scroll-to-latest: outside the scroller, so it never changes the list layout */
+html:root .cx-chat .cx-latest { position: absolute; float: none; margin: 0; inset-inline-end: 16px; inset-inline-start: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 74px); z-index: 35; width: 40px; height: 40px; animation: cx-latest-in .16s ease-out; }
+html:root .cx-chat:has(.cx-ai-notice) .cx-latest { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 118px); }
+@keyframes cx-latest-in { from { opacity: 0; transform: translateY(6px); } }
+.cx-bottom-sentinel { height: 1px; flex: none; }
+
+/* Room for the notice so the last message is never hidden */
+html:root .cx-chat:has(.cx-ai-notice) .cx-scroll { padding-bottom: calc(max(14px, env(safe-area-inset-bottom)) + 150px) !important; }
+
+/* One-time AI notice under the input: readable, inside the composer area (not clipped by the bottom bar) */
+.cx-ai-notice { display: flex; align-items: flex-start; justify-content: center; gap: 6px; margin: 8px 4px 0; padding: 0 6px; color: rgba(255, 255, 255, .86); font-size: 13px; line-height: 1.5; text-align: center; pointer-events: auto; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.cx-ai-notice svg { flex: none; margin-top: 3px; opacity: .85; }
+.cx-ai-notice a { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+html[data-theme="light"] .cx-ai-notice { color: #2c2c30; text-shadow: none; }
+html[data-theme="light"] .cx-ai-notice a { color: #111; }
+
+
+/* Question / choice cards */
+html:not([data-theme="light"]) .cx-chat .cx-card { max-width: 440px; margin-top: 10px; padding: 8px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: #222226; box-shadow: 0 4px 16px rgba(0, 0, 0, .22); }
+.cx-chat .cx-card-title { padding: 8px 10px 10px; font-size: 15px; font-weight: 600; line-height: 1.55; }
+.cx-chat .cx-choices { gap: 6px; }
+html:not([data-theme="light"]) .cx-chat .cx-choice { min-height: 48px; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, .06); border-radius: 12px; background: rgba(255, 255, 255, .035); line-height: 1.5; }
+html:not([data-theme="light"]) .cx-chat .cx-choice:not(:disabled):active, html:not([data-theme="light"]) .cx-chat .cx-choice[data-picked="true"] { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .2); }
+html:not([data-theme="light"]) .cx-chat .cx-choice-n { width: 26px; height: 26px; border-radius: 8px; background: rgba(255, 255, 255, .08); color: #e6e6e8; }
+.cx-chat .cx-choice-other { justify-content: center; }
+html:not([data-theme="light"]) .cx-chat .cx-choice-input { margin: 6px 0 0; border: 1px solid rgba(255, 255, 255, .08); background: rgba(0, 0, 0, .28); }
+
+/* Plan / task card */
+html:not([data-theme="light"]) .cx-chat .ag-plan { max-width: 440px; margin: 6px 0; border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; background: #222226; box-shadow: 0 4px 16px rgba(0, 0, 0, .22); }
+.cx-chat .ag-plan .ag-card__head { padding: 14px 16px 10px; font-size: 15px; line-height: 1.5; }
+.cx-chat .ag-plan .ag-plan-bar { height: 4px; margin: 0 16px 12px; }
+.cx-chat .ag-plan .ag-card__body { padding: 0 16px 16px; }
+.cx-chat .ag-plan .ag-card__body > div { gap: 10px; font-size: 14px; line-height: 1.55; }
+.cx-chat .ag-plan .ag-card__body > div + div { margin-top: 10px; }
+
+/* Working line under the last message */
+.cx-chat .cx-working-text { font-size: 14px; line-height: 1.5; }

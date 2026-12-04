@@ -140,8 +140,13 @@ async function reclaimStaleReply(sessionId: string, messageId: string, transcrip
   // Only one tab/device wins this update; the others see the closed row.
   const { data, error } = await db.from("messages").update({ metadata: { incomplete: true, interrupted: true, transcript } as never }).eq("id", messageId).contains("metadata", { in_progress: true }).select("id");
   if (error || !data?.length) return false;
-  const { data: last } = await db.from("messages").select("role").eq("conversation_id", sessionId).neq("id", messageId).order("created_at", { ascending: false }).limit(1).maybeSingle();
-  return last?.role === "user";
+  const { data: recent } = await db.from("messages").select("id,role,metadata").eq("conversation_id", sessionId).neq("id", messageId).order("created_at", { ascending: false }).limit(6);
+  const rows = (recent ?? []) as { id: string; role: string; metadata: any }[];
+  // Resume after the user's message, or after earlier cut-off attempts at it (at most 3 in a row).
+  const lastUser = rows.findIndex((r) => r.role === "user");
+  if (lastUser < 0) return false;
+  const attempts = rows.slice(0, lastUser);
+  return attempts.length < 3 && attempts.every((r) => r.role === "assistant" && r.metadata?.interrupted === true);
 }
 
 async function startReply(sessionId: string, claimed?: Live) {

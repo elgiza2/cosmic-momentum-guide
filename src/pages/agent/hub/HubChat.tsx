@@ -233,6 +233,7 @@ export function Composer({
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-send cx-call" aria-label={ar ? "مكالمة صوتية" : "Voice call"} title={ar ? "مكالمة صوتية" : "Voice call"} onClick={onCall}><AudioLines size={19} strokeWidth={2.2} /></Button>
         ) : null}
       </div>
+      <AIContentNotice />
     </div>
   );
 }
@@ -284,7 +285,7 @@ export function HubChat({
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
   const [findIdx, setFindIdx] = useState(0);
-  const [pinned, setPinned] = useState(true);
+  const bottomSentinel = useRef<HTMLDivElement>(null);
   const [sheet, setSheet] = useState<Bubble | null>(null);
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const swipeReply = useSwipeReply<string>((text) => setReplyTo(text.replace(/^> [^\n]*\n\n/, "").slice(0, 200)));
@@ -346,21 +347,20 @@ export function HubChat({
 
 
   useEffect(() => { setMenuOpen(false); setFindOpen(false); setFindQuery(""); setSheet(null); setReplyTo(null); setPinOverrides({}); }, [agent.id, sessionId]);
-  const pinnedRef = useRef(pinned);
-  useLayoutEffect(() => { pinnedRef.current = pinned; }, [pinned]);
+  // Auto-follow state lives in a ref: scrolling never re-renders the message list.
+  const pinnedRef = useRef(true);
+  const followLatest = () => { pinnedRef.current = true; const el = scroller.current; if (el) el.scrollTop = el.scrollHeight; };
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    let frame = 0;
     const onScroll = () => {
       // Update immediately so incoming messages cannot pull a reader back down.
       const next = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
       if (next === pinnedRef.current) return;
       pinnedRef.current = next;
-      if (!frame) frame = requestAnimationFrame(() => { frame = 0; setPinned(pinnedRef.current); });
     };
     // The reader's intent to scroll up must win over auto-follow before the scroll event lands.
-    const release = () => { if (!pinnedRef.current) return; pinnedRef.current = false; if (!frame) frame = requestAnimationFrame(() => { frame = 0; setPinned(pinnedRef.current); }); };
+    const release = () => { pinnedRef.current = false; };
     let touchY = 0;
     const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0]?.clientY ?? 0; };
     const onTouchMove = (e: TouchEvent) => { if ((e.touches[0]?.clientY ?? 0) - touchY > 6) release(); };
@@ -369,9 +369,9 @@ export function HubChat({
     el.addEventListener("touchstart", onTouchStart, { passive: true });
     el.addEventListener("touchmove", onTouchMove, { passive: true });
     el.addEventListener("wheel", onWheel, { passive: true });
-    return () => { el.removeEventListener("scroll", onScroll); el.removeEventListener("touchstart", onTouchStart); el.removeEventListener("touchmove", onTouchMove); el.removeEventListener("wheel", onWheel); cancelAnimationFrame(frame); };
+    return () => { el.removeEventListener("scroll", onScroll); el.removeEventListener("touchstart", onTouchStart); el.removeEventListener("touchmove", onTouchMove); el.removeEventListener("wheel", onWheel); };
   }, []);
-  useLayoutEffect(() => { const el = scroller.current; if (el && pinnedRef.current) el.scrollTop = el.scrollHeight; }, [s.turns, s.queue, pinned]);
+  useLayoutEffect(() => { const el = scroller.current; if (el && pinnedRef.current) el.scrollTop = el.scrollHeight; }, [s.turns, s.queue]);
   useEffect(() => {
     const el = scroller.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -502,7 +502,7 @@ export function HubChat({
   }, [bubbles]);
 
   const openPinned = (key: string) => {
-    setPinned(false);
+    pinnedRef.current = false;
     document.getElementById(`cx-${key}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   };
 
@@ -592,7 +592,7 @@ export function HubChat({
       <div className="cx-head" aria-label={ar ? "إجراءات المحادثة" : "Conversation actions"}>
         <Button variant="ghost" size="icon" type="button" className="cx-circle cx-glass" aria-label={ar ? "رجوع" : "Back"} onClick={onBack}><ChevronLeft size={22} /></Button>
         <Button variant="ghost" type="button" className="cx-title-pill cx-glass" aria-label={ar ? `فتح بروفايل ${title}` : `Open ${title} profile`} onClick={onProfile}>
-          {group ? <span className="cx-stack">{group.memberIds.slice(0, 6).flatMap((id) => { const member = agents.find((a) => a.id === id); return member ? [<BotAvatar key={member.id} agent={member} size={22} />] : []; })}{group.memberIds.length > 6 && <span className="cx-stack-more">+{group.memberIds.length - 6}</span>}</span> : <BotAvatar agent={agent} size={22} state="idle" />}
+          {group ? <span className="cx-stack">{group.memberIds.slice(0, 6).flatMap((id) => { const member = agents.find((a) => a.id === id); return member ? [<BotAvatar key={member.id} agent={member} size={22} />] : []; })}{group.memberIds.length > 6 && <span className="cx-stack-more">+{group.memberIds.length - 6}</span>}</span> : <BotAvatar agent={agent} size={26} state="idle" />}
           <strong dir="auto">{title}</strong>
         </Button>
         <div className="cx-head-actions">
@@ -751,12 +751,11 @@ export function HubChat({
                 </div>
               );
             })}
+            <div ref={bottomSentinel} className="cx-bottom-sentinel" aria-hidden />
           </div>
         )}
-        {!pinned && !empty && (
-          <button type="button" className="cx-circle cx-glass cx-latest" aria-label="Scroll to latest" onClick={() => { setPinned(true); scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }}><ChevronDown size={20} /></button>
-        )}
       </div>
+      {!empty && <LatestButton scroller={scroller} sentinel={bottomSentinel} ar={ar} onJump={() => { pinnedRef.current = true; scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }} />}
 
       {findOpen ? (
         <div className="cx-find">
@@ -774,7 +773,7 @@ export function HubChat({
           queue={s.queue}
           replyTo={replyTo}
           onCancelReply={() => setReplyTo(null)}
-          onSend={(text, origin, images) => { dismissAIContentNotice(); setPinned(true); setSelectable(null); if (!sessionId && !demo) void startConversation(text, origin, images); else s.send(text, images || [], origin); }}
+          onSend={(text, origin, images) => { dismissAIContentNotice(); followLatest(); setSelectable(null); if (!sessionId && !demo) void startConversation(text, origin, images); else s.send(text, images || [], origin); }}
           onStop={s.stop}
           onUnqueue={s.unqueue}
           onConnect={() => nav("/settings/apps")}
@@ -783,7 +782,6 @@ export function HubChat({
         />
       )}
 
-      <AIContentNotice />
       {sheet && (
         <>
           <div className="cx-sheet-scrim" onPointerDown={() => setSheet(null)} />
@@ -810,6 +808,22 @@ export function HubChat({
       )}
     </section>
   );
+}
+
+/** "Scroll to latest": its own state, driven by an IntersectionObserver on a bottom sentinel,
+ *  so scrolling never re-renders the chat and the button cannot flicker from layout feedback. */
+function LatestButton({ scroller, sentinel, ar, onJump }: { scroller: React.RefObject<HTMLDivElement | null>; sentinel: React.RefObject<HTMLDivElement | null>; ar: boolean; onJump: () => void }) {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const root = scroller.current;
+    const target = sentinel.current;
+    if (!root || !target || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setAway(!entry.isIntersecting), { root, rootMargin: "0px 0px 240px 0px" });
+    io.observe(target);
+    return () => io.disconnect();
+  });
+  if (!away) return null;
+  return <button type="button" className="cx-circle cx-glass cx-latest" aria-label={ar ? "انزل لآخر رسالة" : "Scroll to latest"} onClick={onJump}><ChevronDown size={20} /></button>;
 }
 
 function WorkingStatus({ steps, state, ar, groupName, others }: {

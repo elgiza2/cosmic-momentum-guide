@@ -83,16 +83,15 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         if (!id) return;
         await db.from("messages").update({ metadata: { in_progress: true, heartbeat: new Date().toISOString(), transcript: events } as never }).eq("id", id).eq("user_id", userId).contains("metadata", { in_progress: true });
       };
-      const progress = setInterval(() => { inflight = saveProgress().catch(() => undefined); }, 4000);
+      const progress = setInterval(() => { inflight = saveProgress().catch(() => undefined); void checkStop().catch(() => undefined); }, 5000);
       const endProgress = async () => { progressId = ""; await inflight; };
       onSteer = emit;
       // Keep-alive: long tool runs send no bytes, and idle connections get cut by proxies/mobile browsers.
       const beat = setInterval(() => { try { controller.enqueue(encoder.encode(": ping\n\n")); } catch { clearInterval(beat); } }, 15000);
-      const stopWatch = setInterval(() => { void checkStop().catch(() => undefined); }, 3000);
-      // Hard ceiling: the loop's soft deadline (20 min) asks for a final answer; this one guarantees the run ends with a reply.
+      // Hard ceiling: the loop's soft deadline (40 min) asks for a final answer; this one guarantees the run ends with a reply.
       let timedOut = false;
-      const hardStop = setTimeout(() => { timedOut = true; runCtl.abort(); }, 26 * 60_000);
-      runSignal.addEventListener("abort", () => { clearTimeout(hardStop); clearInterval(beat); clearInterval(stopWatch); clearInterval(progress); });
+      const hardStop = setTimeout(() => { timedOut = true; runCtl.abort(); }, 46 * 60_000);
+      runSignal.addEventListener("abort", () => { clearTimeout(hardStop); clearInterval(beat); clearInterval(progress); });
       for (let turn = 0; turn < 6; turn++) {
       rid = crypto.randomUUID();
       events = [];
@@ -105,7 +104,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         // Long work runs here in the live chat with every tool: a detached worker is stopped when this reply ends.
         tools.push({ name: "start_long_task", def: { type: "function", function: { name: "start_long_task", description: "Work through a long multi-step task now, with live progress in this chat.", parameters: { type: "object", properties: { goal: { type: "string" } }, required: ["goal"] } } }, run: async (args: unknown) => {
           const { goal } = z.object({ goal: z.string().min(1).max(4000) }).parse(args);
-          return runAgentLoop(system, [{ role: "user", content: goal }], emit, runSignal, poll, { usageOwner: userId, botId: conv.bot_id, conversationId: conv.id, disabledTools: disabledTools(bot?.look), deadlineMs: 18 * 60_000, chatModel: true, maxSteps: 30, extras: tools.filter((t) => t.name !== "start_long_task") });
+          return runAgentLoop(system, [{ role: "user", content: goal }], emit, runSignal, poll, { usageOwner: userId, botId: conv.bot_id, conversationId: conv.id, disabledTools: disabledTools(bot?.look), deadlineMs: 38 * 60_000, chatModel: true, maxSteps: 80, extras: tools.filter((t) => t.name !== "start_long_task") });
         } });
         let text: string;
         if (conv.group_id) {
@@ -142,7 +141,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
           const blocks = answers.filter(Boolean);
           text = blocks.join("\n\n");
         } else {
-          text = await runAgentLoop(system, turnHistory, emit, runSignal, poll, { usageOwner: userId, botId: conv.bot_id, conversationId: conv.id, disabledTools: disabledTools(bot?.look), deadlineMs: 20 * 60_000, chatModel: true, extras: tools, maxSteps: 30 });
+          text = await runAgentLoop(system, turnHistory, emit, runSignal, poll, { usageOwner: userId, botId: conv.bot_id, conversationId: conv.id, disabledTools: disabledTools(bot?.look), deadlineMs: 40 * 60_000, chatModel: true, extras: tools, maxSteps: 80 });
         }
         if (!text.trim() && !hasInteractiveHandoff(events)) throw new Error("No answer was completed. Please try again.");
         await endProgress();
@@ -158,7 +157,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         await endProgress();
         // Always leave a final reply that says what went wrong (a user-pressed stop leaves nothing to explain).
         const userStopped = runSignal.aborted && !timedOut;
-        const reason = timedOut ? "The task hit the time limit (about 25 minutes) before finishing." : error instanceof Error && /[a-z]{4}/i.test(error.message) && !/^(fetch failed|network|terminated)/i.test(error.message) ? `The task stopped with an error: ${error.message.slice(0, 300)}` : "The task stopped before finishing (connection or service error).";
+        const reason = timedOut ? "The task hit the time limit (about 45 minutes) before finishing." : error instanceof Error && /[a-z]{4}/i.test(error.message) && !/^(fetch failed|network|terminated)/i.test(error.message) ? `The task stopped with an error: ${error.message.slice(0, 300)}` : "The task stopped before finishing (connection or service error).";
         const note = `${reason} Progress is saved — say "continue" and I'll pick up where I stopped.`;
         if (userStopped && !events.some(e => e.type === "agent.message" || e.type === "agent.tool_result")) await db.from("messages").delete().eq("id", rid).eq("user_id", userId);
         else {
@@ -181,7 +180,7 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
       clearTimeout(hardStop);
       emit({ id: `${rid}-idle`, type: "session.status_idle", stop_reason: { type: runSignal.aborted ? "interrupted" : failed ? "error" : "end_turn" } });
       clearInterval(beat);
-      clearInterval(stopWatch);
+     
       try { controller.close(); } catch { /* closed */ }
     } });
     return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store" } });

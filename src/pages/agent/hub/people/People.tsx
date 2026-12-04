@@ -12,7 +12,7 @@ import { useSwipeReply } from "@/hooks/useSwipeReply";
 import { quoteFor, splitReply, withReply } from "@/lib/chat/replyQuote";
 import { askConfirm } from "@/components/common/CeyoConfirm";
 import { FormattedAnswer } from "@/components/chat/FormattedAnswer";
-import { AIContentNotice, ReplyMoreMenu, ReportTargetScope, useReportContent } from "@/components/chat/ReportContentSheet";
+import { AIContentNotice, dismissAIContentNotice, ReplyMoreMenu, ReportTargetScope, useReportContent } from "@/components/chat/ReportContentSheet";
 import { supabase } from "@/integrations/supabase/client";
 import type { AgentInfo } from "@/lib/agentsky/client";
 import { peopleApi, personLabel, myUserId, USERNAME_RE, normalizeUsername, type PersonInfo, type PeopleMessage, type ThreadSummary, type ThreadBot, type PeopleReaction, type PeopleThread } from "@/lib/people/peopleApi";
@@ -377,6 +377,7 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
     if (!followUp) writeDraft(threadId, "");
     const picked = followUp ? [] : pending;
     if ((!typed && !picked.length) || uploading) return;
+    dismissAIContentNotice();
     const quoted = followUp ? null : replyTo;
     setText(""); setError(""); setReplyTo(null); if (picked.length) setPending([]);
     try {

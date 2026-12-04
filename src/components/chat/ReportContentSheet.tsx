@@ -84,7 +84,7 @@ export function AIContentNotice() {
     return () => window.removeEventListener(NOTICE_EVENT, sync);
   }, []);
   if (hidden) return null;
-  return <div className="flex shrink-0 items-start gap-2 px-4 py-2 text-xs leading-relaxed text-muted-foreground" dir={lang.startsWith("ar") ? "rtl" : "ltr"} data-no-translate><Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" /><span>{t("reportNotice", lang)} <Button asChild variant="link" className="h-auto whitespace-normal p-0 text-xs"><Link to="/settings/report-content">{t("reportPolicy", lang)}</Link></Button></span></div>;
+  return <div className="cx-ai-notice" role="note" dir={lang.startsWith("ar") ? "rtl" : "ltr"} data-no-translate><Info size={14} aria-hidden="true" /><span>{t("reportNotice", lang)} <Link to="/settings/report-content">{t("reportPolicy", lang)}</Link></span></div>;
 }
 
 /** Compact ⋯ menu on an assistant reply: Copy (when text is available) and Report. */

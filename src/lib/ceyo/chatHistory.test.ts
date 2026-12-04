@@ -29,3 +29,16 @@ describe("group chat speakers", () => {
       .toEqual([{ role: "assistant", content: "Writer: Draft ready\n\nResearcher: Sources found" }]);
   });
 });
+
+describe("interrupted replies", () => {
+  it("carries the cut-off progress into history and asks to continue", () => {
+    const rows = [
+      { role: "assistant", content: "", metadata: { incomplete: true, interrupted: true, transcript: [{ type: "agent.message", parts: [{ text: "Searching now" }] }, { type: "agent.tool_result", part: { tool_name: "web_search", status: "ok", result: "- Result A" } }] } },
+      { role: "user", content: "Research X", metadata: null },
+    ];
+    const history = normalizeChatHistory(rows);
+    expect(history.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+    expect(history[1].content).toContain("[web_search ok] - Result A");
+    expect(history[2].content).toMatch(/Continue the task/);
+  });
+});
