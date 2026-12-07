@@ -70,6 +70,10 @@ const en: LandingCopy = {
     { q: "Is it free?", a: "On the web, link a card to start a 3-day free trial with up to 1,000,000 tokens a day; most features are limited until you subscribe. After 3 days your plan is charged automatically unless you cancel." },
     { q: "Can it handle a whole project?", a: "Yes. Split a project between bots: one does the research and marketing, one writes the code, one makes the images and videos. Each works on its own computer at the same time." },
     { q: "Can bots really call people?", a: "Yes. Bots can make phone calls, and you can video call your bot face to face." },
+    { q: "Can Ceyo run a whole project on its own, or do I have to watch it?", a: "You hand it the whole project and its bots plan it, split the work between specialists, check their own results and keep going — then report back in your chat. You check in when you want instead of watching every step, and if a step needs your decision, the bot asks you." },
+    { q: "How is Ceyo different from chatting with ChatGPT or Claude?", a: "A chatbot answers while you are talking to it. Ceyo gives you personal bots with their own cloud computer: they keep working after you close the app, open websites themselves, run code, call people and repeat tasks on a schedule. You talk to them in the app or in Telegram, by text or voice." },
+    { q: "What happens when my 3-day free trial ends?", a: "You link a card to start the trial. During the 3 days you get up to 1,000,000 tokens a day. Your plan is charged only when the trial ends, unless you cancel before then. If you cancel, nothing is charged." },
+    { q: "Do my bots keep working while my phone is off?", a: "Yes. Each bot runs on its own cloud computer, not on your phone, so routines and tasks keep running around the clock. Results arrive in your chat or in Telegram, and you check them whenever you open the app." },
   ],
 };
 
@@ -127,6 +131,10 @@ const ar: LandingCopy = {
     { q: "Ceyo بيعرف كلمات السر بتاعتي؟", a: "لأ. لما موقع يحتاج تسجيل دخول، انت بتسجل بنفسك من شاشة آمنة، والروبوت عمره ما يطلب كلمة السر." },
     { q: "فيه تطبيق للموبايل؟", a: "أيوه، فيه تطبيق أندرويد، وتقدر تستخدمه كمان من أي متصفح." },
     { q: "هو مجاني؟", a: "على الويب، اربط بطاقتك وابدأ تجربة مجانية ٣ أيام لحد مليون توكن في اليوم؛ معظم المميزات محدودة لحد ما تشترك. بعد ٣ أيام الخطة بتتخصم تلقائيًا إلا لو لغيت." },
+    { q: "Ceyo يقدر يخلّص مشروع كامل لوحده ولا لازم أتابعه خطوة بخطوة؟", a: "بتديله المشروع كامل والروبوتات بتخطط وتقسم الشغل بين المتخصصين وتراجع نتائجها وتكمل، وبعدين بتبعتلك النتيجة في الشات. بتتابع وقت ما تحب بدل ما تراقب كل خطوة، ولو خطوة محتاجة قرارك الروبوت بيسألك." },
+    { q: "إيه الفرق بين Ceyo وبين إني أكلم ChatGPT أو Claude؟", a: "الشات بوت بيرد وانت بتكلمه. Ceyo بيديك روبوتات شخصية ليها كمبيوتر سحابي خاص: بتكمل شغلها بعد ما تقفل التطبيق، بتفتح المواقع بنفسها، بتشغّل كود، بتتصل بناس، وبتكرر المهام بمواعيد. بتكلمهم من التطبيق أو تيليجرام، كتابة أو صوت." },
+    { q: "إيه اللي بيحصل لما التجربة المجانية ٣ أيام تخلص؟", a: "بتربط بطاقتك عشان تبدأ التجربة. خلال الـ ٣ أيام ليك لحد مليون توكن في اليوم. الباقة بتتخصم بس لما التجربة تخلص، إلا لو لغيت قبلها. ولو لغيت، مش بيتخصم حاجة." },
+    { q: "الروبوتات بتكمل شغلها وموبايلي مقفول؟", a: "أيوه. كل روبوت شغال على كمبيوتر سحابي خاص بيه، مش على موبايلك، فالمهام والمهام المتكررة بتكمل على مدار الساعة. النتائج بتوصلك في الشات أو تيليجرام، وبتشوفها وقت ما تفتح التطبيق." },
   ],
 };
 
