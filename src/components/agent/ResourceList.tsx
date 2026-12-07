@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { loadArtifact } from "@/lib/computer/artifactClient";
-import { routineState } from "@/lib/ceyo/routineStatus";
+import { routineState, routineRecurrenceText } from "@/lib/ceyo/routineStatus";
 
 export function ResourceList({ kind, query = "", botId, primary = false }: { kind: "files" | "routines"; query?: string; botId?: string; primary?: boolean }) {
   const [rows, setRows] = useState<any[]>([]);
@@ -85,9 +85,9 @@ export function ResourceList({ kind, query = "", botId, primary = false }: { kin
     seenKeys.add(key);
     return true;
   });
-  return <div className="px-4">{!deduped.length && <p className="py-8 text-muted-foreground">{kind === "files" ? "No saved files" : "No routines"}</p>}{deduped.map((row) => <div key={row.id} className="flex items-start gap-2 border-b border-border py-3">
-    <div className="min-w-0 flex-1"><strong className="block break-words">{row.name || row.title}</strong>{kind === "routines" && <><p className="text-sm text-muted-foreground break-words">{row.goal}</p><small className={routineState(row, now) === "overdue" ? "text-destructive" : "text-muted-foreground"}>{({ paused: "Paused", running: "Running", overdue: "Overdue", scheduled: "Scheduled" })[routineState(row, now)]}</small>{row.active && <p className="text-xs text-muted-foreground">{routineState(row, now) === "overdue" ? "Due: " : "Next: "}<span dir="ltr">{new Date(row.next_run_at).toLocaleString()}</span></p>}{row.last_error && <p className="break-words text-sm text-destructive">{row.last_error}</p>}{row.last_result && <details className="mt-2"><summary className="cursor-pointer text-sm text-muted-foreground">Last result</summary><p className="mt-1 whitespace-pre-wrap break-words text-sm">{row.last_result}</p></details>}</>}</div>
+  return <div className="px-4">{!deduped.length && <p className="py-8 text-muted-foreground">{kind === "files" ? "No saved files" : "No routines"}</p>}{deduped.map((row) => { const recurrence = routineRecurrenceText(row); return (<div key={row.id} className="flex items-start gap-2 border-b border-border py-3">
+    <div className="min-w-0 flex-1"><strong className="block break-words">{row.name || row.title}</strong>{kind === "routines" && <><p className="text-sm text-muted-foreground break-words">{row.goal}</p>{recurrence && <p className="text-xs text-muted-foreground">{recurrence}</p>}<small className={routineState(row, now) === "overdue" ? "text-destructive" : "text-muted-foreground"}>{({ paused: "Paused", running: "Running", overdue: "Overdue", scheduled: "Scheduled" })[routineState(row, now)]}</small>{row.active && <p className="text-xs text-muted-foreground">{routineState(row, now) === "overdue" ? "Due: " : "Next: "}<span dir="ltr">{new Date(row.next_run_at).toLocaleString()}</span></p>}{row.last_error && <p className="break-words text-sm text-destructive">{row.last_error}</p>}{row.last_result && <details className="mt-2"><summary className="cursor-pointer text-sm text-muted-foreground">Last result</summary><p className="mt-1 whitespace-pre-wrap break-words text-sm">{row.last_result}</p></details>}</>}</div>
     {kind === "files" ? <Button variant="ghost" size="icon-sm" aria-label={`Download ${row.name}`} onClick={() => download(row)}><Download /></Button> : <Button variant="ghost" size="icon-sm" disabled={pending !== null} aria-busy={pending === row.id} title={row.active ? "Pause" : "Resume"} aria-label={row.active ? `Pause ${row.title}` : `Resume ${row.title}`} onClick={() => void toggleRoutine(row)}>{row.active ? <Pause /> : <Play />}</Button>}
     <Button variant="ghost" size="icon-sm" disabled={pending !== null} aria-label={`Delete ${row.name || row.title}`} onClick={() => void remove(row.id)}><Trash2 /></Button>
-  </div>)}</div>;
+  </div>); })}</div>;
 }
