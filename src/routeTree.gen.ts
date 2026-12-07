@@ -44,11 +44,14 @@ import { Route as ApiPhoneRouteImport } from './routes/api/phone'
 import { Route as ApiQuickToolRouteImport } from './routes/api/quick-tool'
 import { Route as ApiReadUrlRouteImport } from './routes/api/read-url'
 import { Route as ApiRenderPdfRouteImport } from './routes/api/render-pdf'
+import { Route as ApiTradeableAssetsRouteImport } from './routes/api/tradeable-assets'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiVideoCallRouteImport } from './routes/api/video-call'
 import { Route as ApiVoiceRouteImport } from './routes/api/voice'
 import { Route as ApiVoiceCallRouteImport } from './routes/api/voice-call'
 import { Route as ApiVoiceTranscribeRouteImport } from './routes/api/voice-transcribe'
+import { Route as ApiWalletRouteImport } from './routes/api/wallet'
+import { Route as ApiWalletActionRouteImport } from './routes/api/wallet-action'
 import { Route as ApiWebSearchRouteImport } from './routes/api/web-search'
 import { Route as ArIndexRouteImport } from './routes/ar.index'
 import { Route as ArCountryRouteImport } from './routes/ar.$country'
@@ -275,6 +278,11 @@ const ApiRenderPdfRoute = ApiRenderPdfRouteImport.update({
   path: '/api/render-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTradeableAssetsRoute = ApiTradeableAssetsRouteImport.update({
+  id: '/api/tradeable-assets',
+  path: '/api/tradeable-assets',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
   id: '/api/transcribe',
   path: '/api/transcribe',
@@ -298,6 +306,16 @@ const ApiVoiceCallRoute = ApiVoiceCallRouteImport.update({
 const ApiVoiceTranscribeRoute = ApiVoiceTranscribeRouteImport.update({
   id: '/api/voice-transcribe',
   path: '/api/voice-transcribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWalletRoute = ApiWalletRouteImport.update({
+  id: '/api/wallet',
+  path: '/api/wallet',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWalletActionRoute = ApiWalletActionRouteImport.update({
+  id: '/api/wallet-action',
+  path: '/api/wallet-action',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiWebSearchRoute = ApiWebSearchRouteImport.update({
@@ -593,11 +611,14 @@ export interface FileRoutesByFullPath {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
+  '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
   '/api/voice': typeof ApiVoiceRoute
   '/api/voice-call': typeof ApiVoiceCallRoute
   '/api/voice-transcribe': typeof ApiVoiceTranscribeRoute
+  '/api/wallet': typeof ApiWalletRoute
+  '/api/wallet-action': typeof ApiWalletActionRoute
   '/api/web-search': typeof ApiWebSearchRoute
   '/ar/$country': typeof ArCountryRoute
   '/auth/native-return': typeof AuthNativeReturnRoute
@@ -685,11 +706,14 @@ export interface FileRoutesByTo {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
+  '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
   '/api/voice': typeof ApiVoiceRoute
   '/api/voice-call': typeof ApiVoiceCallRoute
   '/api/voice-transcribe': typeof ApiVoiceTranscribeRoute
+  '/api/wallet': typeof ApiWalletRoute
+  '/api/wallet-action': typeof ApiWalletActionRoute
   '/api/web-search': typeof ApiWebSearchRoute
   '/ar/$country': typeof ArCountryRoute
   '/auth/native-return': typeof AuthNativeReturnRoute
@@ -778,11 +802,14 @@ export interface FileRoutesById {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
+  '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
   '/api/voice': typeof ApiVoiceRoute
   '/api/voice-call': typeof ApiVoiceCallRoute
   '/api/voice-transcribe': typeof ApiVoiceTranscribeRoute
+  '/api/wallet': typeof ApiWalletRoute
+  '/api/wallet-action': typeof ApiWalletActionRoute
   '/api/web-search': typeof ApiWebSearchRoute
   '/ar/$country': typeof ArCountryRoute
   '/auth/native-return': typeof AuthNativeReturnRoute
@@ -872,11 +899,14 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
+    | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
     | '/api/voice'
     | '/api/voice-call'
     | '/api/voice-transcribe'
+    | '/api/wallet'
+    | '/api/wallet-action'
     | '/api/web-search'
     | '/ar/$country'
     | '/auth/native-return'
@@ -964,11 +994,14 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
+    | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
     | '/api/voice'
     | '/api/voice-call'
     | '/api/voice-transcribe'
+    | '/api/wallet'
+    | '/api/wallet-action'
     | '/api/web-search'
     | '/ar/$country'
     | '/auth/native-return'
@@ -1056,11 +1089,14 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
+    | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
     | '/api/voice'
     | '/api/voice-call'
     | '/api/voice-transcribe'
+    | '/api/wallet'
+    | '/api/wallet-action'
     | '/api/web-search'
     | '/ar/$country'
     | '/auth/native-return'
@@ -1149,11 +1185,14 @@ export interface RootRouteChildren {
   ApiQuickToolRoute: typeof ApiQuickToolRoute
   ApiReadUrlRoute: typeof ApiReadUrlRoute
   ApiRenderPdfRoute: typeof ApiRenderPdfRoute
+  ApiTradeableAssetsRoute: typeof ApiTradeableAssetsRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiVideoCallRoute: typeof ApiVideoCallRoute
   ApiVoiceRoute: typeof ApiVoiceRoute
   ApiVoiceCallRoute: typeof ApiVoiceCallRoute
   ApiVoiceTranscribeRoute: typeof ApiVoiceTranscribeRoute
+  ApiWalletRoute: typeof ApiWalletRoute
+  ApiWalletActionRoute: typeof ApiWalletActionRoute
   ApiWebSearchRoute: typeof ApiWebSearchRoute
   ArCountryRoute: typeof ArCountryRoute
   AuthNativeReturnRoute: typeof AuthNativeReturnRoute
@@ -1453,6 +1492,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRenderPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/tradeable-assets': {
+      id: '/api/tradeable-assets'
+      path: '/api/tradeable-assets'
+      fullPath: '/api/tradeable-assets'
+      preLoaderRoute: typeof ApiTradeableAssetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/transcribe': {
       id: '/api/transcribe'
       path: '/api/transcribe'
@@ -1486,6 +1532,20 @@ declare module '@tanstack/react-router' {
       path: '/api/voice-transcribe'
       fullPath: '/api/voice-transcribe'
       preLoaderRoute: typeof ApiVoiceTranscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/wallet': {
+      id: '/api/wallet'
+      path: '/api/wallet'
+      fullPath: '/api/wallet'
+      preLoaderRoute: typeof ApiWalletRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/wallet-action': {
+      id: '/api/wallet-action'
+      path: '/api/wallet-action'
+      fullPath: '/api/wallet-action'
+      preLoaderRoute: typeof ApiWalletActionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/web-search': {
@@ -1877,11 +1937,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiQuickToolRoute: ApiQuickToolRoute,
   ApiReadUrlRoute: ApiReadUrlRoute,
   ApiRenderPdfRoute: ApiRenderPdfRoute,
+  ApiTradeableAssetsRoute: ApiTradeableAssetsRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiVideoCallRoute: ApiVideoCallRoute,
   ApiVoiceRoute: ApiVoiceRoute,
   ApiVoiceCallRoute: ApiVoiceCallRoute,
   ApiVoiceTranscribeRoute: ApiVoiceTranscribeRoute,
+  ApiWalletRoute: ApiWalletRoute,
+  ApiWalletActionRoute: ApiWalletActionRoute,
   ApiWebSearchRoute: ApiWebSearchRoute,
   ArCountryRoute: ArCountryRoute,
   AuthNativeReturnRoute: AuthNativeReturnRoute,

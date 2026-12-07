@@ -42,13 +42,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Ceyo personal bots work on complete projects with isolated cloud computers, specialist teams, 1,000+ app connections, calls and paid plans. Plans start at $20/month.",
+          "Ceyo personal bots work on complete projects with isolated cloud computers, specialist teams, 1,000+ app connections, calls and a built-in wallet. Plans start at $20/month.",
       },
       { property: "og:title", content: "Ceyo — Your Personal Bots and Group Chats" },
       {
         property: "og:description",
         content:
-          "Build a specialist team for complete projects with Ceyo. Explore isolated bot computers, integrations, calls and paid plans.",
+          "Build a specialist team for complete projects with Ceyo. Explore isolated bot computers, integrations, calls, wallet and paid plans.",
       },
       { property: "og:type", content: "website" },
       { property: "og:image", content: "https://ceyo.si/app-icon-512.png" },
@@ -60,7 +60,7 @@ export const Route = createFileRoute("/")({
       {
         name: "twitter:description",
         content:
-          "Build a specialist team for complete projects with Ceyo. Explore isolated bot computers, integrations, calls and paid plans.",
+          "Build a specialist team for complete projects with Ceyo. Explore isolated bot computers, integrations, calls, wallet and paid plans.",
       },
     ],
   }),

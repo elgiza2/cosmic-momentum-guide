@@ -55,6 +55,7 @@ const en: LandingCopy = {
     { color: "aurora", title: "Whole projects, not single answers", body: "Hand over a full project. Bots plan it, split the work, check their own results and keep going until it's finished." },
     { color: "mint", title: "Specialists working in parallel", body: "One bot handles marketing, another codes, another creates and edits images and videos. They work at the same time and share what they find." },
     { color: "ember", title: "Phone calls and video calls", body: "Bots can make real phone calls for you, and you can talk to any bot by voice or face to face on a video call." },
+    { color: "sun", title: "A built-in wallet", body: "Ceyo includes its own crypto wallet: see your balance, send, receive and follow live prices in one place." },
     { color: "ocean", title: "Connects to 1,000+ apps", body: "Link Gmail, Slack, Shopify, Notion, GitHub and more than a thousand other apps, and bots work inside them for you after you approve each account." },
     { color: "ember", title: "Browses the web", body: "Bots open websites, look at the page and click through. When a site needs your login, you sign in yourself." },
     { color: "aurora", title: "Works around the clock", body: "Routines let bots repeat tasks every few minutes, daily or weekly, and report back in your chat." },

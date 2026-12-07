@@ -14,11 +14,10 @@
 --     migrations) are the source of truth; a guessed CREATE TABLE could
 --     diverge from production. If a table is missing in production, create it
 --     from the live schema, not from this file.
---   * No bodies for the wallet RPCs save_wallet_once / wallet_encryption_key.
---     Their SQL lives only in production. The crypto wallet is removed from
---     the app in this same change; the RPCs and wallet tables are dead code
---     after it. Dashboard cleanup (drop wallet RPCs/tables after confirming
---     no user funds) is listed in the PR description.
+--   * No bodies for the wallet RPCs save_wallet_once / wallet_encryption_key,
+--     and no policies for wallet_operations. Their SQL lives only in
+--     production, and the crypto wallet is KEPT (Hamza paused its removal
+--     Dec 7, 2026), so wallet tables are deliberately left untouched here.
 --   * provider_api_keys gets RLS with NO policies: every code path reads it
 --     through the service-role key (src/lib/keys/providerKey.server.ts), so
 --     authenticated users must not read it at all.
@@ -65,18 +64,6 @@ BEGIN
     EXECUTE 'ALTER TABLE public.vault_items ENABLE ROW LEVEL SECURITY';
     IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'vault_items' AND policyname = 'Owners manage their vault items') THEN
       EXECUTE 'CREATE POLICY "Owners manage their vault items" ON public.vault_items FOR ALL TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid())';
-    END IF;
-  END IF;
-END $$;
-
--- wallet_operations: owner-scoped. Dead table after the crypto-wallet removal;
--- locked down here, dropped via dashboard cleanup (see PR description).
-DO $$
-BEGIN
-  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'wallet_operations') THEN
-    EXECUTE 'ALTER TABLE public.wallet_operations ENABLE ROW LEVEL SECURITY';
-    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'wallet_operations' AND policyname = 'Owners manage their wallet operations') THEN
-      EXECUTE 'CREATE POLICY "Owners manage their wallet operations" ON public.wallet_operations FOR ALL TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid())';
     END IF;
   END IF;
 END $$;

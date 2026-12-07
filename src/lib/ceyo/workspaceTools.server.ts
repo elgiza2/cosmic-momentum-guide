@@ -296,6 +296,37 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     const request = checked(await supabaseAdmin.from("agent_action_requests").insert({ user_id: userId, conversation_id: ctx.conversationId, account_id: account.id, tool_slug: input.tool_slug, arguments: input.arguments as never }).select("id").single());
     return JSON.stringify({ type: "ceyo.widget", widget: "integration_approval", data: { id: request.id, app: account.app, account: account.label, action: input.tool_slug, arguments: input.arguments } });
   });
+  add("wallet_overview", "Read the user's own crypto wallet: receive addresses per network and current balances. Never reveals keys.", {}, [], async () => {
+    const { getOrCreateWallet, walletBalances } = await import("@/lib/wallet/wallet.server");
+    const addresses = await getOrCreateWallet(userId);
+    const balances = await walletBalances(addresses) as Record<string, number>;
+    const ids = Object.keys(balances);
+    const { WALLET_TOKENS: listed } = await import("@/pages/wallet/walletTokens");
+    const priceOf = (id: string) => listed.find((t) => t.id === id)?.priceId ?? id;
+    let prices: Record<string, { usd?: number; usd_24h_change?: number }> = {};
+    try { prices = await (await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${[...new Set(ids.map(priceOf))].join(",")}&vs_currencies=usd&include_24hr_change=true`, { signal: AbortSignal.timeout(8000) })).json(); } catch { /* prices optional */ }
+    const assets = ids.map((id) => { const amount = Number(balances[id]) || 0; const price = prices[priceOf(id)]?.usd ?? null; const change = prices[priceOf(id)]?.usd_24h_change ?? null; return { id, amount, usd: price === null ? null : amount * price, change24h: change }; });
+    const total = assets.reduce((n, a) => n + (a.usd || 0), 0);
+    const delta = assets.reduce((n, a) => n + (a.usd && a.change24h ? a.usd - a.usd / (1 + a.change24h / 100) : 0), 0);
+    return JSON.stringify({ type: "ceyo.widget", widget: "wallet_balance", data: { totalUsd: total, changeUsd24h: delta, assets: assets.filter((a) => a.amount > 0), empty: !assets.some((a) => a.amount > 0) }, addresses });
+  });
+  add("wallet_propose_send", "Show a confirmation card to send crypto from the user's wallet. Nothing is sent until the user taps Confirm. token is one of: bitcoin, ethereum, solana, binancecoin, tether (USDT on Ethereum), usd-coin (USDC on Base), the-open-network, polygon-ecosystem-token, arbitrum, avalanche-2, tron, tether-tron (USDT on Tron). A 0.5% platform fee applies.", { token: str, to: str, amount: { type: "number" }, note: str }, ["token", "to", "amount"], async (args) => {
+    const { WALLET_TOKENS } = await import("@/pages/wallet/walletTokens");
+    const input = z.object({ token: z.string(), to: z.string().min(20).max(120), amount: z.number().positive(), note: z.string().max(300).optional() }).parse(args);
+    const t = WALLET_TOKENS.find((x) => x.id === input.token);
+    if (!t) throw new Error("Unsupported token");
+    return JSON.stringify({ type: "ceyo.widget", widget: "wallet_approval", data: { id: crypto.randomUUID(), action: "send", token: t.id, symbol: t.symbol, network: undefined, chain: t.network, to: input.to.trim(), amount: input.amount, note: input.note }, instruction: "Card shown; tell the user to review and tap Confirm." });
+  });
+  add("wallet_propose_trade", "Show a confirmation card to buy or sell a crypto asset or tokenized stock (CoinGecko id, e.g. bonk, pepe, apple-xstock) using the network's main coin (SOL, ETH, BNB, POL, AVAX, TON; bitcoin is bought with ETH; toncoin with USDT). Buy amount is in the main coin; sell amount is in the asset. Nothing trades until the user taps Confirm. 0.5% platform fee applies.", { coingecko_id: str, side: { type: "string", enum: ["buy", "sell"] }, amount: { type: "number" }, note: str }, ["coingecko_id", "side", "amount"], async (args) => {
+    const { tradeTarget } = await import("@/pages/wallet/walletTokens");
+    const input = z.object({ coingecko_id: z.string().regex(/^[a-z0-9-]{1,100}$/), side: z.enum(["buy", "sell"]), amount: z.number().positive(), note: z.string().max(300).optional() }).parse(args);
+    const r = await fetch(`https://api.coingecko.com/api/v3/coins/${input.coingecko_id}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false`);
+    if (!r.ok) throw new Error("Asset not found");
+    const info = await r.json() as { symbol?: string; platforms?: Record<string, string> };
+    const target = tradeTarget(info.platforms, input.coingecko_id);
+    if (!target) throw new Error("This asset can't be traded in the wallet ");
+    return JSON.stringify({ type: "ceyo.widget", widget: "wallet_approval", data: { id: crypto.randomUUID(), action: "trade", network: target.network, token: target.token, pay: target.pay, paySym: target.paySym, label: target.label, symbol: (info.symbol || "").toUpperCase(), side: input.side, amount: input.amount, note: input.note }, instruction: "Card shown; tell the user to review and tap Confirm." });
+  });
   add("ask_user", "Ask a necessary clarifying question with choices.", { question: str, options: { type: "array", items: str }, allow_free_text: { type: "boolean" } }, ["question"], async () => "Question shown. Wait for the user's answer before further dependent actions.");
   add("update_plan", "Display task progress with concrete steps.", { title: str, steps: { type: "array", items: { type: "object", properties: { title: str, status: str } } } }, ["title", "steps"], async () => "Plan updated.");
   list.push(...extraTools({ db, userId, origin: ctx.origin }));
