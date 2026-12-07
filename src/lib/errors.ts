@@ -24,6 +24,8 @@ const PROVIDER_PATTERNS: Array<[RegExp, string]> = [
   [/e2b|sandbox\.dev/gi, "the runtime"],
   [/edge\s*function(s)?( returned)?( a)?( non-?2xx)?( status)?( code)?/gi, "the service"],
   [/functionshttperror|functionsfetcherror|functionsrelayerror/gi, "the service"],
+  [/browserbase|browser\s*use|hyperbrowser/gi, "the browser service"],
+  [/browser session token has expired/gi, "the browser session ended"],
   [/sk-[a-z0-9-]{20,}/gi, "[redacted]"],
   [/bearer\s+[a-z0-9._-]+/gi, "[redacted]"],
 ];
@@ -96,7 +98,7 @@ export function friendlyUserMessage(
 }
 
 /** Markers of raw technical errors: status codes, JSON, code exceptions, database or transport internals. */
-const TECHNICAL = /\[\d{3}\]|\b[45]\d\d\b|[{}<>]|https?:\/\/|\b(type|reference|syntax|range)error\b|\bundefined\b|\bnull\b|\bnan\b|failed to fetch|networkerror|load failed|\bjwt\b|pgrst|violates|duplicate key|constraint|relation "|column "|unexpected token|\bjson\b|econn|etimedout|timed? ?out|internal server|bad gateway|exception|cannot read prop|is not a function|stack|the database|the service|non-2xx|abort/i;
+const TECHNICAL = /\[\d{3}\]|\b[45]\d\d\b|[{}<>]|https?:\/\/|\b(type|reference|syntax|range)error\b|\bundefined\b|\bnull\b|\bnan\b|failed to fetch|networkerror|load failed|\bjwt\b|pgrst|violates|duplicate key|constraint|relation "|column "|unexpected token|\bjson\b|econn|etimedout|timed? ?out|internal server|bad gateway|exception|cannot read prop|is not a function|stack|the database|the service|non-2xx|abort|devtools|websocket|session token|browser unavailable/i;
 
 /**
  * Text for an error shown inside the app. Clear messages written for people

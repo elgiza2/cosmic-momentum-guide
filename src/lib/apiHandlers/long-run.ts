@@ -1,5 +1,5 @@
 /** @doc Serverless endpoint powering long-running (20h+) computer sessions. */
-import { handleLongRun, type LongRunPayload } from "../longrun/core";
+import { handleLongRun, type LongRunPayload } from "../longrun/core.server";
 import { apiHeaders } from "../api/authenticateRequest";
 import { guardApiRequest, guardResponse } from "../api/apiGuard";
 

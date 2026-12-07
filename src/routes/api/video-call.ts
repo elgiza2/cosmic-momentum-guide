@@ -23,7 +23,7 @@ async function handle(request: Request) {
   const parsed = input.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid call" }, { status: 400, headers: noStore });
   const { agentName, agentPrompt, language, reason } = parsed.data;
-  const { getProviderKey } = await import("@/lib/keys/providerKey");
+  const { getProviderKey } = await import("@/lib/keys/providerKey.server");
   const key = await getProviderKey("anam");
   if (!key) return Response.json({ error: "Video calls are not connected" }, { status: 503, headers: noStore });
   const { callLanguage } = await import("@/lib/calls/callLanguage.server");

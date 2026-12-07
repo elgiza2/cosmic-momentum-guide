@@ -14,7 +14,23 @@ const CeyoLanding = lazy(() => landingModule ?? import("@/components/landing/Cey
 
 function Home() {
   const landing = isLanding;
-  return <Suspense fallback={null}>{landing ? <CeyoLanding /> : <SpaMount />}</Suspense>;
+  return <Suspense fallback={<BootSkeleton />}>{landing ? <CeyoLanding /> : <SpaMount />}</Suspense>;
+}
+
+/** B5: a branded skeleton instead of a black screen while the app or landing chunk loads. */
+function BootSkeleton() {
+  return (
+    <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, padding: 24, background: "#000", color: "#fff" }}>
+      <style>{`@keyframes ceyo-boot-pulse { 0%,100% { opacity: .35 } 50% { opacity: 1 } }`}</style>
+      <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: ".02em", animation: "ceyo-boot-pulse 1.6s ease-in-out infinite" }}>Ceyo</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "min(100%, 320px)" }}>
+        <div style={{ height: 14, borderRadius: 999, background: "#262626", animation: "ceyo-boot-pulse 1.6s ease-in-out infinite" }} />
+        <div style={{ height: 14, width: "72%", borderRadius: 999, background: "#262626", animation: "ceyo-boot-pulse 1.6s ease-in-out .2s infinite" }} />
+        <div style={{ height: 14, width: "88%", borderRadius: 999, background: "#262626", animation: "ceyo-boot-pulse 1.6s ease-in-out .4s infinite" }} />
+      </div>
+      <div style={{ fontSize: 13, color: "#a3a3a3" }}>One moment…</div>
+    </div>
+  );
 }
 
 export const Route = createFileRoute("/")({
@@ -35,7 +51,11 @@ export const Route = createFileRoute("/")({
           "Build a specialist team for complete projects with Ceyo. Explore isolated bot computers, integrations, calls, wallet and paid plans.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "https://ceyo.si/app-icon-512.png" },
+      { property: "og:image:width", content: "512" },
+      { property: "og:image:height", content: "512" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://ceyo.si/app-icon-512.png" },
       { name: "twitter:title", content: "Ceyo — Your Personal Bots and Group Chats" },
       {
         name: "twitter:description",

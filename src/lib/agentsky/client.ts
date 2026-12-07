@@ -1,10 +1,13 @@
 /** @doc Browser client for /api/agent/* — the only way the UI talks to the AgentSky agent. */
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { redactSecrets } from "@/lib/secrets";
 import { assignAgentVoices, type AgentVoiceSettings, type RecordingOrigin } from "@/lib/audio/agentVoice";
 import type { Voice } from "@/lib/audio/voiceSchema";
 import { readEventStream } from "./readEventStream";
 import { isInternalMessage } from "./internalMessages";
 import { botTimelineIds } from "./botTimeline";
+import { readSetting } from "@/pages/ceyo/settingsStorage";
 
 export type AgentColor = "aurora" | "ocean" | "ember" | "mint" | "sun" | "rose" | "mono";
 
@@ -169,7 +172,7 @@ async function startReply(sessionId: string, claimed?: Live) {
         method: "POST",
         signal: live.ctl.signal,
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ conversationId: sessionId, timeZone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return undefined; } })() }),
+        body: JSON.stringify({ conversationId: sessionId, timeZone: (() => { try { return readSetting("ceyo_timezone") || Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return undefined; } })() }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
@@ -198,16 +201,30 @@ async function addUserMessage(sessionId: string, text: string, images: string[] 
   const claimed = live ? null : newLive();
   if (claimed) running.set(sessionId, claimed);
   let data: { id: string; created_at: string };
+  let safeText = text;
   try {
     const user = await uid();
-    const res = await db.from("messages").insert({ id: messageId, conversation_id: sessionId, user_id: user, role: "user", content: text, metadata: { images, ...origin, ...(internal ? { internal: true } : {}), ...(live ? { queued: true } : {}) } }).select("id, created_at").single();
+    // Secrets must never be persisted: strip passwords, keys, OTPs and card
+    // numbers from the message before it reaches Supabase (and the model).
+    const scanned = redactSecrets(text);
+    safeText = scanned.text;
+    if (scanned.redacted) {
+      try {
+        toast.warning(
+          "That message looked like it contained a password, code or card number, so the secret part was removed before saving. Never share secrets in chat — use the Vault for sign-ins instead.",
+        );
+      } catch {
+        /* ignore */
+      }
+    }
+    const res = await db.from("messages").insert({ id: messageId, conversation_id: sessionId, user_id: user, role: "user", content: safeText, metadata: { images, ...origin, ...(internal ? { internal: true } : {}), ...(live ? { queued: true } : {}), ...(scanned.redacted ? { secret_redacted: true } : {}) } }).select("id, created_at").single();
     if (res.error) fail(res.error);
     data = res.data;
   } catch (error) {
     if (claimed && running.get(sessionId) === claimed) running.delete(sessionId);
     throw error;
   }
-  const e: RawEvent = { id: data.id, type: "user.message", internal, ...origin, at: data.created_at, content: [{ type: "text", text }, ...images.map((url) => ({ type: "image", source: { type: "url", url } }))] };
+  const e: RawEvent = { id: data.id, type: "user.message", internal, ...origin, at: data.created_at, content: [{ type: "text", text: safeText }, ...images.map((url) => ({ type: "image", source: { type: "url", url } }))] };
   if (live) {
     // The bot is still working: this message is queued and answered right after the current reply.
     live.events.push(e);

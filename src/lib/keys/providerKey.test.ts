@@ -4,7 +4,7 @@ vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ from: () => {
   const chain = { select: () => chain, eq: (...args: unknown[]) => { fixture.eq(...args); return chain; }, order: () => chain, limit: async () => ({ data: fixture.rows }), update: (value: unknown) => { fixture.writes(value); return chain; }, maybeSingle: async () => ({ data: fixture.rows[0] ?? null }) };
   return chain;
 } }) }));
-import { getProviderKeyChoice, getProviderKeyById } from "./providerKey";
+import { getProviderKeyChoice, getProviderKeyById } from "./providerKey.server";
 
 describe("Hyperbrowser key distribution", () => {
   beforeEach(() => {

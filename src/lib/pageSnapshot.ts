@@ -1,3 +1,5 @@
+import DOMPurify from "dompurify";
+
 /**
  * @doc PageSnapshot — Instagram/Facebook-style "instant open" cache.
  *
@@ -65,32 +67,12 @@ type Entry = { html: string; ts: number; build: string; sum: number };
 function sanitizeSnapshotHtml(html: string): string {
   try {
     if (typeof document === "undefined") return "";
-    const template = document.createElement("template");
-    template.innerHTML = html;
-    template.content
-      .querySelectorAll("script, iframe, object, embed, link, meta, style")
-      .forEach((el) => el.remove());
-
-    const blockedUrlAttrs = new Set(["href", "src", "xlink:href", "formaction", "poster"]);
-    const scrub = (el: Element) => {
-      for (const attr of Array.from(el.attributes)) {
-        const name = attr.name.toLowerCase();
-        const value = attr.value.trim().toLowerCase();
-        if (
-          name.startsWith("on") ||
-          name === "srcdoc" ||
-          (blockedUrlAttrs.has(name) &&
-            (value.startsWith("javascript:") || value.startsWith("data:text/html")))
-        ) {
-          el.removeAttribute(attr.name);
-        }
-      }
-    };
-
-    for (const el of Array.from(template.content.querySelectorAll("*"))) {
-      scrub(el);
-    }
-    return template.innerHTML;
+    // DOMPurify strips scripts, iframes, event-handler attributes and
+    // javascript:/data:text/html URLs by default; the extra forbidden tags
+    // keep the snapshot to inert, visible markup, as before.
+    return DOMPurify.sanitize(html, {
+      FORBID_TAGS: ["script", "iframe", "object", "embed", "link", "meta", "style"],
+    });
   } catch {
     return "";
   }

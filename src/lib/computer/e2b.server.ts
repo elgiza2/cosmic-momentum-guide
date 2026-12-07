@@ -2,7 +2,7 @@
  *  sandbox, reuses it for every run_code step (files and variables persist
  *  within the task) and kills it when the run ends. Model code never runs in
  *  the app process; without an E2B key every call fails closed. */
-import { getProviderKey, isKeyFailure, markProviderKeyFailed } from "@/lib/keys/providerKey";
+import { getProviderKey, isKeyFailure, markProviderKeyFailed } from "@/lib/keys/providerKey.server";
 import { formatExecution, type ComputerLanguage } from "./execution";
 
 const API = "https://api.e2b.app";

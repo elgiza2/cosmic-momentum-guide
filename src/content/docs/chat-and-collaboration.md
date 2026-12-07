@@ -120,9 +120,8 @@ rolling out gradually, so it may not show up for you yet even if your plan
 includes it, and it needs the latest version of the X app.
 
 You need a plan that includes Ceyo Bot. On The X\\
-Subscription, that's **Premium**, **Super**, or
-**Ultra**; **Plus** doesn't include Ceyo Bot. Legacy Ceyo plans and linked
-Ceyo Plus or Ceyo Premium accounts that include Ceyo Bot also work. See Ceyo Bot\\
+Subscription, that's **Pro** or **Ultra**; **Plus** doesn't include Ceyo Bot. Legacy Ceyo plans and linked
+Ceyo Plus or Ceyo Pro accounts that include Ceyo Bot also work. See Ceyo Bot\\
 on The Ceyo Subscription.
 
 Your Ceyo account also needs to be connected to a Ceyo account. Connecting
@@ -135,7 +134,7 @@ connected.
 
 | What's happening | What to do |
 | --- | --- |
-| Your plan doesn't include Ceyo Bot | Choose **Premium** or higher on The Ceyo Subscription. |
+| Your plan doesn't include Ceyo Bot | Choose **Pro** or higher on The Ceyo Subscription. |
 | Your Ceyo account, or its team, uses Privacy Mode (Legacy) | Switch your Ceyo account to Privacy Mode. On a team, a team admin changes the team's privacy setting. |
 | Your Ceyo account is on a legacy request-based plan | Ceyo Bot isn't available on legacy request-based plans. |
 | Your email is on a domain your company manages, or your Ceyo account is on a team | Connecting from X Chat isn't available. Use Ceyo Bot in the Ceyo Bot app instead. |

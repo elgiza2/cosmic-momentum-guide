@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getProviderKey } from "@/lib/keys/providerKey";
+import { getProviderKey } from "@/lib/keys/providerKey.server";
 import { socialResults } from "./socialResults";
 import { tool, type AgentTool } from "./toolSchemas";
 

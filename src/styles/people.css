@@ -104,7 +104,8 @@ html[data-accent] .pp-draft { color: var(--ceyo-accent); }
 .cx-chat .cx-composer { background: color-mix(in oklab, var(--cx-card, #232325) 72%, transparent); backdrop-filter: blur(20px) saturate(140%); }
 .cx-chat .cx-title-pill, .cx-chat .cx-head .cx-glass { backdrop-filter: blur(20px) saturate(140%); }
 .ceyo-accent-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.ceyo-accent-grid button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 4px; border: 1px solid transparent; border-radius: 16px; background: rgba(127,127,127,.1); color: inherit; font-size: 11.5px; cursor: pointer; }
+.ceyo-accent-grid button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 4px; border: 1px solid transparent; border-radius: 16px; background: rgba(127,127,127,.1); color: inherit; font-size: 11.5px; cursor: pointer; word-break: normal; overflow-wrap: normal; text-align: center; }
+@media (max-width: 420px) { .ceyo-accent-grid { grid-template-columns: repeat(3, 1fr); } }
 .ceyo-accent-grid button[data-active="true"] { border-color: currentColor; }
 .ceyo-accent-grid i { width: 28px; height: 28px; border-radius: 50%; }
 

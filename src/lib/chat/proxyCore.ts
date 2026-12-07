@@ -13,7 +13,7 @@ import {
   getAbliterationKeys,
   markAbliterationFailure,
   markAbliterationUse,
-} from "../keys/abliterationKey";
+} from "../keys/abliterationKey.server";
 import {
   CEREBRAS_BASE,
   CEREBRAS_MODELS,

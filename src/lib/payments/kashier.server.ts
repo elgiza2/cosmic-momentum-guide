@@ -1,7 +1,7 @@
 /** Server-only Kashier: server-priced hosted checkout + signed webhook verification. */
 import { newGiftCode } from "./giftCode";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { getProviderKey } from "@/lib/keys/providerKey";
+import { getProviderKey } from "@/lib/keys/providerKey.server";
 import { priceOf } from "./plans";
 
 export async function subscriptionDiscount(userId: string, interval: string): Promise<number> {
@@ -54,6 +54,29 @@ export async function usdToEgp(usd: number) {
   } catch { /* keep fallback */ }
   return Math.ceil(usd * rate);
 }
+
+// B4: the quote endpoint fires up to 6 times per plans page (3 tiers x 2
+// intervals). Share one FX fetch across concurrent quotes and reuse the rate
+// for 5 minutes. Display only — order/trial/charge paths keep the live fetch
+// above, so settlement pricing is unchanged.
+const egpRateCache: { rate: number; at: number; pending: Promise<number> | null } = { rate: 0, at: 0, pending: null };
+async function egpRate(): Promise<number> {
+  if (egpRateCache.rate > 10 && Date.now() - egpRateCache.at < 5 * 60_000) return egpRateCache.rate;
+  if (!egpRateCache.pending) {
+    egpRateCache.pending = (async () => {
+      let rate = Number(process.env.KASHIER_FALLBACK_EGP_RATE || 50);
+      try {
+        const r = await fetch("https://open.er-api.com/v6/latest/USD", { signal: AbortSignal.timeout(4000) });
+        const j = (await r.json()) as { rates?: Record<string, number> };
+        if (j.rates?.EGP && j.rates.EGP > 10) rate = j.rates.EGP;
+      } catch { /* keep fallback */ }
+      egpRateCache.rate = rate; egpRateCache.at = Date.now(); egpRateCache.pending = null;
+      return rate;
+    })();
+  }
+  return egpRateCache.pending;
+}
+export async function usdToEgpCached(usd: number) { return Math.ceil(usd * (await egpRate())); }
 
 /** Create a pending EGP order priced on the server and sign it for Kashier's Direct API. */
 export async function createKashierOrder(userId: string, tier: string, interval: string, method: "card" | "wallet", origin: string, gift = false) {

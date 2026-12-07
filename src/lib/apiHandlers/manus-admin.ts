@@ -1,6 +1,6 @@
 /** @doc Vercel serverless endpoint backing the password-protected /m keys page. */
 import { handleDevAdmin, type DevAdminPayload } from "../devagent/adminCore";
-import { handleManusAdmin, type AdminPayload } from "../manus/adminCore";
+import { handleManusAdmin, type AdminPayload } from "../manus/adminCore.server";
 import { apiHeaders } from "../api/authenticateRequest";
 import { guardPublicRequest, guardResponse } from "../api/apiGuard";
 

@@ -1,4 +1,4 @@
-import { getProviderKey } from "@/lib/keys/providerKey";
+import { getProviderKey } from "@/lib/keys/providerKey.server";
 import { z } from "zod";
 import { actionInput } from "./toolSchemas";
 const BASE = "https://backend.composio.dev/api/v3.1";

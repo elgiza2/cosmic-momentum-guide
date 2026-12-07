@@ -635,7 +635,14 @@ export function HubChat({
         onPointerCancel={() => { swipeStart.current = null; setSwipe(0); }}
       >
         {empty && !s.running && !starting ? (
-          <div className="cx-empty">{(s.loading || starting) && <HubSpinner label={ar ? "لحظة…" : "One moment…"} />}</div>
+          <div className="cx-empty">{(s.loading || starting) && (
+            <div className="flex w-full flex-col gap-3 p-4" role="status" aria-label={ar ? "جارٍ تحميل المحادثة…" : "Loading conversation…"}>
+              <div className="h-10 w-3/4 animate-pulse rounded-2xl bg-muted" />
+              <div className="h-10 w-1/2 animate-pulse self-end rounded-2xl bg-muted" />
+              <div className="h-16 w-5/6 animate-pulse rounded-2xl bg-muted" />
+              <span className="text-center text-sm text-muted-foreground">{ar ? "لحظة…" : "One moment…"}</span>
+            </div>
+          )}</div>
         ) : (
           <div className="cx-column" style={{ transform: swipe ? `translateX(${ar ? -swipe : swipe}px)` : undefined, transition: swipe ? "none" : undefined }}>
             {s.loading && !bubbles.length && <HubSpinner label={ar ? "بنحمّل الرسائل…" : "Loading messages…"} />}

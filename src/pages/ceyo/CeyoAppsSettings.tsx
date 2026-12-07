@@ -67,25 +67,38 @@ function Apps({ nav, appId }: { nav: Nav; appId?: string }) {
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not connect"); } finally { setBusy(""); }
   };
   const label = (item: Integration) => connected[item.app] ? "Add account" : "Connect";
+  const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  // (b)+(d) Logo tile: a light background so dark marks (e.g. GitHub) stay
+  // visible, with an initials tile behind the logo that shows through when
+  // the logo image fails to load (IntegrationLogo renders nothing then).
+  const CatalogLogo = ({ item, size, className = "gx-logo", style }: { item: Integration; size: number; className?: string; style?: React.CSSProperties }) => (
+    <span className={className} style={{ background: "#fff", position: "relative", ...style }}>
+      <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#1c1c1e", fontWeight: 700, fontSize: Math.round(size * 0.38) }}>{initialsOf(item.name)}</span>
+      <IntegrationLogo item={item} size={size} />
+    </span>
+  );
   const button = (item: Integration, big = false) => <Button variant={big ? "neutral" : "ghost"} type="button" className={big ? "gx-connect-big" : "gx-pill"} disabled={busy === item.app} onClick={(event) => { event.stopPropagation(); void toggle(item); }}>{busy === item.app ? "…" : label(item)}</Button>;
   const detail = appId ? CATALOG.find((item) => item.app === appId) : undefined;
   const accountRow = (account: IntegrationAccount, item: Integration) => <article key={account.id} className="gx-account-row">
-    <span className="gx-account-logo"><IntegrationLogo item={item} size={30} /></span>
-    <div className="gx-account-copy"><strong dir="auto">{account.label || item.name}</strong><span><span className="gx-account-service">{item.name}</span><span className="gx-account-status" data-active={account.status === "ACTIVE"}>{account.status === "ACTIVE" && <Check size={12} />}{account.status === "ACTIVE" ? "Connected" : account.status}</span></span></div>
+    <CatalogLogo item={item} size={30} className="gx-account-logo" style={{ borderRadius: 10, overflow: "hidden" }} />
+    <div className="gx-account-copy"><strong dir="auto" style={{ overflowWrap: "break-word", wordBreak: "normal" }}>{account.label || item.name}</strong><span><span className="gx-account-service">{item.name}</span><span className="gx-account-status" data-active={account.status === "ACTIVE"}>{account.status === "ACTIVE" && <Check size={12} />}{account.status === "ACTIVE" ? "Connected" : account.status}</span></span></div>
     <Button variant="ghost" size="icon" title={`Disconnect ${account.label || item.name}`} aria-label={`Disconnect ${account.label || item.name}`} disabled={!!busy} onClick={() => { setBusy(item.app); void disconnectIntegration(item, account.id).then(refresh).catch((e) => toast.error(e.message)).finally(() => setBusy("")); }}><Unplug size={18} /></Button>
   </article>;
   if (detail) return <div className="gx-apps gx-sheet gx-account-detail" key={detail.id}>
     <div className="app-floating-controls"><Button variant="ghost" size="icon" className="gx-round" aria-label="Back" onClick={() => backToPrevious(() => nav("/settings/apps"))}><ChevronLeft size={22} /></Button></div>
-    <div className="gx-detail"><span className="gx-logo gx-logo-lg"><IntegrationLogo item={detail} size={64} /></span><h2>{detail.name}</h2><p>{detail.description}</p></div>
+    <div className="gx-detail"><CatalogLogo item={detail} size={64} className="gx-logo gx-logo-lg" /><h2>{detail.name}</h2><p>{detail.description}</p></div>
     {error && <p className="text-destructive p-4" role="alert">{error}</p>}
     <section className="gx-connected-accounts" aria-label="Connected accounts"><h3>Accounts</h3>{accounts.filter((a) => a.app === integrationSlug(detail.app)).map((account) => accountRow(account, detail))}{!accounts.some((a) => a.app === integrationSlug(detail.app)) && <p className="gx-account-empty">No connected accounts</p>}</section>
     <div className="gx-detail-cta">{button(detail, true)}</div>
   </div>;
-  const row = (item: Integration) => <div key={item.id} className="gx-app-row ceyo-progressive-row" role="button" tabIndex={0} onClick={() => nav(`/settings/apps/${encodeURIComponent(item.app)}`)} onKeyDown={(event) => { if (event.key === "Enter") nav(`/settings/apps/${encodeURIComponent(item.app)}`); }}>
-    <span className="gx-logo"><IntegrationLogo item={item} size={30} /></span>
-    <span className="gx-app-copy"><strong>{item.name}</strong><small>{item.description}</small></span>
-    {button(item)}
-  </div>;
+  // (a) The whole card is one button that opens the detail page — the old
+  // nested Connect button swallowed clicks meant for the card. Connecting
+  // happens on the detail page's big button; the pill here is a label only.
+  const row = (item: Integration) => <button type="button" key={item.id} className="gx-app-row ceyo-progressive-row" style={{ width: "100%", border: 0, background: "transparent", color: "inherit", font: "inherit", textAlign: "start" }} onClick={() => nav(`/settings/apps/${encodeURIComponent(item.app)}`)}>
+    <CatalogLogo item={item} size={30} />
+    <span className="gx-app-copy"><strong style={{ overflowWrap: "break-word", wordBreak: "normal", whiteSpace: "normal" }}>{item.name}</strong><small>{item.description}</small></span>
+    <span className="gx-pill" aria-hidden="true">{busy === item.app ? "…" : label(item)}</span>
+  </button>;
   return <div className="gx-apps">
     <div className="gx-apps-head app-floating-controls"><Button variant="ghost" size="icon" className="gx-round" aria-label="Back" onClick={() => backToPrevious(() => nav("/settings"))}><ChevronLeft size={24} /></Button></div>
     <h1 className="app-page-title gx-apps-title">Connect apps</h1>

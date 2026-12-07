@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { nextRoutineRun, nextMinuteRoutineRun, nextAnchoredRun } from "./content";
+import { nextRoutineRun, nextMinuteRoutineRun, nextAnchoredRun, rederiveRoutineFirstRun } from "./content";
 import { runAgentLoop, type LoopEvent } from "./agentLoop.server";
 import { agentPrompt } from "./prompt";
 import { needsBrowserLogin } from "./taskOutcome";
@@ -93,6 +93,24 @@ export async function runDueRoutines() {
     try {
       const { data: current } = await db.from("agent_routines").select("active").eq("id", routine.id).single();
       if (!current?.active) throw new Error("Routine paused");
+      // Self-heal anchors that were computed without the schedule named in the
+      // goal text (e.g. creation + 168h). Best effort: the time_zone column
+      // only exists after the 2026-12-07 RLS migration, and routines without
+      // it keep their stored anchor (list_routines flags them instead).
+      try {
+        const stored = (await db.from("agent_routines").select("time_zone").eq("id", routine.id).single()) as unknown as { data: { time_zone?: string | null } | null };
+        const tz = stored?.data?.time_zone || null;
+        if (tz && !routine.interval_minutes && (routine.interval_hours === 24 || routine.interval_hours === 168)) {
+          const fixed = rederiveRoutineFirstRun(`${routine.title} ${routine.goal}`, routine.interval_hours, tz, new Date());
+          if (fixed && fixed !== routine.next_run_at) {
+            await db.from("agent_routines").update({ next_run_at: fixed, schedule_anchor_at: fixed } as never).eq("id", routine.id);
+            routine.next_run_at = fixed;
+            routine.schedule_anchor_at = fixed;
+          }
+        }
+      } catch {
+        /* column missing or routine gone — run with the stored anchor */
+      }
       const status = await executeRoutine(db, routine, run.id);
       results.push({ id: routine.id, status });
     } catch (error) {

@@ -4,7 +4,7 @@ import { CEREBRAS_MODELS } from "@/lib/keys/cerebrasKey";
 import { isBigTask, modelsFor, pickRole } from "@/lib/models/modelRouter";
 import { COARENA_MODEL, COARENA_URL, getCerebrasKeys, markCerebrasFailure, markCerebrasUse, type CerebrasKey } from "@/lib/keys/cerebrasKey";
 import { canUseAuthorizedBackup, classifyProviderFailure } from "./providerFailover";
-import { getProviderKey } from "@/lib/keys/providerKey";
+import { getProviderKey } from "@/lib/keys/providerKey.server";
 import { replyLanguageInstruction } from "./replyLanguage";
 import { createComputer, type Computer } from "@/lib/computer/e2b.server";
 import { normalizeLanguage } from "@/lib/computer/execution";
@@ -22,6 +22,7 @@ import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
 import { isInteractiveHandoff } from "./taskOutcome";
+import { userErrorText } from "@/lib/errors";
 /** @doc Bot reply loop: Cerebras streams the answer and may call web tools (Browserbase) several times before it finishes. */
 const CEREBRAS_URL = "https://api.cerebras.ai/v1/chat/completions";
 /** Cerebras fallback model (CoArena keys override it per request). */
@@ -137,7 +138,7 @@ async function runTool(name: string, args: any, computer: Computer): Promise<str
   if (name === "web_search") {
     const q = String(args.query ?? "").trim();
     try {
-      const { webSearch } = await import("@/lib/search/webSearchCore");
+      const { webSearch } = await import("@/lib/search/webSearchCore.server");
       const r = await webSearch(q, 8);
       if (r.results.length) return r.results.map((x) => `- ${x.title}\n  ${x.url}\n  ${x.snippet}`).join("\n");
     } catch { /* fall back to DuckDuckGo */ }
@@ -568,7 +569,10 @@ export async function runAgentLoop(
       emit({ id: `${c.id}-call`, type: "agent.tool_use", part: { type: "tool_call", call_id: c.id, tool_name: c.name, args } });
       let result: string;
       let status = "ok";
-      try { result = await (prefetched.get(c.id) ?? execOne(c.name, args)); } catch (e) { result = e instanceof Error ? e.message : "Tool failed"; status = "error"; }
+      // S5/B14: never hand a raw provider/SDK error to the model (or the
+      // client, via the tool_result event) — it repeats it verbatim to the
+      // user. Sanitize first; the model still knows the tool failed.
+      try { result = await (prefetched.get(c.id) ?? execOne(c.name, args)); } catch (e) { result = userErrorText(e); status = "error"; }
       emit({ id: `${c.id}-res`, type: "agent.tool_result", part: { type: "tool_result", call_id: c.id, tool_name: c.name, status, result: result.slice(0, 30000) } });
       const check = failures.record(c.name, args, status === "ok");
       const blocked = status === "ok" ? blockedPageNote(result) : null;

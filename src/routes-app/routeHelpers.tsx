@@ -10,11 +10,23 @@ import { prefetchNextHop } from "@/lib/nextHop";
 import { bootstrapAuth, getAuthState, subscribeAuthState } from "@/lib/authStore";
 
 /**
- * No loading screen, ever. The next screen is prefetched from the current one
- * (`@/lib/nextHop`) and `DeferredRoutes` keeps the previous page painted while a
- * chunk resolves, so a visible fallback would only ever be a flash of nothing.
+ * B5: a branded skeleton for cold loads. In-app navigation keeps the previous
+ * page painted via `DeferredRoutes`, so this only ever shows when there is
+ * nothing else on screen (reload / first open) — previously a black screen
+ * for up to 30s while a route chunk loaded.
  */
-export const LazyFallback = () => null;
+export const LazyFallback = () => (
+  <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-background px-6" role="status" aria-label="Loading">
+    <div className="text-2xl font-bold tracking-wide">Ceyo</div>
+    <div className="w-full max-w-sm space-y-3">
+      <div className="h-5 w-32 animate-pulse rounded bg-muted" />
+      <div className="h-3 w-full animate-pulse rounded bg-muted/70" />
+      <div className="h-3 w-4/5 animate-pulse rounded bg-muted/70" />
+      <div className="h-3 w-3/5 animate-pulse rounded bg-muted/70" />
+    </div>
+    <div className="text-sm text-muted-foreground">One moment…</div>
+  </div>
+);
 
 // Route rendering with a deferred location. While the next route's lazy chunk
 // (or data) is still loading, React keeps the PREVIOUS page painted instead of

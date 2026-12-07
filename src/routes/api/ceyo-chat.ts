@@ -4,6 +4,7 @@ import { disabledTools } from "@/lib/ceyo/botSkills";
 import { chatFailure } from "@/lib/ceyo/chatFailure";
 import { normalizeChatHistory } from "@/lib/ceyo/chatHistory";
 import { hasInteractiveHandoff, needsBrowserLogin } from "@/lib/ceyo/taskOutcome";
+import { redactSecrets } from "@/lib/secrets";
 
 export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
   POST: async ({ request }) => {
@@ -145,7 +146,8 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         }
         if (!text.trim() && !hasInteractiveHandoff(events)) throw new Error("No answer was completed. Please try again.");
         await endProgress();
-        const { error } = await db.from("messages").upsert({ id: rid, conversation_id: conv.id, user_id: userId, bot_id: conv.bot_id, role: "assistant", content: text.trim(), metadata: { events: events.filter((e) => e.type.startsWith("agent.tool")), transcript: events } as never }, { onConflict: "id" });
+        // The saved answer must never persist a secret the model echoed.
+        const { error } = await db.from("messages").upsert({ id: rid, conversation_id: conv.id, user_id: userId, bot_id: conv.bot_id, role: "assistant", content: redactSecrets(text.trim()).text, metadata: { events: events.filter((e) => e.type.startsWith("agent.tool")), transcript: events } as never }, { onConflict: "id" });
         if (error) throw new Error(error.message);
         await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conv.id);
         // Phone notification like WhatsApp; the Android app hides it while the app is open. Never fails the reply.

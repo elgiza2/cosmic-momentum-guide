@@ -6,6 +6,26 @@ import { marketerCodeForHost, cleanRefCode } from "@/lib/referrals/rules";
 
 const LANG_KEY = "ceyo-landing-lang";
 
+// In the isolated srcdoc frame a plain link would navigate the frame itself,
+// and target="_top" is blocked by the Lovable preview sandbox. Route
+// same-origin app links to the top frame instead; in-page anchors (#...) and
+// external links keep their default behaviour.
+const TOP_LINK_SCRIPT = `<script>
+document.addEventListener("click", function (e) {
+  var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+  if (!a) return;
+  var raw = a.getAttribute("href") || "";
+  if (!raw || raw.charAt(0) === "#") return;
+  var u;
+  try { u = new URL(a.href); } catch (err) { return; }
+  var sameOrigin = false;
+  try { sameOrigin = (u.origin === window.top.location.origin); } catch (err) { sameOrigin = false; }
+  if (!sameOrigin) return;
+  e.preventDefault();
+  try { window.top.location.href = u.href; } catch (err) { location.href = u.href; }
+});
+</script>`;
+
 /** Main landing page. Rendered inside an isolated frame so the app's dark theme never touches it. */
 export default function CeyoLanding() {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -13,7 +33,10 @@ export default function CeyoLanding() {
     detectLandingLang(localStorage.getItem(LANG_KEY), new URLSearchParams(location.search).get("lang"), "en"),
   );
 
-  const html = useMemo(() => buildLandingHtml({ lang, appLink: (p) => webAppUrl(location.host, location.origin, p) }), [lang]);
+  const html = useMemo(() => {
+    const built = buildLandingHtml({ lang, appLink: (p) => webAppUrl(location.host, location.origin, p) });
+    return built.includes("</body>") ? built.replace("</body>", `${TOP_LINK_SCRIPT}</body>`) : built + TOP_LINK_SCRIPT;
+  }, [lang]);
 
   useEffect(() => {
     // Count one visit per browser session on a marketer page.

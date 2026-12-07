@@ -1,5 +1,5 @@
 /** @doc Vercel serverless endpoint powering the in-chat Computer Agent. */
-import { handleComputerAgent, type ComputerPayload } from "../manus/agentCore";
+import { handleComputerAgent, type ComputerPayload } from "../manus/agentCore.server";
 import { apiHeaders } from "../api/authenticateRequest";
 import { guardApiRequest, guardResponse } from "../api/apiGuard";
 

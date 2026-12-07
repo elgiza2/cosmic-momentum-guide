@@ -10,10 +10,10 @@ the app is closed.
 ## Requirements
 
 - iPhone with iOS 18 or later, or a phone with Android 9 or later
-- An eligible plan: Premium, Super, or Ultra on The Ceyo Subscription, for an
+- An eligible plan: Plus, Pro, or Ultra on The Ceyo Subscription, for an
 individual or a team seat. On a legacy Ceyo plan, every paid individual
 plan and Ceyo Teams include Ceyo Bot, and you can also link an individual
-Ceyo Plus, Ceyo Pro, Ceyo Ultra, or Ceyo Premium subscription. See
+Ceyo Plus, Ceyo Pro, or Ceyo Ultra subscription. See
 Ceyo Bot on The Ceyo Subscription and
 Plans and billing.
 - Internet connection
@@ -31,7 +31,7 @@ Android.
 2. Choose **Log In or Sign Up**.
 3. Complete Ceyo authentication in the browser with the **same Ceyo**
 **account** you use on desktop or web.
-4. Return to the app. If your access comes from a Ceyo Plus or Ceyo Premium
+4. Return to the app. If your access comes from a Ceyo Plus or Ceyo Pro
 subscription, choose **Link Ceyo Account** when the access screen asks,
 finish signing in to Ceyo in the browser, then choose
 **Finished Linking? Refresh My Status**. A link made on desktop or the web
@@ -62,16 +62,16 @@ notifications for Ceyo Bot there only if you want them back.
 Ceyo Bot access carries into mobile when you sign in with the same Ceyo
 account. This includes:
 
-- **Premium**, **Super**, or **Ultra** on The Ceyo Subscription, including team
+- **Plus**, **Pro**, or **Ultra** on The Ceyo Subscription, including team
 seats
 - Legacy **Ceyo Ultra**, **Ceyo Pro+**, or **Ceyo Pro**
 - Legacy **Ceyo Teams** (self-serve) seats
 - **Ceyo Plus**, **Ceyo Pro**, or **Ceyo Ultra** account links
-- **Ceyo Premium** account links
+- **Ceyo Pro** account links
 
 You should not buy a second subscription through Apple or Google Play in these
 cases. You can still upgrade within your plans, such as **Pro+** to **Ultra**.
-A Ceyo plan and a Ceyo Plus or Ceyo Premium link do not add together; Ceyo Bot
+A Ceyo plan and a Ceyo Plus or Ceyo Pro link do not add together; Ceyo Bot
 uses whichever one grants more weekly usage. Your phone and desktop share the
 same usage on your Ceyo account.
 

@@ -9,7 +9,7 @@ type Quote = { country: string; amount: number; currency: string; usd?: number; 
 async function quote(tier: Tier, interval: BillingInterval, signal: AbortSignal): Promise<Quote> {
   const { data } = await supabase.auth.getSession();
   const response = await fetch("/api/billing", {
-    method: "POST", signal,
+    method: "POST", signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` },
     body: JSON.stringify({ action: "quote", tier, interval, platform: isPlayApp() ? "google_play" : "web", tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "" }),
   });
@@ -46,6 +46,15 @@ export function useLocalPlanPrices(tier: Tier, hasYearly: boolean) {
   const month = local(monthly.data), year = hasYearly ? local(yearly.data) : null;
   const error = monthly.isError || (hasYearly && yearly.isError) || (needsConversion && (rates.isError || (rates.isSuccess && month === null)));
   const fullMonthly = monthly.data ? local({ ...monthly.data, amount: monthly.data.fullAmount ?? monthly.data.amount, usd: monthly.data.fullUsd ?? monthly.data.usd ?? 0 }) : null;
+  // B4: show the catalogue USD price immediately while the local quote loads
+  // instead of "…/mo" with disabled buttons. The quote is still awaited
+  // before checkout is enabled (ready stays false), and the fine print marks
+  // the placeholder as approximate. Currency/region logic is unchanged.
+  const loadingQuote = (monthly.isFetching || (hasYearly && yearly.isFetching) || rates.isFetching) && month === null;
+  if (loadingQuote) {
+    const m = priceOf(tier, "monthly"), y = hasYearly ? priceOf(tier, "yearly") : null;
+    if (m !== null) return { monthly: m, fullMonthly: m, discountPercent: 0, yearly: y, currency: "USD", approximate: true, error: false, ready: false, retry: () => { void monthly.refetch(); if (hasYearly) void yearly.refetch(); if (needsConversion) void rates.refetch(); } };
+  }
   // When the local quote or exchange rates fail, show the catalogue USD price instead of "…".
   const fallback = !monthly.isFetching && !rates.isFetching && (month === null || (hasYearly && year === null));
   if (fallback) {

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { redactSecrets } from "@/lib/secrets";
 
 type Identity = { id: string; user_id: string; bot_id: string; conversation_id: string | null };
 
@@ -18,7 +19,7 @@ export async function agentReply(db: SupabaseClient, identity: Identity, input: 
     conversationId = c.data.id as string;
     await db.from("channel_identities").update({ conversation_id: conversationId }).eq("id", identity.id).eq("user_id", identity.user_id);
   }
-  const saved = await db.from("messages").insert({ id: messageId, user_id: identity.user_id, bot_id: bot.id, conversation_id: conversationId, role: "user", content: input, metadata: { channel: platform } });
+  const saved = await db.from("messages").insert({ id: messageId, user_id: identity.user_id, bot_id: bot.id, conversation_id: conversationId, role: "user", content: redactSecrets(input).text, metadata: { channel: platform } });
   if (saved.error) throw new Error("Message unavailable");
   const [history, memories] = await Promise.all([
     db.from("messages").select("role,content,created_at,metadata").eq("conversation_id", conversationId).eq("user_id", identity.user_id).order("created_at", { ascending: false }).limit(30),

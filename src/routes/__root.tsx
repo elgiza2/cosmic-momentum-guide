@@ -237,7 +237,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#000000" },
       { name: "robots", content: "index, follow, max-image-preview:large" },
       { name: "format-detection", content: "telephone=no" },
-      { title: "Ceyo — Your Personal Bots" },
+      { title: "Ceyo — Your Personal Bots and Group Chats" },
       {
         name: "description",
         content:
@@ -245,7 +245,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       {
         property: "og:title",
-        content: "Ceyo — Your Personal Bots",
+        content: "Ceyo — Your Personal Bots and Group Chats",
       },
       {
         property: "og:description",
@@ -256,7 +256,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: "Ceyo" },
       { property: "og:locale", content: "en_US" },
       { property: "og:locale:alternate", content: "ar_EG" },
+      // E1: social card image — the ghost logo, served from the canonical brand host.
+      { property: "og:image", content: "https://ceyo.si/app-icon-512.png" },
+      { property: "og:image:width", content: "512" },
+      { property: "og:image:height", content: "512" },
+      { property: "og:image:alt", content: "Ceyo — your personal AI bots" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://ceyo.si/app-icon-512.png" },
+      { name: "twitter:image:alt", content: "Ceyo — your personal AI bots" },
     ],
     links: [
       { rel: "icon", type: "image/png", sizes: "64x64", href: "/favicon.png" },

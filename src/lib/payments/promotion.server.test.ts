@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc } }));
-vi.mock("@/lib/keys/providerKey", () => ({ getProviderKey: vi.fn() }));
+vi.mock("@/lib/keys/providerKey.server", () => ({ getProviderKey: vi.fn() }));
 import { createKashierOrder, subscriptionDiscount } from "./kashier.server";
 
 beforeEach(() => {

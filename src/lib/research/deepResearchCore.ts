@@ -12,7 +12,7 @@ import {
   validateResearchPayload,
   type ResearchPayload,
 } from "./deepResearchShared";
-import { getAbliterationKey } from "../keys/abliterationKey";
+import { getAbliterationKey } from "../keys/abliterationKey.server";
 
 const BASE = (process.env.ABLITERATION_API_BASE || "https://api.abliteration.ai/v1").replace(
   /\/$/,

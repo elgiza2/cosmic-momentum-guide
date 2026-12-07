@@ -192,6 +192,7 @@ function MeCard({ onClick }: { onClick?: () => void }) {
 
 function Main({ nav }: { nav: Nav }) {
   const [haptics, setHaptics] = useState(true);
+  const [tzOverride, setTzOverride] = useState("");
   const [theme, setThemeMode] = useState<ThemeMode>("dark");
   const [language, setLanguage] = useState("System");
   const [permissions, setPermissions] = useState<PermissionPreferences>(DEFAULT_PERMISSIONS);
@@ -202,6 +203,7 @@ function Main({ nav }: { nav: Nav }) {
 
   useEffect(() => {
     setHaptics(readSetting("ceyo_haptics") !== "off");
+    setTzOverride(readSetting("ceyo_timezone") || "");
     setThemeMode(getStoredTheme());
     const savedLanguage = readSetting("ceyo_language") || "system";
     setLanguage(LANGUAGES.find(([code]) => code === savedLanguage)?.[1] || "System");
@@ -228,7 +230,7 @@ function Main({ nav }: { nav: Nav }) {
       <Group><Row label="Connect apps" sub="Search plugins" onClick={() => nav("/settings/apps")} /></Group>
       <Group title="Agent">
         <Row label={ar ? "صلاحيات الذكاء الاصطناعي" : "AI Permissions"} sub={ar ? "الإشعارات، جهات الاتصال، الموقع وصلاحيات الهاتف" : "Notifications, contacts, location & device access"} onClick={() => nav("/settings/permissions")} />
-        <Row label="Time Zone" value={tz} right={<span />} />
+        <Row label="Time Zone" value={tzOverride || tz} sub={tzOverride ? undefined : "Automatic — follows this device"} onClick={() => nav("/settings/timezone")} />
         <Row label="Agent Computer" onClick={() => nav("/settings/computer")} />
         <Row label="Manage your devices" onClick={() => nav("/settings/devices")} />
         <Row label="Import Memory" onClick={() => nav("/settings/memory")} />
@@ -236,7 +238,7 @@ function Main({ nav }: { nav: Nav }) {
       <Group>
         <Row label="Appearance" value={theme === "system" ? "Follow System" : theme === "dark" ? "Dark" : "Light"} onClick={() => nav("/settings/appearance")} />
         <Row label="Language" value={language} onClick={() => nav("/settings/language")} />
-        <Row label="Haptics" value={haptics ? "On" : "Off"} onClick={() => flip("ceyo_haptics", !haptics, setHaptics)} />
+        <Row label="Haptics" value={haptics ? "On" : "Off"} right={<Toggle on={haptics} />} onClick={() => flip("ceyo_haptics", !haptics, setHaptics)} />
       </Group>
       <Group>
         <Row label="Telegram Community" sub="t.me/Ceyois" onClick={() => window.open("https://t.me/Ceyois", "_blank", "noopener")} right={<Ext />} />
@@ -571,7 +573,7 @@ function Plans({ nav }: { nav: Nav }) {
           </p>
           {canTrial && !current && web && <button type="button" className="paywall-link" disabled={!localPrices.ready} onClick={() => setPaying(true)}>{ar ? "اشترك دلوقتي من غير تجربة" : "Subscribe now without trial"}</button>}
           {autoCharge && <p className="paywall-fine" role="status">{ar ? `خصم تلقائي ${autoCharge.nextChargeAt ? `يوم ${new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}` : ""}${autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. ` : `Automatic charge${autoCharge.nextChargeAt ? ` on ${new Date(autoCharge.nextChargeAt).toLocaleDateString()}` : ""}${autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. `}<button type="button" className="paywall-link paywall-inline" onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
-          {localPrices.approximate && localPrices.ready && <p className="paywall-fine">{ar ? "السعر المحلي تقريبي، والنهائي بيظهر وقت الدفع." : "Approximate price; final amount at checkout."}</p>}
+          {localPrices.approximate && <p className="paywall-fine">{ar ? "السعر المحلي تقريبي، والنهائي بيظهر وقت الدفع." : "Approximate price; final amount at checkout."}</p>}
           <nav className="paywall-legal" aria-label={ar ? "روابط قانونية" : "Legal"}>
             <a href="/privacy">{ar ? "الخصوصية" : "Privacy"}</a><span aria-hidden>·</span>
             <a href="/terms">{ar ? "الشروط" : "Terms"}</a><span aria-hidden>·</span>
@@ -721,7 +723,7 @@ function Devices({ nav }: { nav: Nav }) {
         <Group title="Signed-in devices">
           {q.data.length ? q.data.map((session) => <article className="ceyo-device-row" key={session.id}>
             <span className="ceyo-device-symbol">{/Android|iPhone|iPad/i.test(session.user_agent ?? "") ? <Smartphone size={24} /> : <Monitor size={24} />}</span>
-            <div className="ceyo-device-copy"><strong>{deviceLabel(session.user_agent)}</strong><span>{session.is_current ? "This device" : "Signed in"}</span><small>{session.last_active_at ? `Last refreshed ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.last_active_at))}` : "Last refresh unavailable"}</small></div>
+            <div className="ceyo-device-copy"><strong>{deviceLabel(session.user_agent)}</strong><span>{session.is_current ? "This device" : "Signed in"}</span><small>{session.last_active_at ? <>Last refreshed <span dir="ltr">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.last_active_at))}</span></> : "Last refresh unavailable"}</small></div>
           </article>) : <p className="st-empty">No active sessions found.</p>}
         </Group>
         <Group><Row icon={<ArrowUpRight size={22} />} label={busy ? "Signing out…" : "Sign out of other devices"} danger disabled={busy || !q.data.some((session) => !session.is_current)} onClick={() => void signOutOthers()} /></Group>
@@ -935,6 +937,7 @@ function Permissions({ nav }: { nav: Nav }) {
         icon={icon}
         label={title}
         sub={sub}
+        value={on ? (ar ? "مفعّلة" : "On") : (ar ? "مقفولة" : "Off")}
         checked={on}
         onClick={onClick}
         right={<Toggle on={on} />}
@@ -965,8 +968,8 @@ function Permissions({ nav }: { nav: Nav }) {
           {kinds.includes("location") && item(<MapPin size={22} />, ar ? "الموقع الجغرافي" : "Location", ar ? "تذكيرات حسب المكان والطقس والأماكن القريبة" : "Location reminders, weather & nearby places", native ? nativeSt?.location === true : locGranted, () => native ? phoneOpenSettings("location") : setPromptKind("location"))}
           {kinds.includes("microphone") && item(<Mic size={22} />, ar ? "الميكروفون والمكالمات" : "Microphone & Calls", ar ? "المكالمات الصوتية والرسائل الصوتية" : "Voice calls and voice messages", native ? nativeSt?.microphone === true : micGranted, () => void requestMicCam())}
           {kinds.includes("alarms") && <Row icon={<AlarmClock size={22} />} label={ar ? "المنبهات الدقيقة" : "Exact Alarms"} sub={ar ? "ضبط منبهات ومواعيد حقيقية على الهاتف" : "Schedule real alarms on your phone"} value={nativeSt ? (ar ? "فتح" : "Open") : (ar ? "غير متاحة" : "Unavailable")} disabled={!nativeSt} onClick={() => phoneOpenSettings("alarms")} />}
-          {kinds.includes("overlay") && <Row icon={<Mic size={22} />} label={ar ? "المساعد العائم" : "Floating assistant"} checked={nativeSt?.overlay === true} onClick={() => phoneOpenSettings("overlay")} />}
-          {kinds.includes("full_screen_calls") && <Row icon={<Bell size={22} />} label={ar ? "المكالمات بملء الشاشة" : "Full-screen calls"} checked={nativeSt?.full_screen_calls === true} onClick={() => phoneOpenSettings("full_screen_calls")} />}
+          {kinds.includes("overlay") && <Row icon={<Mic size={22} />} label={ar ? "المساعد العائم" : "Floating assistant"} value={nativeSt?.overlay === true ? (ar ? "مفعّلة" : "On") : (ar ? "مقفولة" : "Off")} checked={nativeSt?.overlay === true} onClick={() => phoneOpenSettings("overlay")} />}
+          {kinds.includes("full_screen_calls") && <Row icon={<Bell size={22} />} label={ar ? "المكالمات بملء الشاشة" : "Full-screen calls"} value={nativeSt?.full_screen_calls === true ? (ar ? "مفعّلة" : "On") : (ar ? "مقفولة" : "Off")} checked={nativeSt?.full_screen_calls === true} onClick={() => phoneOpenSettings("full_screen_calls")} />}
         </Group>
         <p className="ceyo-note">{ar ? "كل صلاحية اختيارية تمامًا، وتقدر تشغلها أو توقفها في أي وقت." : "Every permission is optional — enable or revoke any of them anytime."}</p>
       </Shell>
@@ -1083,6 +1086,38 @@ function Language({ nav }: { nav: Nav }) {
     <Shell title="Language" back={() => backToPrevious(() => nav("/settings"))}>
       <Group>{LANGUAGES.map(([code, label]) => <Row key={code} label={label} onClick={() => choose(code)} right={selected === code ? <Check size={18} /> : <span />} />)}</Group>
       <p className="ceyo-note">Your language choice is saved on this device.</p>
+    </Shell>
+  );
+}
+
+/** Time Zone picker. Empty choice = automatic (device time zone). Saved on this device and sent with every chat request, so routines and reminder times use it. */
+function Timezone({ nav }: { nav: Nav }) {
+  const [selected, setSelected] = useState("");
+  const [filter, setFilter] = useState("");
+  useEffect(() => { setSelected(readSetting("ceyo_timezone") || ""); }, []);
+  const deviceTz = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
+  const all: string[] = (() => {
+    try {
+      const v = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("timeZone");
+      return Array.isArray(v) && v.length ? v : [];
+    } catch { return []; }
+  })();
+  const zones = all.length ? all : ["Africa/Cairo", "Europe/London", "Europe/Paris", "Europe/Berlin", "America/New_York", "America/Los_Angeles", "Asia/Dubai", "Asia/Riyadh", "Asia/Tokyo", "Australia/Sydney", "UTC"];
+  const q = filter.trim().toLowerCase();
+  const shown = q ? zones.filter((z) => z.toLowerCase().includes(q)) : zones;
+  const choose = (zone: string) => {
+    if (!saveSetting("ceyo_timezone", zone)) { toast.error("Could not save this preference on your device."); return; }
+    setSelected(zone);
+    toast.success(zone ? "Time zone saved" : "Time zone set to automatic");
+  };
+  return (
+    <Shell title="Time Zone" back={() => backToPrevious(() => nav("/settings"))}>
+      <div className="ceyo-bottom-search"><Search size={20} /><input aria-label="Search time zones" placeholder="Search time zones" value={filter} onChange={(event) => setFilter(event.target.value)} /></div>
+      <Group>
+        <Row label="Automatic" sub={deviceTz ? `Follows this device (${deviceTz})` : "Follows this device"} onClick={() => choose("")} right={selected === "" ? <Check size={18} /> : <span />} />
+        {shown.map((zone) => <Row key={zone} label={zone} onClick={() => choose(zone)} right={selected === zone ? <Check size={18} /> : <span />} />)}
+      </Group>
+      <p className="ceyo-note">Your time zone choice is saved on this device. Routines and reminder times use it.</p>
     </Shell>
   );
 }
@@ -1247,6 +1282,7 @@ export default function CeyoSettings() {
     case "memory": return <Memory nav={nav} />;
     case "appearance": return <Appearance nav={nav} />;
     case "language": return <Language nav={nav} />;
+    case "timezone": return <Timezone nav={nav} />;
     default: return <Main nav={nav} />;
   }
 }

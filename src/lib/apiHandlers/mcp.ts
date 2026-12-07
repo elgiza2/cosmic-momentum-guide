@@ -1,5 +1,5 @@
 /** @doc Serverless endpoint for the MCP gateway (tool servers the user connected). */
-import { handleMcpGateway, type GatewayPayload } from "../mcp/gatewayCore";
+import { handleMcpGateway, type GatewayPayload } from "../mcp/gatewayCore.server";
 import { apiHeaders } from "../api/authenticateRequest";
 import { guardApiRequest, guardResponse } from "../api/apiGuard";
 
