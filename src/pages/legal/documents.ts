@@ -23,11 +23,11 @@ export const documentHead = (slug: LegalSlug) => {
   return { meta: [
     { title }, { name: "description", content: doc.description },
     { property: "og:title", content: title }, { property: "og:description", content: doc.description },
-    { property: "og:type", content: "website" }, { property: "og:image", content: `https://${SEO_HOST}/app-icon-512.png` },
-    { property: "og:image:width", content: "512" }, { property: "og:image:height", content: "512" },
+    { property: "og:type", content: "website" }, { property: "og:image", content: `https://${SEO_HOST}/og-image.jpg` },
+    { property: "og:image:width", content: "1200" }, { property: "og:image:height", content: "630" },
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: title }, { name: "twitter:description", content: doc.description },
-    { name: "twitter:image", content: `https://${SEO_HOST}/app-icon-512.png` },
+    { name: "twitter:image", content: `https://${SEO_HOST}/og-image.jpg` },
     { property: "og:url", content: `https://${SEO_HOST}/${slug}` },
   ], links: [{ rel: "canonical", href: `https://${SEO_HOST}/${slug}` }] };
 };

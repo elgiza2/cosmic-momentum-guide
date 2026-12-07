@@ -456,7 +456,15 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
           }
         }
         if (n.includes("update_plan")) {
-          const plan: Card = { kind: "plan", id: "plan", title: firstText(ca.title, ca.name), steps: Array.isArray(ca.steps) ? ca.steps.map((st: unknown) => typeof st === "string" ? { title: st.replace(/^\s*\[(x|X| )\]\s*/, ""), status: /^\s*\[(x|X)\]/.test(st) ? "done" : "pending" } : st as { title: string; status: string }) : [] };
+          // A re-plan must not wipe progress: a step the agent already marked
+          // [x] stays done even if a later update_plan call lists it without it.
+          const prev = t.cards.find((c) => c.kind === "plan") as Extract<Card, { kind: "plan" }> | undefined;
+          const doneTitles = new Set((prev?.steps || []).filter((s) => s.status === "done").map((s) => s.title.trim().toLowerCase()));
+          const plan: Card = { kind: "plan", id: "plan", title: firstText(ca.title, ca.name), steps: Array.isArray(ca.steps) ? ca.steps.map((st: unknown) => {
+            const step = typeof st === "string" ? { title: st.replace(/^\s*\[(x|X| )\]\s*/, ""), status: /^\s*\[(x|X)\]/.test(st) ? "done" : "pending" } : { ...(st as { title: string; status: string }) };
+            if (step.status !== "done" && doneTitles.has(step.title.trim().toLowerCase())) step.status = "done";
+            return step;
+          }) : [] };
           const i = t.cards.findIndex((c) => c.kind === "plan");
           if (i >= 0) t.cards[i] = plan;
           else t.cards.unshift(plan);
