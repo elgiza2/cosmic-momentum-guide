@@ -5,7 +5,6 @@ const plan = { tier: z.enum(["plus", "pro", "ultra"]), interval: z.enum(["monthl
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("quote"), ...plan, tz: z.string().max(64).default(""), platform: z.enum(["web", "google_play"]).default("web"), gift: z.boolean().default(false) }),
   z.object({ action: z.literal("kashier_card"), ...plan, gift: z.boolean().default(false) }),
-  z.object({ action: z.literal("trial_start"), ...plan }),
   z.object({ action: z.literal("kashier_wallet"), ...plan, phone: z.string().min(8).max(20), gift: z.boolean().default(false) }),
   z.object({ action: z.literal("kashier_wallet_check"), orderId: z.string().min(5).max(80) }),
   z.object({ action: z.literal("dodo"), ...plan, country: z.string().max(2).default("") }),
@@ -52,7 +51,6 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           return Response.json({ country, provider, methods: i.gift ? ["Card", "Vodafone Cash"] : methodsFor(country), usd, fullUsd, fullAmount, discountPercent, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
         }
         case "kashier_card": return Response.json(await k.createKashierOrder(auth.userId, i.tier, i.interval, "card", origin, i.gift));
-        case "trial_start": return Response.json(await k.startKashierTrial(auth.userId, i.tier, i.interval, origin));
         case "kashier_wallet": return Response.json(await k.requestKashierWallet(auth.userId, await email(), i.tier, i.interval, i.phone, origin, i.gift));
         case "kashier_wallet_check": return Response.json(await k.reconcileKashierWallet(auth.userId, i.orderId));
         case "dodo": {

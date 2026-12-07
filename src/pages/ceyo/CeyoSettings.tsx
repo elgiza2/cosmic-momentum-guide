@@ -40,7 +40,7 @@ import { blockedMessage, usageMessageText } from "@/lib/ceyo/usage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
-import { priceOf } from "@/lib/payments/plans";
+import { PLAN_DAILY_TOKEN_LIMITS, priceOf } from "@/lib/payments/plans";
 import "@/styles/gift-cards.css";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
 import { readSetting, saveSetting } from "./settingsStorage";
@@ -221,7 +221,7 @@ function Main({ nav }: { nav: Nav }) {
     <Shell title="Settings" back={() => backToPrevious(() => nav("/"))}>
       <Group>
         <MeCard onClick={() => nav("/settings/account")} />
-        <Row label="Usage" value={usage.isPending ? "…" : usage.isError ? "Unavailable" : usage.data?.isPaid ? "Subscribed" : usage.data?.trialActive ? `Free trial · ${usage.trialDays}d left` : usage.data && !usage.data.trialUsed ? "Trial not started" : "Trial ended"} onClick={() => nav("/settings/usage")} />
+        <Row label="Usage" value={usage.isPending ? "…" : usage.isError ? "Unavailable" : usage.data?.isPaid ? "Subscribed" : "Free plan"} onClick={() => nav("/settings/usage")} />
         <Row label="Manage Subscription" onClick={() => nav("/settings/subscription")} />
         <Row label="Storage" sub="Files, memories and cache" onClick={() => nav("/settings/storage")} />
         <Row label="Vault" sub="Saved labels and contact info on this device" onClick={() => nav("/settings/vault")} />
@@ -344,10 +344,9 @@ function Usage({ nav }: { nav: Nav }) {
   const ar = useUserLang().startsWith("ar");
   const paid = !!usage.data?.isPaid;
   const used = usage.data && usage.data.tokenLimit > 0 ? Math.min(100, Math.round(usage.data.tokensToday / usage.data.tokenLimit * 100)) : 0;
-  const trialUsedPct = Math.round((3 - usage.trialDays) / 3 * 100);
   const title = paid ? `${plan.charAt(0).toUpperCase() + plan.slice(1)} plan` : (ar ? "الباقة المجانية" : "Free plan");
   const perks = [
-    { icon: <PhLightning weight="bold" />, en: "Up to x10 more usage", ar: "استخدام أكتر لحد x10" },
+    { icon: <PhLightning weight="bold" />, en: "Up to 20x more tokens a day", ar: "توكنات أكتر لحد 20 ضعف في اليوم" },
     { icon: <PhDesktop weight="bold" />, en: "Every bot gets its own computer", ar: "كل بوت ليه كمبيوتر خاص بيه" },
     { icon: <PhUsersThree weight="bold" />, en: "Bot groups that finish whole projects", ar: "مجموعات بوتات بتخلّص مشاريع كاملة" },
     { icon: <PhPlugs weight="bold" />, en: "Connect 1000+ apps", ar: "اربط أكتر من 1000 تطبيق" },
@@ -362,15 +361,14 @@ function Usage({ nav }: { nav: Nav }) {
         <div className="zu-row"><span>{ar ? "استخدام الباقة" : "Plan usage"}</span><em>{usage.isPending ? "…" : paid ? (ar ? "مفتوح" : "Unlimited") : ar ? `${used}% مستخدم` : `${used}% used`}</em></div>
         <div className="zu-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={paid ? 0 : used}><i style={{ width: `${paid ? 0 : used}%` }} /></div>
       </div>
-      {!paid && <div className="zu-card">
-        <div className="zu-row"><span>{ar ? "التجربة المجانية" : "Free trial"}</span><em>{usage.data?.trialActive ? (ar ? `باقي ${usage.trialDays} من 3 أيام` : `${usage.trialDays} of 3 days left`) : usage.data && !usage.data.trialUsed ? (ar ? "لم تبدأ" : "Not started") : (ar ? "انتهت" : "Ended")}</em></div>
-        <div className="zu-bar"><i style={{ width: `${usage.data?.trialActive ? trialUsedPct : usage.data?.trialUsed ? 100 : 0}%` }} /></div>
+      {!paid && usage.data && <div className="zu-card">
+        <div className="zu-row"><span>{ar ? "حد اليوم" : "Daily limit"}</span><em>{usage.data.tokensToday.toLocaleString("en-US")} / {usage.data.tokenLimit.toLocaleString("en-US")} {ar ? "توكن" : "tokens"}</em></div>
       </div>}
       {usage.exhausted && usage.data && <p className="zu-note" role="alert">{usageMessageText(blockedMessage(usage.data), ar)}</p>}
       {paid ? (
         <button type="button" className="zu-manage" onClick={() => nav("/settings/subscription")}>{ar ? "إدارة الاشتراك" : "Manage subscription"}</button>
       ) : <>
-        <div className="zu-pitch"><h2>{ar ? "افتح أقوى ما في Ceyo" : "Unlock the best of Ceyo"}</h2><p>{ar ? "جرّبه مجانًا دلوقتي" : "Try it free now"}</p></div>
+        <div className="zu-pitch"><h2>{ar ? "افتح أقوى ما في Ceyo" : "Unlock the best of Ceyo"}</h2><p>{ar ? "اشترك لحد يومي أعلى وبوتات أكتر" : "Subscribe for a higher daily limit and more bots"}</p></div>
         <div className="zu-offer">
           <ul>{perks.map((f) => <li key={f.en}><span aria-hidden>{f.icon}</span>{ar ? f.ar : f.en}</li>)}</ul>
           <button type="button" onClick={() => nav("/settings/plans")}>{ar ? "شوف الباقات" : "See plans"}</button>
@@ -437,8 +435,8 @@ const PLAN_TAGLINES: Record<(typeof PLANS)[number]["id"], { en: string; ar: stri
   pro: { en: "Hand over whole projects and let your bots finish them.", ar: "سلّم مشاريع كاملة وسيب البوتات تخلّصها." },
   ultra: { en: "Delegate everything to a team that keeps working.", ar: "سيب كل حاجة على فريق بيفضل شغال." },
 };
-/** Usage each plan gets compared with Plus (owner-set). */
-const PLAN_USAGE: Record<(typeof PLANS)[number]["id"], number> = { plus: 1, pro: 4, ultra: 10 };
+/** Usage each plan gets compared with Plus, derived from the daily token caps in plans.ts. */
+const PLAN_USAGE: Record<(typeof PLANS)[number]["id"], number> = { plus: 1, pro: PLAN_DAILY_TOKEN_LIMITS.pro / PLAN_DAILY_TOKEN_LIMITS.plus, ultra: PLAN_DAILY_TOKEN_LIMITS.ultra / PLAN_DAILY_TOKEN_LIMITS.plus };
 /** Real Ceyo capabilities (same as the landing page). */
 const PLAN_FEATURES: { icon: ReactNode; en: string; ar: string }[] = [
   { icon: <PhDesktop weight="duotone" />, en: "Every bot has its own computer", ar: "كل بوت ليه كمبيوتر خاص بيه" },
@@ -450,7 +448,7 @@ const PLAN_FEATURES: { icon: ReactNode; en: string; ar: string }[] = [
 ];
 
 type CardBilling = { tier: string; interval: string; status: string; nextChargeAt: string | null; cardLast4: string | null } | null;
-/** Web trial's automatic charge: when it happens, which card, and a cancel button. */
+/** Legacy automatic charge for card trials started before the trial was removed: when it happens, which card, and a cancel button. */
 function useCardBilling() {
   const owner = getAuthState().userId;
   return useQuery({ queryKey: ["card-billing", owner], enabled: Boolean(owner), staleTime: 0, queryFn: async () => {
@@ -465,11 +463,8 @@ function Plans({ nav }: { nav: Nav }) {
   const usage = useUsage();
   const { plan } = usage;
   const queryClient = useQueryClient();
-  // The web trial (card first) is web-only; the Android app uses Google Play's own trial.
+  // Card billing display is web-only; the Android app uses Google Play.
   const web = !isPlayApp() && !(typeof window !== "undefined" && (window as unknown as { MegsyAndroid?: unknown }).MegsyAndroid);
-  // Android: Google Play runs its own 3-day trial. Web: one card-linked trial per account.
-  const canTrial = !usage.data?.isPaid && (!web || !usage.data?.trialUsed);
-  const [trialPaying, setTrialPaying] = useState(false);
   const cardBilling = useCardBilling();
   const autoCharge = web && cardBilling.data && (cardBilling.data.status === "active" || cardBilling.data.status === "charging") ? cardBilling.data : null;
   const cancelAutoCharge = async () => {
@@ -552,26 +547,17 @@ function Plans({ nav }: { nav: Nav }) {
             <span>{ar ? "ادفع سنوي" : "Pay yearly"}{bestSaving > 0 && <em>{ar ? `وفّر ${bestSaving}%` : `Save ${bestSaving}%`}</em>}</span>
             <i aria-hidden />
           </button>
-          {canTrial && !current ? (
-            <button type="button" className="paywall-cta" disabled={!localPrices.ready} onClick={() => (web ? setTrialPaying(true) : setPaying(true))}>
-              <span>{ar ? "ابدأ ٣ أيام مجانًا" : "Start 3 days free"}</span>
-            </button>
-          ) : (
-            <button type="button" className="paywall-cta" disabled={(current && (!renewalOffer || !!autoCharge)) || !localPrices.ready} onClick={() => setPaying(true)}>
-              <span>{current && renewalOffer && !autoCharge ? (ar ? "جدّد بخصم ٦٠٪" : "Renew with 60% off") : current ? (ar ? "باقتك الحالية" : "Current plan") : ar ? `اشترك في ${p.name}` : `Upgrade to ${p.name}`}</span>
-            </button>
-          )}
+          <button type="button" className="paywall-cta" disabled={(current && (!renewalOffer || !!autoCharge)) || !localPrices.ready} onClick={() => setPaying(true)}>
+            <span>{current && renewalOffer && !autoCharge ? (ar ? "جدّد بخصم ٦٠٪" : "Renew with 60% off") : current ? (ar ? "باقتك الحالية" : "Current plan") : ar ? `اشترك في ${p.name}` : `Upgrade to ${p.name}`}</span>
+          </button>
         </section>
         <footer className="paywall-foot">
           {localPrices.error && <button type="button" className="paywall-link" onClick={localPrices.retry}>{ar ? "تعذر تحميل السعر · إعادة المحاولة" : "Price unavailable · Retry"}</button>}
           <p className="paywall-fine" dir="auto">
-            {canTrial && !current
-              ? (ar ? `مجانًا ٣ أيام، بعدها ${shownPrice}${per}. الغِ في أي وقت.` : `Free for 3 days, then ${shownPrice}${per}. Cancel anytime.`)
-              : (ar ? `${shownPrice}${per}. الغِ في أي وقت.` : `${shownPrice}${per}. Cancel anytime.`)}
+            {ar ? `${shownPrice}${per}. الغِ في أي وقت.` : `${shownPrice}${per}. Cancel anytime.`}
             {wantYearly && !hasYearly && (ar ? ` باقة ${p.name} شهري بس حاليًا.` : ` ${p.name} is monthly only for now.`)}
             {discount > 0 && (ar ? ` السعر للشهر ده بس؛ السعر المعتاد ${regularMonthly}/شهر من الشهر الثالث. عرض الشهر الثاني بيتأكد قبل الدفع.` : ` This price is for one month only; regular pricing is ${regularMonthly}/mo from month three. The second-month offer is confirmed before payment.`)}
           </p>
-          {canTrial && !current && web && <button type="button" className="paywall-link" disabled={!localPrices.ready} onClick={() => setPaying(true)}>{ar ? "اشترك دلوقتي من غير تجربة" : "Subscribe now without trial"}</button>}
           {autoCharge && <p className="paywall-fine" role="status">{ar ? `خصم تلقائي ${autoCharge.nextChargeAt ? `يوم ${new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}` : ""}${autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. ` : `Automatic charge${autoCharge.nextChargeAt ? ` on ${new Date(autoCharge.nextChargeAt).toLocaleDateString()}` : ""}${autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. `}<button type="button" className="paywall-link paywall-inline" onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
           {localPrices.approximate && <p className="paywall-fine">{ar ? "السعر المحلي تقريبي، والنهائي بيظهر وقت الدفع." : "Approximate price; final amount at checkout."}</p>}
           <nav className="paywall-legal" aria-label={ar ? "روابط قانونية" : "Legal"}>
@@ -582,7 +568,6 @@ function Plans({ nav }: { nav: Nav }) {
         </footer>
       </div>
       {paying && <Suspense fallback={null}><CheckoutSheet tier={p.id} name={p.name} interval={interval} onClose={() => setPaying(false)} /></Suspense>}
-      {trialPaying && <Suspense fallback={null}><CheckoutSheet trial tier={p.id} name={p.name} interval={interval} onClose={() => { setTrialPaying(false); void usage.refetch(); void cardBilling.refetch(); }} /></Suspense>}
     </div>
   );
 }
@@ -1136,7 +1121,7 @@ function Subscription({ nav }: { nav: Nav }) {
     <Shell title="Subscription" back={() => backToPrevious(() => nav("/settings"))} className="ceyo-subscription-settings">
       <section className="ceyo-subscription-overview">
         <span className="ceyo-subscription-label">Current plan</span>
-        {usage.isPending ? <p role="status">Loading your plan…</p> : usage.isError ? <p role="alert">Could not load your current plan.</p> : <><h2>{plan === "free" ? "Free" : `Ceyo ${plan.charAt(0).toUpperCase() + plan.slice(1)}`}</h2><span className="ceyo-subscription-status">{data?.isPaid ? "Active subscription" : data?.trialActive ? "Free trial" : "No active subscription"}</span></>}
+        {usage.isPending ? <p role="status">Loading your plan…</p> : usage.isError ? <p role="alert">Could not load your current plan.</p> : <><h2>{plan === "free" ? "Free" : `Ceyo ${plan.charAt(0).toUpperCase() + plan.slice(1)}`}</h2><span className="ceyo-subscription-status">{data?.isPaid ? "Active subscription" : "Free plan"}</span></>}
         <Button variant="secondary" className="ceyo-subscription-primary" onClick={() => nav("/settings/plans")}>{data?.isPaid ? "Manage plan" : "View plans"}<ChevronRight size={18} /></Button>
       </section>
       {play ? <Group title="Billing"><Row icon={<CreditCard size={22} />} label="Manage in Google Play" sub="Payments and receipts" onClick={openBilling} right={<Ext />} /><Row icon={<X size={22} />} label="Cancel subscription" sub="Open Google Play" onClick={openBilling} right={<Ext />} /></Group> : data?.isPaid ? <Group title="Billing"><Row icon={<CreditCard size={22} />} label="Payments and cancellation" sub="Use the management link in your payment receipt." right={<span />} /></Group> : null}

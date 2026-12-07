@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { UsageStatus } from "./usage.server";
 import { subscribeGatePrompt, subscribeGateFallback } from "./subscribeGate";
 
-/** Account has no plan/trial: the model reads the account status and replies kindly, with no tools and no charge. */
+/** Account has no access (or hit today's token cap): the model reads the account status and replies kindly, with no tools and no charge. */
 export async function subscribeGateReply(db: SupabaseClient, userId: string, conv: { id: string; bot_id: string | null }, status: UsageStatus): Promise<Response> {
   const { data: rows } = await db.from("messages").select("role,content").eq("conversation_id", conv.id).order("created_at", { ascending: false }).limit(6);
   const history = (rows || []).reverse().filter((m) => m.role === "user" || m.role === "assistant").map((m) => ({ role: m.role as "user" | "assistant", content: String(m.content || "").slice(0, 2000) }));

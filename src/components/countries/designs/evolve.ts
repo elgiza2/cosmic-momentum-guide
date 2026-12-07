@@ -1,5 +1,5 @@
 /** Design "Evolve": one full-bleed viewport over a moving landmark photo, dot-matrix headline, pill nav and a stats row; dark sections below. */
-import { type Ctx, esc, img, ui, PLANS, faqList, doc, footer } from "../shared";
+import { type Ctx, esc, img, ui, PLANS, dailyTokensText, startFreeText, faqList, doc, footer } from "../shared";
 
 export function evolve(ctx: Ctx) {
   const { d } = ctx;
@@ -45,17 +45,17 @@ h1{font-family:var(--fd);font-weight:400;font-size:clamp(28px,6.2vw,80px);letter
   const body = `<section class="vp"><div class="bg">${shots.slice(0, 4).map((s, i) => `<img class="${i ? "" : "on"}" src="${esc(s.src)}" alt="${esc(s.alt)}"${i ? ' loading="lazy"' : ""}>`).join("")}</div>
 <header><a class="logo" href="#">C</a><nav class="navp"><a class="act" href="#">Ceyo</a><a href="#uses">${esc(ui(d, "features", "Features"))}</a><a href="#pricing">${esc(ui(d, "pricing", "Pricing"))}</a><a href="#faq">${esc(ui(d, "faq", "FAQ"))}</a></nav><a class="si" href="${esc(ctx.signup())}">${esc(ui(d, "signin", "Sign in"))}</a></header>
 <div class="hero"><div class="trust anim" style="--d:.05s"><span class="av" style="z-index:1"><span><i class="fa-brands fa-telegram"></i></span></span><span class="av" style="z-index:2"><span><i class="fa-brands fa-google"></i></span></span><span class="av" style="z-index:4"><span><i class="fa-brands fa-slack"></i></span></span><span class="tp">${esc(d.highlights[0] ?? "")}</span></div>
-<h1>${h1}</h1><p class="sub anim" style="--d:.28s">${esc(d.sub)}</p><a class="cta anim" style="--d:.4s" href="${esc(ctx.signup())}">${esc(ui(d, "start", "Start free trial"))}</a></div>
+<h1>${h1}</h1><p class="sub anim" style="--d:.28s">${esc(d.sub)}</p><a class="cta anim" style="--d:.4s" href="${esc(ctx.signup())}">${esc(startFreeText(d.lang))}</a></div>
 <div class="stats">${d.highlights.slice(0, 4).map((h, i) => `<div class="anim" style="--d:${(0.5 + i * 0.08).toFixed(2)}s"><i>${glyphs[i]}</i><b>${esc(h)}</b><small>${esc(img(d, i).alt)}</small></div>`).join("")}</div></section>
 <section class="sec"><p class="k">// ${esc(d.city)}</p><p class="man" id="man">${esc(d.manifesto)}</p>
 <div class="gal">${shots.map((s) => `<figure class="rv"><img src="${esc(s.src)}" alt="${esc(s.alt)}" loading="lazy"><figcaption>${esc(s.alt)}</figcaption></figure>`).join("")}</div></section>
 <section class="sec" id="uses"><p class="k">// ${esc(ui(d, "usesTitle", "Use cases"))}</p><h2 class="rv">${esc(d.audience)}</h2><div class="uses">${d.uses.map((u, i) => `<div class="rv"><i>${String(i + 1).padStart(2, "0")}</i><b>${esc(u.t)}</b><p>${esc(u.d)}</p></div>`).join("")}</div></section>
 <section class="sec"><p class="k">// ${esc(ui(d, "chaptersTitle", "A day with Ceyo"))}</p><div class="tl">${d.chapters.map((c) => `<div class="rv"><span>${esc(c.k)}</span><b>${esc(c.t)}</b><p>${esc(c.d)}</p></div>`).join("")}</div></section>
 <section class="sec" id="pricing"><p class="k">// ${esc(ui(d, "pricing", "Pricing"))}</p><h2 class="rv">${esc(ui(d, "pricingTitle", "Plans"))}</h2><p class="rv" style="color:#a5a5a5;margin-top:16px;max-width:60ch;line-height:1.6">${esc(ui(d, "pricingBody", ""))}</p>
-<div class="plans">${PLANS.map((p) => `<article class="plan rv${p.popular ? " pop" : ""}"><h3>${p.name}${p.popular ? `<em>${esc(ui(d, "popular", "Most popular"))}</em>` : ""}</h3><div class="pr">$${p.price}<span>${esc(ui(d, "perMonth", "/month"))}</span></div><p>${esc(ui(d, "trialNote", ""))}</p><a class="cta" href="${esc(ctx.signup(p.tier))}">${esc(ui(d, "start", "Start free trial"))}</a></article>`).join("")}</div>
+<div class="plans">${PLANS.map((p) => `<article class="plan rv${p.popular ? " pop" : ""}"><h3>${p.name}${p.popular ? `<em>${esc(ui(d, "popular", "Most popular"))}</em>` : ""}</h3><div class="pr">$${p.price}<span>${esc(ui(d, "perMonth", "/month"))}</span></div><p>${esc(dailyTokensText(d.lang, p.daily))}</p><a class="cta" href="${esc(ctx.signup(p.tier))}">${esc(startFreeText(d.lang))}</a></article>`).join("")}</div>
 <div class="steps">${d.steps.map((s, i) => `<div class="rv"><b>${i + 1} · ${esc(s.t)}</b><p>${esc(s.d)}</p></div>`).join("")}</div></section>
 <section class="sec" id="faq"><p class="k">// ${esc(ui(d, "faq", "FAQ"))}</p><h2 class="rv">${esc(ui(d, "faqTitle", "Questions"))}</h2>${faqList(d)}</section>
-<section class="end"><img src="${esc(img(d, 1).src)}" alt="${esc(img(d, 1).alt)}" loading="lazy"><div><h2 class="rv">${esc(ui(d, "ctaTitle", ""))}</h2><p class="rv">${esc(ui(d, "ctaBody", ""))}</p><a class="cta rv" href="${esc(ctx.signup())}">${esc(ui(d, "start", "Start free trial"))}</a></div></section>
+<section class="end"><img src="${esc(img(d, 1).src)}" alt="${esc(img(d, 1).alt)}" loading="lazy"><div><h2 class="rv">${esc(ui(d, "ctaTitle", ""))}</h2><p class="rv">${esc(ui(d, "ctaBody", ""))}</p><a class="cta rv" href="${esc(ctx.signup())}">${esc(startFreeText(d.lang))}</a></div></section>
 ${footer(ctx)}`;
   const js = `(function(){var ims=[].slice.call(document.querySelectorAll('.bg img')),i=0;if(ims.length>1)setInterval(function(){ims[i].classList.remove('on');i=(i+1)%ims.length;ims[i].classList.add('on')},7000);
 var w=ceyoSplit(document.getElementById('man'),'word');function on(){var r=document.getElementById('man').getBoundingClientRect(),p=Math.max(0,Math.min(1,(innerHeight*.9-r.top)/(innerHeight*.6)));w.forEach(function(s,j){s.classList.toggle('on',j<p*w.length)})}addEventListener('scroll',on,{passive:true});on()})();`;

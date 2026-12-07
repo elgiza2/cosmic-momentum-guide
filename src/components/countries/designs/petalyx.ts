@@ -1,5 +1,5 @@
 /** Design "Petalyx": airy white page that zooms in from a blurred photo backdrop, drifting clouds, frosted glass squares over the landmark, notched ticket cards. */
-import { type Ctx, esc, img, ui, headline, PLANS, faqList, doc, footer, flagAccent, mix } from "../shared";
+import { type Ctx, esc, img, ui, headline, PLANS, dailyTokensText, startFreeText, faqList, doc, footer, flagAccent, mix } from "../shared";
 
 export function petalyx(ctx: Ctx) {
   const { d } = ctx;
@@ -42,7 +42,7 @@ export function petalyx(ctx: Ctx) {
 .rv{opacity:0;transform:translateY(26px);filter:blur(6px);transition:all 1s var(--ease)}.rv.in{opacity:1;transform:none;filter:none}
 @media(max-width:760px){.nav{gap:16px}.cards{grid-template-columns:1fr 1fr}.uses,.plans,.loop{grid-template-columns:1fr}.media{height:46%}.steps div{border-radius:20px}}`;
   const body = `<div class="backdrop" style="background-image:url('${esc(img(d, 0).src)}')"></div><div id="app">
-<section class="hero"><nav class="nav"><a class="brand" href="#"><svg viewBox="0 0 30 22"><circle cx="4" cy="17" r="3.6" fill="currentColor"/><path d="M10.5 18.5 16.8 5.2 25.5 18.5" fill="none" stroke="currentColor" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/></svg>ceyo</a><a class="btn" href="${esc(ctx.signup())}">${esc(ui(d, "start", "Start free trial"))}</a></nav>
+<section class="hero"><nav class="nav"><a class="brand" href="#"><svg viewBox="0 0 30 22"><circle cx="4" cy="17" r="3.6" fill="currentColor"/><path d="M10.5 18.5 16.8 5.2 25.5 18.5" fill="none" stroke="currentColor" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/></svg>ceyo</a><a class="btn" href="${esc(ctx.signup())}">${esc(startFreeText(d.lang))}</a></nav>
 <div class="cloud cl"><i></i><i></i><i></i></div><div class="cloud cr"><i></i><i></i><i></i></div>
 <div class="hc"><h1 class="split" id="ht">${headline(d)}</h1><p class="rv">${esc(d.sub)}</p></div>
 <div class="media"><img src="${esc(img(d, 0).src)}" alt="${esc(img(d, 0).alt)}"></div><div class="hg" id="hg"></div></section>
@@ -53,10 +53,10 @@ export function petalyx(ctx: Ctx) {
 <div class="uses">${d.uses.map((u, i) => `<article class="use rv" style="text-align:start"><i>0${i + 1}</i><b>${esc(u.t)}</b><p>${esc(u.d)}</p></article>`).join("")}</div></section>
 <section class="sec c"><span class="pill rv">${esc(ui(d, "chaptersTitle", "A day with Ceyo"))}</span><div class="loop">${d.chapters.map((c, i) => `<article class="lp rv" style="text-align:start"><img src="${esc(img(d, i + 2).src)}" alt="${esc(img(d, i + 2).alt)}" loading="lazy"><small>${esc(c.k)} · ${esc(img(d, i + 2).alt)}</small><b>${esc(c.t)}</b><p>${esc(c.d)}</p></article>`).join("")}</div></section>
 <section class="sec c" id="pricing"><span class="pill rv">${esc(ui(d, "pricing", "Pricing"))}</span><h2 class="h2 rv" style="margin-top:16px">${esc(ui(d, "pricingTitle", "Plans"))}</h2><p class="rv" style="max-width:60ch;margin:14px auto 0;color:#5a5f50;line-height:1.6">${esc(ui(d, "pricingBody", ""))}</p>
-<div class="plans">${PLANS.map((p) => `<article class="plan rv${p.popular ? " pop" : ""}" style="text-align:start"><h3>${p.name}${p.popular ? `<span class="pill">${esc(ui(d, "popular", "Most popular"))}</span>` : ""}</h3><div class="v">$${p.price}<span>${esc(ui(d, "perMonth", "/month"))}</span></div><p>${esc(ui(d, "trialNote", ""))}</p><a class="btn" href="${esc(ctx.signup(p.tier))}">${esc(ui(d, "start", "Start free trial"))}</a></article>`).join("")}</div>
+<div class="plans">${PLANS.map((p) => `<article class="plan rv${p.popular ? " pop" : ""}" style="text-align:start"><h3>${p.name}${p.popular ? `<span class="pill">${esc(ui(d, "popular", "Most popular"))}</span>` : ""}</h3><div class="v">$${p.price}<span>${esc(ui(d, "perMonth", "/month"))}</span></div><p>${esc(dailyTokensText(d.lang, p.daily))}</p><a class="btn" href="${esc(ctx.signup(p.tier))}">${esc(startFreeText(d.lang))}</a></article>`).join("")}</div>
 <div class="steps">${d.steps.map((s, i) => `<div class="rv"><i>${i + 1}</i><span><b>${esc(s.t)}</b><p>${esc(s.d)}</p></span></div>`).join("")}</div></section>
 <section class="sec c" id="faq"><span class="pill rv">${esc(ui(d, "faq", "FAQ"))}</span><h2 class="h2 rv" style="margin-top:16px">${esc(ui(d, "faqTitle", "Questions"))}</h2>${faqList(d)}</section>
-<section class="cta"><img src="${esc(img(d, 2).src)}" alt="${esc(img(d, 2).alt)}" loading="lazy"><div><h2 class="h2 rv">${esc(ui(d, "ctaTitle", ""))}</h2><p class="rv">${esc(ui(d, "ctaBody", ""))}</p><a class="btn rv" href="${esc(ctx.signup())}">${esc(ui(d, "start", "Start free trial"))}</a></div></section>
+<section class="cta"><img src="${esc(img(d, 2).src)}" alt="${esc(img(d, 2).alt)}" loading="lazy"><div><h2 class="h2 rv">${esc(ui(d, "ctaTitle", ""))}</h2><p class="rv">${esc(ui(d, "ctaBody", ""))}</p><a class="btn rv" href="${esc(ctx.signup())}">${esc(startFreeText(d.lang))}</a></div></section>
 ${footer(ctx)}</div>`;
   const js = `(function(){document.body.classList.add('intro');setTimeout(function(){document.body.classList.remove('intro')},350);
 function sp(el){[].slice.call(el.childNodes).forEach(function(n){if(n.nodeType===3){var s=document.createElement('span');s.textContent=n.textContent;el.replaceChild(s,n);ceyoSplit(s,'word')}else ceyoSplit(n,'word')});el.querySelectorAll('.sx').forEach(function(s,i){s.style.transitionDelay=(i*60)+'ms'})}

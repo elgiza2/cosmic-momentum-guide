@@ -3,7 +3,7 @@ import { Column, Heading, Row, Section, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
 import { APP_URL, CeyoShell, Eyebrow, Lead, Pill, SITE_URL, Stage, Title, ink, line, muted, soft } from './ceyo-shell'
 
-interface WelcomeProps { name?: string; trialEndsAt?: string }
+interface WelcomeProps { name?: string }
 
 const cols = [
   { n: '01', small: 'Your main bot', title: 'One bot that knows you', body: 'It remembers what matters and talks with you by voice.' },
@@ -11,15 +11,8 @@ const cols = [
   { n: '03', small: 'Routines', title: 'Works on its own', body: 'Bots repeat tasks and bring you the result.' },
 ]
 
-function trialDate(iso?: string): string | null {
-  if (!iso) return null
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })
-}
-
 /** Welcome email that mirrors the public landing page section by section. */
-export const WelcomeEmail = ({ name, trialEndsAt }: WelcomeProps) => {
-  const until = trialDate(trialEndsAt)
+export const WelcomeEmail = ({ name }: WelcomeProps) => {
   return (
     <CeyoShell preview={name ? `Welcome to Ceyo, ${name}. Your bots are ready.` : 'Welcome to Ceyo. Your bots are ready.'}>
       <Eyebrow center>Much more than an AI agent</Eyebrow>
@@ -36,7 +29,7 @@ export const WelcomeEmail = ({ name, trialEndsAt }: WelcomeProps) => {
       <Section style={{ margin: '56px 0 0', borderTop: `1px solid ${line}` }}>
         <Row>
           {[
-            ['Free trial', until ? `3 days · until ${until}` : '3 days · eligible subscriptions'],
+            ['Free plan', '50,000 tokens a day'],
             ['Every bot', 'Its own computer'],
             ['Connects to', '1,000+ apps'],
           ].map(([k, v]) => (
@@ -60,7 +53,7 @@ export const WelcomeEmail = ({ name, trialEndsAt }: WelcomeProps) => {
       <Section style={{ backgroundColor: soft, borderRadius: 24, padding: '44px 24px', margin: '56px 0 0', textAlign: 'center' }}>
         <Heading as="h2" style={{ fontSize: 34, fontWeight: 500, lineHeight: '1.1', margin: '0 0 14px', color: ink }}>Your bots are waiting</Heading>
         <Text style={{ fontSize: 16, lineHeight: '1.7', color: muted, margin: '0 0 22px' }}>
-          {until ? `Your free trial is on until ${until}. Build your first team of bots in a minute.` : 'Eligible new Google Play subscribers can start a 3-day trial after confirming a payment method. The subscription renews at the displayed price unless cancelled.'}
+          You're on the free plan: 50,000 tokens a day, no card needed. Build your first team of bots in a minute, and subscribe any time for a higher daily limit.
         </Text>
         <Pill href={APP_URL}>Open Ceyo</Pill>
       </Section>

@@ -22,7 +22,7 @@ async function sign(data: Record<string, unknown>, signingKey = "secret-key") {
   return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-describe("Card-first web trial", () => {
+describe("Legacy trial card-check settlement (no new trials are created)", () => {
   beforeEach(() => rpc.mockClear());
 
   it("checks webhook signatures with the complete Vault pair ahead of the legacy key", async () => {
@@ -40,7 +40,7 @@ describe("Card-first web trial", () => {
     expect(rpc.mock.calls.map(([name]) => name)).toEqual(["read_kashier_credentials"]);
   });
 
-  it("a paid $1 card check starts the trial with the saved card and never grants a plan", async () => {
+  it("a paid $1 card check settles a pre-existing trial order with the saved card and never grants a plan", async () => {
     order.current = { id: "ceyo_trial_1", amount: 1, currency: "EGP", status: "pending", method: "trial_card" };
     const data = { merchantOrderId: "ceyo_trial_1", status: "SUCCESS", amount: "1", currency: "EGP", cardDataToken: "tok_123", maskedCard: "411111******1234", signatureKeys: ["merchantOrderId", "status", "amount", "currency"] };
     const res = await handleKashierWebhook(JSON.stringify({ event: "pay", data }), await sign(data));
@@ -49,7 +49,7 @@ describe("Card-first web trial", () => {
     expect(rpc).not.toHaveBeenCalledWith("settle_payment_order", expect.anything());
   });
 
-  it("a card check with the wrong amount does not start a trial", async () => {
+  it("a card check with the wrong amount does not settle a trial order", async () => {
     order.current = { id: "ceyo_trial_2", amount: 1, currency: "EGP", status: "pending", method: "trial_card" };
     const data = { merchantOrderId: "ceyo_trial_2", status: "SUCCESS", amount: "0.5", currency: "EGP", signatureKeys: ["merchantOrderId", "status", "amount", "currency"] };
     await handleKashierWebhook(JSON.stringify({ data }), await sign(data));

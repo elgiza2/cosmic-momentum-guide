@@ -36,15 +36,15 @@ const money = (amount: number, currency: string) => {
 };
 const digits = (v: string, n: number) => v.replace(/\D/g, "").slice(0, n);
 
-/** `trial`: web only — link a card with a $1 check to start the 3-day free trial; the plan is charged when it ends. `gift`: paid orders create a code, never a purchaser subscription. */
-export function CheckoutSheet({ tier, name, interval, onClose, trial = false, gift = false, onPaid }: { tier: Tier; name: string; interval: BillingInterval; onClose: () => void; trial?: boolean; gift?: boolean; onPaid?: () => void }) {
+/** `gift`: paid orders create a code, never a purchaser subscription. No trial: the free plan is permanent (50,000 tokens/day, no card). */
+export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onPaid }: { tier: Tier; name: string; interval: BillingInterval; onClose: () => void; gift?: boolean; onPaid?: () => void }) {
   const usd = priceOf(tier, interval) ?? 0;
   const ar = false;
   const native = playApi();
   const playNative = isPlayApp();
   const androidBilling = !gift && (playNative || !!native);
   const [quote, setQuote] = useState<Quote | null>(null);
-  const [chosen, setChosen] = useState(trial);
+  const [chosen, setChosen] = useState(false);
   const [method, setMethod] = useState<"card" | "wallet">("card");
   const [card, setCard] = useState({ number: "", name: "", exp: "", cvv: "" });
   const [phone, setPhone] = useState("");
@@ -119,7 +119,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, trial = false, gi
         if (!data.user) throw new Error("Please sign in first");
         // An earlier purchase Google Play still holds unconfirmed blocks new checkouts; confirm it first.
         if ((await recoverPlayPurchases()) > 0) { done(); return; }
-        const token = await purchasePlay(playProductId(tier, interval), data.user.id, trial ? "free-trial-3d" : "first-two-months");
+        const token = await purchasePlay(playProductId(tier, interval), data.user.id, "first-two-months");
         await billing({ action: "play", tier, interval, purchaseToken: token });
         done();
       } catch (e) { fail(e); }
@@ -144,7 +144,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, trial = false, gi
     try {
       const customerReference = getAuthState().userId;
       if (!customerReference) throw new Error("Please sign in first");
-      const o = await billing<{ orderId: string; merchantId: string; amount: number; currency: string; hash: string; endpoint: string; webhookUrl: string; redirect: string; saveCard?: boolean }>({ action: trial ? "trial_start" : "kashier_card", tier, interval, gift });
+      const o = await billing<{ orderId: string; merchantId: string; amount: number; currency: string; hash: string; endpoint: string; webhookUrl: string; redirect: string; saveCard?: boolean }>({ action: "kashier_card", tier, interval, gift });
       // Card details go straight from this device to Kashier; Ceyo's servers never see them.
       const res = await fetch(o.endpoint, { method: "POST", headers: { "Content-Type": "application/json", "Kashier-Hash": o.hash }, body: JSON.stringify(kashierCardPayload(o, card, customerReference, `Ceyo ${name} ${interval}`)) });
       const p = await res.json().catch(() => ({}));
@@ -177,18 +177,18 @@ export function CheckoutSheet({ tier, name, interval, onClose, trial = false, gi
   const total = androidBilling ? `$${usd}` : quote ? money(quote.amount, quote.currency) : `$${usd}`;
   const busy = state === "loading";
   const kashier = quote?.provider === "kashier";
-  const reset = () => { setChosen(trial); setState("idle"); setFrame(""); setError(""); setOrderId(""); };
+  const reset = () => { setChosen(false); setState("idle"); setFrame(""); setError(""); setOrderId(""); };
   const errorBox = error ? <p role="alert" className="cbox-error">{userErrorText(error)}</p> : null;
-  const heading = trial ? (state === "paid" ? "Free trial started" : state === "waiting" ? (frame ? "Secure card check" : "Checking your card") : "Link your card") : state === "paid" ? (gift ? "Gift card purchased" : "Payment complete") : state === "waiting" ? (frame ? "Secure payment" : "Confirming payment") : androidBilling ? "Google Play" : method === "wallet" ? "Vodafone Cash" : "Card details";
+  const heading = state === "paid" ? (gift ? "Gift card purchased" : "Payment complete") : state === "waiting" ? (frame ? "Secure payment" : "Confirming payment") : androidBilling ? "Google Play" : method === "wallet" ? "Vodafone Cash" : "Card details";
   const content = state === "paid" ? (
-    <div className="cbox-status" role="status"><span className="cbox-success"><Check /></span><h3>{trial ? "Your free trial has started" : gift ? "Your gift card is ready" : "You're subscribed"}</h3><p>{trial ? `3 days, up to 1,000,000 tokens a day. Ceyo ${name} is charged ${total} when the trial ends unless you cancel.` : gift ? `Share the ${name} code below with whoever you choose.` : `Ceyo ${name} is now active.`}</p>{trial && <p className="cbox-note" role="note" dir="auto"><strong>الباقة المجانية بتديك 1,000,000 (مليون) توكن بس في اليوم.</strong><br />Free plan: only 1,000,000 tokens per day — subscribe for full power.</p>}<Button variant="ghost" className="cbox-cta" onClick={onClose}>Continue</Button></div>
+    <div className="cbox-status" role="status"><span className="cbox-success"><Check /></span><h3>{gift ? "Your gift card is ready" : "You're subscribed"}</h3><p>{gift ? `Share the ${name} code below with whoever you choose.` : `Ceyo ${name} is now active.`}</p><Button variant="ghost" className="cbox-cta" onClick={onClose}>Continue</Button></div>
   ) : state === "waiting" ? (
     <>
       {check === "dodo" && frame ? <InlineDodoCheckout url={frame} /> : check === "db" && frame ? <div className="cbox-embedded"><iframe title="Bank verification" src={frame} allow="payment *" /></div> : <div className="cbox-status" role="status"><Loader2 className="cbox-spin" /><h3>{check === "wallet" ? "Approve on your phone" : "Confirming your payment"}</h3>{check === "wallet" && <p>Request sent to {phone}. Approve in Ana Vodafone or dial *9#.</p>}</div>}
       <p className="cbox-security"><ShieldCheck /> Activation follows verified payment.</p>
     </>
   ) : androidBilling ? (
-    <><p className="cbox-note" role="note"><strong>3-day free trial — only 1,000,000 tokens per day</strong><br />If eligible, you pay $0 today. After 3 days, Ceyo {name} renews automatically at {total} per {interval === "yearly" ? "year" : "month"} until cancelled. Google Play confirms your eligibility, exact price and charge date before you subscribe.</p>{errorBox}<Button variant="ghost" className="cbox-cta" disabled={busy} onClick={() => void payPlay()}>{busy ? <Loader2 className="cbox-spin" /> : "Subscribe with Google Play"}</Button></>
+    <><p className="cbox-note" role="note">Subscribe with Google Play. Google Play confirms your exact price and charge date before you subscribe, and renews automatically at {total} per {interval === "yearly" ? "year" : "month"} until cancelled.</p>{errorBox}<Button variant="ghost" className="cbox-cta" disabled={busy} onClick={() => void payPlay()}>{busy ? <Loader2 className="cbox-spin" /> : "Subscribe with Google Play"}</Button></>
   ) : !kashier ? (
     <>{errorBox}<Button variant="ghost" className="cbox-cta" disabled={busy} onClick={() => void payDodo()}>{busy ? <Loader2 className="cbox-spin" /> : `Subscribe · ${total}`}</Button></>
   ) : method === "card" ? (
@@ -199,9 +199,8 @@ export function CheckoutSheet({ tier, name, interval, onClose, trial = false, gi
         <Field label={ar ? "تاريخ الانتهاء" : "Expiry"}><input required inputMode="numeric" autoComplete="cc-exp" value={card.exp.replace("/", " / ")} onChange={(e) => { const d = digits(e.target.value, 4); setCard({ ...card, exp: d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d }); }} placeholder="MM / YY" /></Field>
         <Field label="CVV"><input required type="password" inputMode="numeric" autoComplete="cc-csc" value={card.cvv} onChange={(e) => setCard({ ...card, cvv: digits(e.target.value, 4) })} placeholder="•••" /></Field>
       </div>
-      {trial && <p className="cbox-note" role="note"><strong>Free plan gives only 1,000,000 tokens per day.</strong> We check your card with a $1 payment and your 3-day free trial starts right away. Most features are limited during the trial; full power comes with the subscription. After 3 days, Ceyo {name} is charged {total} automatically. Cancel anytime before then and you pay nothing more.</p>}
       {(quote?.discountPercent ?? 0) > 0 && <p className="cbox-note" role="note">{quote?.discountPercent}% off {quote?.discountPercent === 60 ? "your second-month renewal" : "your first paid month"}, applied automatically. This offer lasts one month. Regular price: {money(quote?.fullAmount ?? 0, quote?.currency ?? "EGP")} per month from month three.</p>}
-      {errorBox}<Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : trial ? "Start free trial" : `Subscribe · ${total}`}</Button>
+      {errorBox}<Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `Subscribe · ${total}`}</Button>
       <p className="cbox-security"><ShieldCheck /> Secure payment by Kashier</p>
     </form>
   ) : (

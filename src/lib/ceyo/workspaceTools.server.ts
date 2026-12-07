@@ -3,6 +3,7 @@ import { z } from "zod";
 import { botInput, groupInput, teamInput, delegationInput, actionInput, tool, type AgentTool } from "./toolSchemas";
 import { accounts, findTools, ownedAccount } from "./composio.server";
 import { runAgentLoop, type LoopEvent } from "./agentLoop.server";
+import { assertBotSlotAvailable } from "./usage.server";
 import { agentPrompt } from "./prompt";
 import { routineInput, routineTitleInput, routineGoalInput, libraryNameInput, nextRoutineRun, nextMinuteRoutineRun, firstRoutineRun, routineScheduleInput, validTimeZone, documentInput, extractScheduleFromText, routineScheduleMismatch } from "./content";
 import { evaluate } from "mathjs";
@@ -213,6 +214,7 @@ export function workspaceTools(ctx: Context): AgentTool[] {
   add("list_my_bots", "List your user's real bots, specializations and groups.", {}, [], async () => JSON.stringify({ bots: checked(await db.from("bots").select("id,name,description,instructions").eq("owner_id", userId)), groups: checked(await db.from("bot_groups").select("id,name,coordinator_id,bot_group_members(bot_id)").eq("owner_id", userId)) }));
   if (ctx.primary) {
     add("create_team", "Create a complete work group in one step: its specialist members and the group itself. Use this whenever the user asks for a team or group; never create the members separately first.", { name: str, category: str, members: { type: "array", minItems: 2, maxItems: 8, items: { type: "object", properties: { name: { type: "string", description: "Short job title in the user's language, e.g. Researcher, Writer, Editor. Never contains the word bot." }, description: str, instructions: str, color: { type: "string", enum: ["aurora", "ocean", "ember", "mint", "sun", "rose", "mono"] } }, required: ["name", "instructions"] } } }, ["name", "members"], async (args) => {
+      await assertBotSlotAvailable(db, userId);
       const input = teamInput.parse(args);
       const palette = ["ocean", "ember", "mint", "sun", "aurora", "mono", "rose"] as const;
       const created = checked(await db.from("bots").insert(input.members.map((m, i) => ({ owner_id: userId, name: m.name, description: m.description, instructions: m.instructions, model: "qwen-3.8-27b", look: { color: m.color || palette[i % palette.length] } }))).select("id,name,description"));
@@ -225,6 +227,7 @@ export function workspaceTools(ctx: Context): AgentTool[] {
       return JSON.stringify({ group: { id: group.data.id, name: input.name }, members: created });
     });
     add("create_bot", "Create one real specialist bot (not for teams; use create_team for groups). Name it after its job, never with the word bot.", { name: str, description: str, instructions: str, color: { type: "string", enum: ["aurora", "ocean", "ember", "mint", "sun", "rose", "mono"] } }, ["name", "instructions"], async (args) => {
+      await assertBotSlotAvailable(db, userId);
       const input = botInput.parse(args);
       return JSON.stringify(checked(await db.from("bots").insert({ owner_id: userId, name: input.name, description: input.description, instructions: input.instructions, model: "qwen-3.8-27b", look: { color: input.color } }).select("id,name,description").single()));
     });
@@ -234,6 +237,7 @@ export function workspaceTools(ctx: Context): AgentTool[] {
       return JSON.stringify(checked(await db.from("bots").update({ instructions: input.instructions, ...(input.description ? { description: input.description } : {}) }).eq("id", input.bot_id).eq("owner_id", userId).select("id,name,instructions").single()));
     });
     add("create_bot_group", "Group 2 to 8 bots that already exist. For a brand-new team use create_team instead.", { name: str, member_ids: { type: "array", items: str }, category: str }, ["name", "member_ids"], async (args) => {
+      await assertBotSlotAvailable(db, userId);
       const input = groupInput.parse(args);
       if (/bot/i.test(input.name)) throw new Error("Name the group after its purpose, without the word bot");
       const members = checked(await db.from("bots").select("id,name,instructions").eq("owner_id", userId).in("id", input.member_ids));
