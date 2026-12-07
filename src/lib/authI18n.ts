@@ -222,14 +222,27 @@ export function isSupportedLang(code: string): code is AuthLang {
   return (SUPPORTED as string[]).includes(code);
 }
 
+/** The raw stored language value, before "system" is resolved. */
+function readStoredLangRaw(): string | null {
+  try {
+    return typeof localStorage !== "undefined"
+      ? localStorage.getItem("ceyo_language") || localStorage.getItem(STORAGE_KEY) || localStorage.getItem("language")
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Read the stored language, if any. */
 export function readStoredLang(): AuthLang | null {
   try {
-    const raw = typeof localStorage !== "undefined"
-      ? localStorage.getItem("ceyo_language") || localStorage.getItem(STORAGE_KEY) || localStorage.getItem("language")
-      : null;
+    const raw = readStoredLangRaw();
     if (!raw) return null;
-    if (raw === "system") return detectLang();
+    // "system" used to follow the browser language; since Dec 7, 2026 the
+    // site defaults to English and never auto-switches, so "system" now
+    // means English. An explicitly stored language (e.g. "ar-eg") is still
+    // honoured.
+    if (raw === "system") return "en";
     const normalized = normalizeAppLanguage(raw);
     if (normalized) return normalized;
     const lower = raw.toLowerCase();
@@ -358,7 +371,12 @@ export async function initUserLang(): Promise<AuthLang> {
   const lang: AuthLang = readStoredLang() ?? "en";
   persistLangLocally(lang);
   applyHtmlLang(lang);
-  applyZoneForLang(lang);
+  // A stored "system" choice no longer follows the browser language, but it
+  // must not flip the billing region either: leave the stored pay region
+  // alone, so getPayRegionOrGuess() keeps resolving it from the browser
+  // guess exactly as before. Explicit languages and first visits keep the
+  // previous behaviour (zone derived from the language).
+  if (readStoredLangRaw() !== "system") applyZoneForLang(lang);
   emitChange(lang);
   return lang;
 }
