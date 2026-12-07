@@ -1,5 +1,5 @@
 /** @doc Interactive cards inside agent turns: images/videos, video proposal, question, approval, task and plan. */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, FileText, Film, Lock, Check, ListTodo, ShieldCheck, Sparkles, Loader2 } from "lucide-react";
 import { agentApi, mediaStatus, AgentApiError, type AgentRequest, type MediaModelInfo } from "@/lib/agentsky/client";
 import type { MediaPayload, VideoProposal } from "@/lib/agentsky/transcript";
@@ -20,7 +20,39 @@ export function MediaCard({ media, lang, aspect }: { media: MediaPayload; lang: 
   const [status, setStatus] = useState(media.status);
   const [urls, setUrls] = useState<string[]>(media.urls ?? []);
   const [error, setError] = useState<string | null>(null);
+  const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(new Set());
+  const [retryNonce, setRetryNonce] = useState(0);
+  const autoRetried = useRef(false);
   const pending = !DONE.has(status) && !FAIL.has(status);
+
+  // A signed media link can fail after the run finished (expired upstream
+  // link, transient gateway error): one failed <img> must not leave a
+  // permanent broken icon. Re-poll once for fresh signed URLs, then offer
+  // an explicit retry + download instead of the broken image. Failures are
+  // tracked by URL, so a re-poll that returns the same broken link stays
+  // failed instead of flashing the broken image back in.
+  const refresh = useCallback(async (clearFailed: boolean) => {
+    try {
+      const r = await mediaStatus(media.runId, media.token);
+      setStatus(r.status);
+      if (r.urls?.length) setUrls(r.urls);
+      if (r.error) setError(r.error);
+      if (clearFailed) {
+        setFailedUrls(new Set());
+        setRetryNonce((n) => n + 1);
+      }
+    } catch {
+      // Keep the fallback on screen; the user can retry from there.
+    }
+  }, [media.runId, media.token]);
+
+  const onImgError = (u: string) => {
+    setFailedUrls((prev) => new Set(prev).add(u));
+    if (!autoRetried.current) {
+      autoRetried.current = true;
+      void refresh(false);
+    }
+  };
 
   useEffect(() => {
     if (!pending) return;
@@ -48,6 +80,7 @@ export function MediaCard({ media, lang, aspect }: { media: MediaPayload; lang: 
   const isVideo = media.kind === "video";
   const failed = FAIL.has(status);
   const cols = urls.length > 1 ? "grid-cols-2" : "grid-cols-1";
+  const allFailed = !isVideo && urls.length > 0 && urls.every((u) => failedUrls.has(u));
 
   return (
     <div className="ag-card ag-fade-in max-w-[520px]">
@@ -74,11 +107,19 @@ export function MediaCard({ media, lang, aspect }: { media: MediaPayload; lang: 
             <p className="line-clamp-2 text-center text-[12px] font-normal opacity-75">{media.prompt}</p>
           </div>
         </div>
+      ) : allFailed ? (
+        <div className="ag-media flex flex-col items-center justify-center gap-3 p-8 text-center text-sm text-[color:var(--ag-muted)]" style={{ aspectRatio: "16 / 9" }}>
+          <p>{tr(lang, "This image couldn't be loaded.", "الصورة دي معرفتش تتحمل.")}</p>
+          <span className="flex flex-wrap items-center justify-center gap-2">
+            <button type="button" onClick={() => void refresh(true)} className="rounded-full border border-[color:var(--ag-line)] px-4 py-2 text-sm font-medium text-[color:var(--ag-ink)]">{tr(lang, "Try again", "حاول تاني")}</button>
+            <a href={urls[0]} download={`megsy-${media.runId}-0.png`} target="_blank" rel="noreferrer" className="rounded-full border border-[color:var(--ag-line)] px-4 py-2 text-sm font-medium text-[color:var(--ag-ink)]">{tr(lang, "Download", "تحميل")}</a>
+          </span>
+        </div>
       ) : (
         <div className={`grid ${cols} gap-[2px]`}>
           {urls.map((u, i) => (
-            <div key={u} className="ag-media group" style={{ aspectRatio: ratio(aspect) }}>
-              {isVideo ? <video src={u} controls playsInline loop /> : <img src={u} alt={media.prompt} loading="lazy" />}
+            <div key={`${u}:${retryNonce}`} className="ag-media group" style={{ aspectRatio: ratio(aspect) }}>
+              {isVideo ? <video src={u} controls playsInline loop /> : <img src={u} alt={media.prompt} loading="lazy" onError={() => onImgError(u)} />}
               <a
                 href={u}
                 download={`megsy-${media.runId}-${i}.${isVideo ? "mp4" : "png"}`}

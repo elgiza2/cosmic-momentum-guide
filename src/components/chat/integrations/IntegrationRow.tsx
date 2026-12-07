@@ -30,9 +30,9 @@ export function IntegrationLogo({ item, size = 40 }: { item: Integration; size?:
   return (
     <span
       className="relative inline-flex shrink-0 items-center justify-center overflow-hidden"
-      style={{ width: size, height: size, background: "transparent" }}
+      style={{ width: size, height: size, background: "#fff", borderRadius: Math.round(size * 0.28) }}
     >
-      {!loaded && <span className="text-sm font-semibold text-foreground/70" aria-hidden="true">{item.name.slice(0, 1)}</span>}
+      {!loaded && <span className="text-sm font-semibold" style={{ color: "#1c1c1e" }} aria-hidden="true">{item.name.slice(0, 1)}</span>}
       {src && (
         <img
           src={src}

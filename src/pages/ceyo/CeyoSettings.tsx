@@ -153,8 +153,8 @@ function PhoneSettings({ nav }: { nav: Nav }) {
       <Row label="Driving mode" sub="Greets you when the car's Bluetooth connects" checked={!!st.car_on} right={<Toggle on={!!st.car_on} />} onClick={() => toggle("car_on")} />
       <Row label="Notification guard" sub="Bills and scam links, checked on the phone" value={st.listener ? "On" : "Set up"} onClick={() => phoneOpenSettings("listener")} />
       <Row label="Spent today" sub="From bank and wallet notifications, counted on the phone" value={String(Math.round(st.spent_today ?? 0))} right={<span />} />
-      <Row label="Scam link alerts" checked={!!st.guard_links} right={<Toggle on={!!st.guard_links} />} onClick={() => toggle("guard_links")} />
-      <Row label="Bill reminders" checked={!!st.guard_bills} right={<Toggle on={!!st.guard_bills} />} onClick={() => toggle("guard_bills")} />
+      <Row label="Scam link alerts" value={st.guard_links ? "On" : "Off"} checked={!!st.guard_links} right={<Toggle on={!!st.guard_links} />} onClick={() => toggle("guard_links")} />
+      <Row label="Bill reminders" value={st.guard_bills ? "On" : "Off"} checked={!!st.guard_bills} right={<Toggle on={!!st.guard_bills} />} onClick={() => toggle("guard_bills")} />
       <Row label="Unknown callers" sub={st.screening === false && st.screen_mode !== "off" ? "Allow Ceyo as call screener" : "Numbers not in your contacts"} value={modeName[st.screen_mode || "notify"]} onClick={() => { phoneScreenMode(nextMode); later(); }} />
     </Group>
     </Shell>
@@ -238,7 +238,7 @@ function Main({ nav }: { nav: Nav }) {
       <Group>
         <Row label="Appearance" value={theme === "system" ? "Follow System" : theme === "dark" ? "Dark" : "Light"} onClick={() => nav("/settings/appearance")} />
         <Row label="Language" value={language} onClick={() => nav("/settings/language")} />
-        <Row label="Haptics" value={haptics ? "On" : "Off"} right={<Toggle on={haptics} />} onClick={() => flip("ceyo_haptics", !haptics, setHaptics)} />
+        <Row label="Haptics" value={haptics ? "On" : "Off"} right={<Toggle on={haptics} />} onClick={() => void askConfirm({ title: ar ? "تغيير الاهتزاز؟" : "Change haptics?", body: haptics ? (ar ? "سيتم إيقاف الاهتزاز عند اللمس." : "Touch vibration will be turned off.") : (ar ? "سيتم تشغيل الاهتزاز عند اللمس." : "Touch vibration will be turned on."), confirm: ar ? "تأكيد" : "Confirm" }).then((ok) => { if (ok) flip("ceyo_haptics", !haptics, setHaptics); })} />
       </Group>
       <Group>
         <Row label="Telegram Community" sub="t.me/Ceyois" onClick={() => window.open("https://t.me/Ceyois", "_blank", "noopener")} right={<Ext />} />
@@ -558,7 +558,7 @@ function Plans({ nav }: { nav: Nav }) {
             {wantYearly && !hasYearly && (ar ? ` باقة ${p.name} شهري بس حاليًا.` : ` ${p.name} is monthly only for now.`)}
             {discount > 0 && (ar ? ` السعر للشهر ده بس؛ السعر المعتاد ${regularMonthly}/شهر من الشهر الثالث. عرض الشهر الثاني بيتأكد قبل الدفع.` : ` This price is for one month only; regular pricing is ${regularMonthly}/mo from month three. The second-month offer is confirmed before payment.`)}
           </p>
-          {autoCharge && <p className="paywall-fine" role="status">{ar ? `خصم تلقائي ${autoCharge.nextChargeAt ? `يوم ${new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}` : ""}${autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. ` : `Automatic charge${autoCharge.nextChargeAt ? ` on ${new Date(autoCharge.nextChargeAt).toLocaleDateString()}` : ""}${autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. `}<button type="button" className="paywall-link paywall-inline" onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
+          {autoCharge && <p className="paywall-fine" role="status">{ar ? <>خصم تلقائي {autoCharge.nextChargeAt ? <>يوم <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString("ar")}</span></> : ""}{autoCharge.cardLast4 ? ` من البطاقة المنتهية بـ ${autoCharge.cardLast4}` : ""}. </> : <>Automatic charge{autoCharge.nextChargeAt ? <> on <span dir="auto" className="ceyo-date">{new Date(autoCharge.nextChargeAt).toLocaleDateString()}</span></> : ""}{autoCharge.cardLast4 ? ` to the card ending ${autoCharge.cardLast4}` : ""}. </>}<button type="button" className="paywall-link paywall-inline" onClick={() => void cancelAutoCharge()}>{ar ? "إلغاء الخصم التلقائي" : "Cancel automatic charge"}</button></p>}
           {localPrices.approximate && <p className="paywall-fine">{ar ? "السعر المحلي تقريبي، والنهائي بيظهر وقت الدفع." : "Approximate price; final amount at checkout."}</p>}
           <nav className="paywall-legal" aria-label={ar ? "روابط قانونية" : "Legal"}>
             <a href="/privacy">{ar ? "الخصوصية" : "Privacy"}</a><span aria-hidden>·</span>
@@ -847,8 +847,8 @@ function callTime(iso: string) {
   const t = new Date(iso); const mins = Math.round((Date.now() - t.getTime()) / 60000);
   if (mins < 1) return "just now";
   if (mins < 60) return `${mins} min ago`;
-  if (mins < 1440 && t.getDate() === new Date().getDate()) return t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  return t.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " + t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  if (mins < 1440 && t.getDate() === new Date().getDate()) return t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return t.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", " + t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
 function Computer({ nav }: { nav: Nav }) {
