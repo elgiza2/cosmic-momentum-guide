@@ -30,7 +30,7 @@ export function StaticLegalDoc({ slug }: { slug: LegalSlug }) {
             <article className="cx-md" data-no-translate>
               <Markdown remarkPlugins={[remarkGfm]}>{doc.source}</Markdown>
             </article>
-            <footer className="company-footer"><span>© 2026 Megsy LLC</span><a href="mailto:CEO@megsyai.com">CEO@megsyai.com</a></footer>
+            <footer className="company-footer"><span>© 2026 Megsy LLC</span><a href="mailto:CEO@megsyai.com">CEO@megsyai.com</a><span>Listed on:</span><a href="https://toolpilot.ai" target="_blank" rel="noopener">Toolpilot</a><a href="https://www.aitoolzdir.com" target="_blank">AI Toolz Dir</a><a href="https://aihustle.tools" target="_blank" rel="noopener">AI Hustle</a></footer>
           </main>
         </div>
       </div>

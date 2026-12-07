@@ -61,7 +61,7 @@ export default function LegalDocPage({ slug }: { slug: LegalSlug }) {
             </Button>)}
           </nav>
           <main><DocMarkdown source={doc.source} />
-            <footer className="company-footer"><span>© 2026 Megsy LLC</span><a href="mailto:CEO@megsyai.com">CEO@megsyai.com</a></footer>
+            <footer className="company-footer"><span>© 2026 Megsy LLC</span><a href="mailto:CEO@megsyai.com">CEO@megsyai.com</a><span>Listed on:</span><a href="https://toolpilot.ai" target="_blank" rel="noopener">Toolpilot</a><a href="https://www.aitoolzdir.com" target="_blank">AI Toolz Dir</a><a href="https://aihustle.tools" target="_blank" rel="noopener">AI Hustle</a></footer>
           </main>
         </div>
       </div>
