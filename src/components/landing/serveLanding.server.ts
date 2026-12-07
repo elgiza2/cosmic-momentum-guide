@@ -32,7 +32,7 @@ export function landingResponse(request: Request, opts: { lang: LandingLang; mod
   const visitCode = marketerCodeForHost(host) ?? cleanRefCode(ref);
   let html = buildLandingHtml(o);
   if (visitCode) html = html.replace("</body>", `${refVisitScript(visitCode)}</body>`);
-  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": visitCode ? "private, max-age=300" : "public, max-age=300", Vary: "Accept-Language" } });
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": visitCode ? "private, max-age=300" : "public, max-age=300" } });
 }
 
 /** /<lang>/pricing, or an old /<lang>/<country> link (permanent redirect to the country page); unknown countries get a 404. */
@@ -45,8 +45,11 @@ export function localePageResponse(request: Request, lang: LandingLang, segment:
   return Response.redirect(`${fwd ? `https://${fwd}` : url.origin}/countries/${page.slug}${url.search}`, 301);
 }
 
-/** Best page language from the browser's Accept-Language header (English by default). */
+/** The site defaults to English. The browser's Accept-Language header no
+ *  longer switches the landing language (Dec 7, 2026 — the landing opened in
+ *  Arabic RTL for Arabic browsers). An explicit `?lang=` query or a /<lang>
+ *  route still serves that language. */
 export function langFromRequest(request: Request): LandingLang {
-  const wanted = (request.headers.get("accept-language") || "").toLowerCase().split(",").map((s) => s.trim().slice(0, 2));
-  return (wanted.find((l) => (PAGE_LANGS as readonly string[]).includes(l)) as LandingLang) || "en";
+  void request;
+  return "en";
 }
