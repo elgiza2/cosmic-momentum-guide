@@ -121,6 +121,12 @@ const AuthPage = () => {
   const longPressTimerRef = useRef<number | null>(null);
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(window.location.search);
+  // The tab title must say "Create your Ceyo account" on signup entry, not
+  // "Sign in to Ceyo": entry intent comes from the URL (mode=signup or the
+  // /signup and /register routes), and later from the create-account steps.
+  const isSignupEntry = searchParams.get("mode") === "signup" || ["/signup", "/register"].includes(window.location.pathname);
+  const isSignupFlow = isSignupEntry || step === "create-password" || step === "otp-signup" || step === "set-password";
+  const seoTitleKey = isSignupFlow ? "seoTitleSignup" : "seoTitle";
   // SECURITY: only accept same-origin relative paths as post-auth redirect.
   // Absolute URLs, protocol-relative URLs and non-http schemes are stripped
   // so `?redirect=https://evil.com` can no longer phish OAuth tokens.
@@ -741,7 +747,7 @@ const AuthPage = () => {
     const isExpanded = step !== "intro1";
     return (
       <>
-        <SEOHead title={authT("seoTitle")} description={authT("seoDesc")} path="/auth" noindex />
+        <SEOHead title={authT(seoTitleKey)} description={authT("seoDesc")} path="/auth" noindex />
         <MobileAuthIntro
           authMode={creatingPassword ? "signup" : "signin"}
           onGoogle={handleGoogleLogin}
@@ -779,7 +785,7 @@ const AuthPage = () => {
   ) {
     return (
       <>
-        <SEOHead title={authT("seoTitle")} description={authT("seoDesc")} path="/auth" noindex />
+        <SEOHead title={authT(seoTitleKey)} description={authT("seoDesc")} path="/auth" noindex />
         <MobileAuthExtras
           screen={step}
           email={email}
@@ -808,7 +814,7 @@ const AuthPage = () => {
 
   return (
     <>
-      <SEOHead title={authT("seoTitle")} description={authT("seoDesc")} path="/auth" noindex />
+      <SEOHead title={authT(seoTitleKey)} description={authT("seoDesc")} path="/auth" noindex />
       <div className="auth-desktop-split relative min-h-dvh w-full overflow-hidden bg-background text-foreground flex flex-col lg:flex-row">
         {/* Plain black backdrop */}
         <div className="absolute inset-0 -z-10 bg-background" />

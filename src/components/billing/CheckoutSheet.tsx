@@ -174,7 +174,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, trial = false, gi
     } catch (e) { fail(e); }
   };
 
-  const total = androidBilling ? `$${usd}` : quote ? money(quote.amount, quote.currency) : "…";
+  const total = androidBilling ? `$${usd}` : quote ? money(quote.amount, quote.currency) : `$${usd}`;
   const busy = state === "loading";
   const kashier = quote?.provider === "kashier";
   const reset = () => { setChosen(trial); setState("idle"); setFrame(""); setError(""); setOrderId(""); };

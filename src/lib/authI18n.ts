@@ -64,6 +64,7 @@ const DICT: Record<string, Entry> = {
 
   // ── AuthPage UI (new) ────────────────────────────────────────────────
   seoTitle: { en: "Sign in to Ceyo", "ar-eg": "سجّل دخولك في Ceyo" },
+  seoTitleSignup: { en: "Create your Ceyo account", "ar-eg": "اعمل حساب في Ceyo" },
   seoDesc: { en: "Sign in or create your Ceyo account to chat with your bots.", "ar-eg": "سجّل دخول أو اعمل حساب في Ceyo." },
   back: { en: "Back", "ar-eg": "رجوع" },
   getStarted: { en: "Get started", "ar-eg": "يلا نبدأ" },

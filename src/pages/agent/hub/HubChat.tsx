@@ -711,7 +711,7 @@ export function HubChat({
                         {b.lastPart && b.turn.cards?.map((card: any) => {
                           if (card.kind === "agent-proposal") return <AgentProposalCard key={card.id} proposal={card.proposal} />;
                           if (card.kind === "media") return <ReportableCard menu={isLastAgent} key={card.id} contentType={card.media?.kind === "video" ? "video" : "image"} excerpt={b.text}><MediaCard media={card.media} lang={lang} /></ReportableCard>;
-                          if (card.kind === "file") return <ReportableCard menu={isLastAgent} key={card.id} contentType={/\.(html?|svg)$/i.test(card.name || "") ? "page" : "file"} excerpt={card.name}><FilePreview id={card.id} name={card.name} content={card.content} /></ReportableCard>;
+                          if (card.kind === "file") return <ReportableCard menu={isLastAgent} key={card.id} contentType={card.mime === "text/html" || card.mime === "image/svg+xml" || /\.(html?|svg)$/i.test(card.name || "") ? "page" : "file"} excerpt={card.name}><FilePreview id={card.id} name={card.name} content={card.content} url={card.url} mime={card.mime} /></ReportableCard>;
                           if (card.kind === "video") return <VideoProposalCard key={card.id} proposal={card.proposal} models={models} tier={tier} lang={lang} onUpgrade={() => nav("/pricing")} />;
                           if (card.kind === "question") return <ChoiceCard key={card.id} question={card.question} options={card.options} allowFreeText={card.allowFreeText} answered={card.answered} ar={ar} onAnswer={(v) => s.send(v)} />;
                           if (card.kind === "widget") {

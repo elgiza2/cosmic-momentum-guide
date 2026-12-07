@@ -11,8 +11,8 @@
   --ag-accent: hsl(var(--primary));
   --ag-accent-ink: hsl(var(--primary-foreground));
   --ag-danger: hsl(var(--destructive));
-  --ag-radius: 8px;
-  --ag-shadow: 0 1px 2px hsl(240 10% 10% / 0.04), 0 8px 28px -12px hsl(240 10% 10% / 0.18);
+  --ag-radius: 18px;
+  --ag-shadow: 0 1px 2px hsl(240 10% 10% / 0.05);
   --ag-c1: #ff6aa2;
   --ag-c2: #8295ff;
   --ag-c3: #389dff;
@@ -226,9 +226,23 @@
 .ag-thought { margin: 4px 0 2px; padding: 8px 12px; border-radius: 12px; background: var(--ag-soft); color: var(--ag-muted); font-size: 13px; line-height: 1.6; white-space: pre-wrap; max-height: 220px; overflow-y: auto; }
 
 /* ---------- Cards ---------- */
-.ag-card { border: 1px solid var(--ag-line); border-radius: var(--ag-radius); background: var(--ag-surface); box-shadow: var(--ag-shadow); overflow: hidden; }
-.ag-card__head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; font-size: 14px; font-weight: 600; }
-.ag-card__body { padding: 0 14px 14px; font-size: 14px; }
+/* In-chat cards, one shared system (approval boxes, questions, tasks, plans,
+ * files): minimal Claude-like cards — generous whitespace, a clear title,
+ * short text, well-spaced buttons, and a status that reads at a glance.
+ * Cards never overflow the phone frame: they fill the chat column, wrap long
+ * strings, and their buttons wrap instead of clipping. */
+.ag-card { width: 100%; min-width: 0; border: 1px solid var(--ag-line); border-radius: var(--ag-radius); background: var(--ag-surface); box-shadow: var(--ag-shadow); overflow: hidden; }
+.ag-card__head { display: flex; align-items: center; gap: 10px; padding: 16px 18px 0; font-size: 14px; font-weight: 600; }
+.ag-card__head > div { min-width: 0; overflow-wrap: break-word; }
+.ag-card__body { padding: 12px 18px 18px; font-size: 14px; line-height: 1.6; overflow-wrap: break-word; }
+.ag-card__body > p { margin: 0; }
+.ag-card__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+/* Card status line: one short phrase, colour-coded, always visible. */
+.ag-status { display: flex; align-items: center; gap: 7px; margin-top: 14px; font-size: 13.5px; font-weight: 600; }
+.ag-status[data-status="done"] { color: hsl(142 71% 38%); }
+.ag-status[data-status="declined"] { color: var(--ag-muted); font-weight: 500; }
+.ag-status[data-status="failed"] { color: var(--ag-danger); }
+.ag-status[data-status="running"] { color: var(--ag-muted); }
 .ag-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; font-size: 13.5px;
   border: 1px solid var(--ag-line); background: var(--ag-bg); color: var(--ag-ink); transition: border-color .15s, background .15s;
@@ -237,8 +251,8 @@
 .ag-chip:disabled { opacity: .5; }
 .ag-chip[data-selected="true"] { border-color: var(--ag-c1); background: color-mix(in oklab, var(--ag-c1) 10%, var(--ag-bg)); }
 .ag-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: 999px;
-  font-size: 14px; font-weight: 600; transition: transform .1s, opacity .15s; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; height: auto; padding: 10px 18px; border-radius: 999px;
+  font-size: 14px; font-weight: 600; line-height: 1.35; text-align: center; transition: transform .1s, opacity .15s; white-space: normal;
 }
 .ag-btn:active:not(:disabled) { transform: scale(.97); }
 .ag-btn:disabled { opacity: .45; }
@@ -288,7 +302,7 @@
 .ag-file:hover { background: var(--ag-soft); }
 .ag-file__icon { position: relative; display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--ag-soft); color: var(--ag-ink); }
 .ag-file__ext { position: absolute; bottom: -4px; inset-inline-end: -6px; font-size: 8.5px; font-weight: 700; padding: 1px 4px; border-radius: 6px; background: var(--ag-ink); color: var(--ag-bg, hsl(var(--background))); }
-.ag-plan-bar{height:3px;margin:0 14px 4px;border-radius:99px;background:var(--ag-soft);overflow:hidden}
+.ag-plan-bar{height:3px;margin:0 18px 4px;border-radius:99px;background:var(--ag-soft);overflow:hidden}
 .ag-plan-bar span{display:block;height:100%;border-radius:inherit;background:var(--ag-c1);transition:width .5s ease}
 .ag-plan-tick{flex:none;margin-top:2px;width:16px;height:16px;border-radius:99px;display:grid;place-items:center;background:var(--ag-c1);color:hsl(var(--primary-foreground));animation:ag-pop .3s ease}
 .ag-plan-tick--lg{width:18px;height:18px;margin-top:0}

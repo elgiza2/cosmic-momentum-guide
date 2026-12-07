@@ -237,7 +237,7 @@ export function QuestionCard({
       <div className="ag-card__head">{question}</div>
       <div className="ag-card__body space-y-2.5">
         {options.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2.5">
             {options.map((o) => (
               <button key={o} type="button" className="ag-chip" disabled={done} data-selected={picked === o} onClick={() => send(o)}>
                 {picked === o && <Check size={13} />}
@@ -289,7 +289,7 @@ export function ApprovalCard({ request, lang, onAnswer }: { request: AgentReques
       </div>
       <div className="ag-card__body space-y-3">
         <p className="leading-relaxed">{request.question}</p>
-        <div className="flex flex-wrap gap-2">
+        <div className="ag-card__actions">
           {opts.map((o, i) => (
             <button
               key={o.id}
@@ -315,7 +315,7 @@ export function ApprovalCard({ request, lang, onAnswer }: { request: AgentReques
 
 export function TaskCard({ title, dueAt, lang, onOpen }: { title: string; dueAt: string | null; lang: Lang; onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className="ag-card ag-fade-in flex w-full max-w-[420px] items-center gap-3 p-3 text-start">
+    <button type="button" onClick={onOpen} title={title} className="ag-card ag-fade-in flex w-full max-w-[420px] items-center gap-3 p-4 text-start">
       <span className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-[color:var(--ag-soft)]">
         <ListTodo size={16} />
       </span>
