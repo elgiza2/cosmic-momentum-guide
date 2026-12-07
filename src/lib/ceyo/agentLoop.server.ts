@@ -337,7 +337,7 @@ export async function runAgentLoop(
     addComputerTool("export_project_zip", "Zip a project folder (without node_modules, .git, build output or .env) and send it as a download. Use ONLY when the user explicitly asks for the files or source code.", { path: { type: "string" }, name: { type: "string" } }, ["path"], async (args) => { const z = zipProjectScript(args); await runSh(z.script); return exportArtifact(computer, owner, { path: z.out, name: z.out.split("/").pop(), mime: "application/zip" }, opts.botId); });
   }
   let plan: string[] = [];
-  addComputerTool("update_plan", "Write or update the step-by-step plan for this task. Mark finished steps with [x] at the start.", { steps: { type: "array", items: { type: "string" } } }, ["steps"], async (args) => { plan = (Array.isArray(args.steps) ? args.steps : []).map(String).slice(0, 20); emit({ id: `plan-${crypto.randomUUID().slice(0, 8)}`, type: "agent.plan", steps: plan }); return "Plan saved."; });
+  addComputerTool("update_plan", "Write or update the step-by-step plan for this task. Mark finished steps with [x] at the start, and call update_plan again after finishing each step so the plan card shows real progress.", { steps: { type: "array", items: { type: "string" } } }, ["steps"], async (args) => { plan = (Array.isArray(args.steps) ? args.steps : []).map(String).slice(0, 20); emit({ id: `plan-${crypto.randomUUID().slice(0, 8)}`, type: "agent.plan", steps: plan }); return "Plan saved."; });
   // Catalogue tools stay hidden until find_tools activates the few that match, keeping the model focused.
   const catalog = catalogTools();
   const activated: object[] = [];
