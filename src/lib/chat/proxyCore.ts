@@ -127,10 +127,13 @@ async function streamCerebras(
     let resp: Response;
     try {
       const coarena = key.provider === "coarena";
-      resp = await fetch(coarena ? COARENA_URL : `${CEREBRAS_BASE}/chat/completions`, {
+      const compat = key.provider === "compat";
+      // Free OpenAI-compatible providers: their own URL and first model, portable fields only.
+      const compatBody = () => { const { stream, stream_options, temperature, messages } = JSON.parse(body); return JSON.stringify({ model: key.models?.[0], stream, stream_options, temperature, messages }); };
+      resp = await fetch(compat && key.url ? key.url : coarena ? COARENA_URL : `${CEREBRAS_BASE}/chat/completions`, {
         method: "POST",
         headers: { Authorization: `Bearer ${key.api_key}`, "Content-Type": "application/json" },
-        body: coarena ? JSON.stringify({ ...JSON.parse(body), model: COARENA_MODEL }) : body,
+        body: compat ? compatBody() : coarena ? JSON.stringify({ ...JSON.parse(body), model: COARENA_MODEL }) : body,
       });
     } catch (error) {
       await markCerebrasFailure(
@@ -149,14 +152,14 @@ async function streamCerebras(
           "Content-Type": "text/event-stream; charset=utf-8",
           "Cache-Control": "no-cache, no-transform",
           Connection: "keep-alive",
-          "x-model-used": key.provider === "coarena" ? COARENA_MODEL : model,
+          "x-model-used": key.provider === "coarena" ? COARENA_MODEL : key.provider === "compat" ? `${key.name}:${key.models?.[0]}` : model,
         },
       });
     }
     const detail = (await resp.text().catch(() => "")).slice(0, 400);
     const retryAfter = Number(resp.headers.get("retry-after") || "") || undefined;
     await markCerebrasFailure(key, resp.status, detail || `upstream_${resp.status}`, retryAfter);
-    if (resp.status === 400 && key.provider !== "coarena") return null; // malformed for Cerebras — let the fallback try
+    if (resp.status === 400 && (!key.provider || key.provider === "cerebras")) return null; // malformed for Cerebras — let the fallback try
   }
   return null;
 }

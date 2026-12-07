@@ -187,6 +187,14 @@ const PARALLEL_SAFE = new Set(["find_person", "read_vault", "web_search", "news_
 /** Discovery tools whose identical calls are answered from this task's cache. */
 const CACHEABLE = new Set(["find_integration_tools", "list_connected_accounts", "code_outline"]);
 
+/** Free providers reject unknown fields (Gemini 400s on some), so only keep the portable OpenAI ones. */
+function withoutProviderExtras(body: string): string {
+  try {
+    const { model, messages, tools, stream, temperature, max_tokens, tool_choice, reasoning_effort } = JSON.parse(body);
+    return JSON.stringify({ model, messages, tools: Array.isArray(tools) && tools.length ? tools : undefined, stream, temperature, max_tokens, tool_choice, ...(reasoning_effort ? { reasoning_effort } : {}) });
+  } catch { return body; }
+}
+
 /** Rewrites the request's model for a provider that names models differently. */
 function withModel(body: string, model: string): string {
   try { return JSON.stringify({ ...JSON.parse(body), model }); } catch { return body; }
@@ -204,7 +212,7 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
  */
 export async function cerebrasRequest(keys: (string | CerebrasKey)[], body: string, signal: AbortSignal, maxWaitMs = 240_000, authorizedBackup = process.env.CEREBRAS_INDEPENDENT_BACKUP_ALLOWED === "true", coarenaModels: string[] = [COARENA_MODEL]): Promise<Response> {
   if (!keys.length) throw new Error("AI is not configured");
-  const models = coarenaModels.length ? coarenaModels : [COARENA_MODEL];
+  const coarenaChain = coarenaModels.length ? coarenaModels : [COARENA_MODEL];
   let keyCursor = 0;
   let modelCursor = 0;
   let waited = 0;
@@ -212,10 +220,14 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], body: stri
     signal.throwIfAborted();
     const key = keys[keyCursor];
     const credential = typeof key === "string" ? key : key.api_key;
-    const coarena = typeof key !== "string" && key.provider === "coarena";
+    // CoArena and the free OpenAI-compatible providers share one path: own URL, own model chain, move on when busy.
+    const compat = typeof key !== "string" && key.provider === "compat";
+    const coarena = typeof key !== "string" && (key.provider === "coarena" || compat);
+    const models = compat && key.models?.length ? key.models : coarenaChain;
+    const url = compat && key.url ? key.url : coarena ? COARENA_URL : CEREBRAS_URL;
     let res: Response;
     try {
-      res = await fetch(coarena ? COARENA_URL : CEREBRAS_URL, { method: "POST", signal, headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" }, body: coarena ? withModel(body, models[modelCursor]) : body });
+      res = await fetch(url, { method: "POST", signal, headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" }, body: coarena ? withModel(compat ? withoutProviderExtras(body) : body, models[modelCursor]) : body });
     } catch (error) {
       // Connection drops ("fetch failed") must not end the reply: try the next model/key, then retry briefly.
       if (signal.aborted) throw error;
@@ -234,7 +246,7 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], body: stri
     const after = Number(res.headers.get("retry-after"));
     if (typeof key !== "string" && failure !== "request_error" && !(coarena && modelCursor + 1 < models.length)) await markCerebrasFailure(key, res.status, failure, Number.isFinite(after) && after > 0 ? after : undefined);
     // CoArena is a separate primary provider: on any non-request failure fall through to the next key (Cerebras) instead of waiting.
-    if (coarena) console.warn(`[coarena] ${models[modelCursor]} ${res.status}, falling back: ${(await res.clone().text().catch(() => "")).slice(0, 200)}`);
+    if (coarena) console.warn(`[${compat ? (key as CerebrasKey).name : "coarena"}] ${models[modelCursor]} ${res.status}, falling back: ${(await res.clone().text().catch(() => "")).slice(0, 200)}`);
     // A busy specialist model: try the next model in its chain on the same key before leaving CoArena.
     if (coarena && modelCursor + 1 < models.length && (failure !== "request_error" || res.status === 404)) {
       await res.body?.cancel().catch(() => {});
