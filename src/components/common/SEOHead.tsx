@@ -19,7 +19,7 @@ interface SEOHeadProps {
 // server rendering. The old "/" value produced protocol-relative canonicals
 // like "//auth".
 const SITE_URL = typeof window !== "undefined" && window.location.origin ? window.location.origin : "https://ceyo.si";
-const DEFAULT_IMAGE = "https://ceyo.si/app-icon-512.png";
+const DEFAULT_IMAGE = "https://ceyo.si/og-image.jpg";
 
 const SEOHead = ({
   title,

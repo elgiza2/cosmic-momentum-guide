@@ -120,8 +120,8 @@ export function buildLandingHtml(o: LandingOptions): string {
   let head = `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}">`;
   if (o.seo) {
     const abs = (p: string) => `${o.seo!.origin}${p}`;
-    // Social image: the country landmark photo when there is one, otherwise the ghost logo.
-    const ogImage = prof ? abs(prof.img) : `${o.seo.origin}/app-icon-512.png`;
+    // Social image: the country landmark photo when there is one, otherwise the 1200x630 social image.
+    const ogImage = prof ? abs(prof.img) : `${o.seo.origin}/og-image.jpg`;
     head += `<meta property="og:image" content="${esc(ogImage)}"><meta name="twitter:image" content="${esc(ogImage)}">`;
     head += `<link rel="canonical" href="${esc(abs(o.seo.path))}"><meta property="og:url" content="${esc(abs(o.seo.path))}">`;
     head += (o.seo.alternates || []).map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${esc(abs(a.path))}">`).join("");

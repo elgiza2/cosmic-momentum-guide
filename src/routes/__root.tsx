@@ -258,12 +258,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:locale", content: "en_US" },
       { property: "og:locale:alternate", content: "ar_EG" },
       // E1: social card image — the ghost logo, served from the canonical brand host.
-      { property: "og:image", content: "https://ceyo.si/app-icon-512.png" },
-      { property: "og:image:width", content: "512" },
-      { property: "og:image:height", content: "512" },
+      { property: "og:image", content: "https://ceyo.si/og-image.jpg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
       { property: "og:image:alt", content: "Ceyo — your personal AI bots" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: "https://ceyo.si/app-icon-512.png" },
+      { name: "twitter:image", content: "https://ceyo.si/og-image.jpg" },
       { name: "twitter:image:alt", content: "Ceyo — your personal AI bots" },
     ],
     links: [
