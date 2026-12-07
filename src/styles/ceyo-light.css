@@ -13,7 +13,7 @@ html[data-theme="light"] .gx-create {
   --st-line: rgba(0, 0, 0, .08);
   --st-ink: #1c1c1e;
   --st-muted: #6b6b70;
-  --st-faint: #9a9aa0;
+  --st-faint: #6e6e73;
   --st-danger: #e0382d;
   --ceyo-page-bg: #ffffff;
   --ceyo-card: #f4f4f6;
@@ -199,7 +199,7 @@ html[data-theme="light"] .agent-hub {
   --hub-surface-soft: #ffffff;
   --hub-ink: #1c1c1e;
   --hub-muted: #5c5c62;
-  --hub-faint: #8a8a90;
+  --hub-faint: #6e6e73;
   --hub-line: rgba(0, 0, 0, .07);
   --hub-line-strong: rgba(0, 0, 0, .1);
   --hub-shadow: 0 6px 20px rgba(0, 0, 0, .07);
@@ -212,7 +212,7 @@ html[data-theme="light"] .gx-create {
   --st-card-2: var(--hub-surface-raised, #ffffff);
   --st-line: var(--hub-line, rgba(0, 0, 0, .07));
   --st-muted: var(--hub-muted, #5c5c62);
-  --st-faint: var(--hub-faint, #8a8a90);
+  --st-faint: var(--hub-faint, #6e6e73);
   --ceyo-page-bg: var(--st-bg);
   --ceyo-card: var(--st-card);
 }

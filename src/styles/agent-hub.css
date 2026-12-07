@@ -6,7 +6,7 @@
   --hub-surface-soft: oklch(0.185 0.006 260);
   --hub-ink: oklch(0.965 0.004 260);
   --hub-muted: oklch(0.66 0.009 260);
-  --hub-faint: oklch(0.48 0.008 260);
+  --hub-faint: oklch(0.64 0.008 260);
   --hub-line: oklch(1 0 0 / 7%);
   --hub-line-strong: oklch(1 0 0 / 12%);
   --hub-accent: oklch(0.78 0.15 245);
@@ -263,10 +263,10 @@
 .hub-workspace-error button { border: 0; background: transparent; color: var(--hub-ink); font-weight: 600; cursor: pointer; }
 
 /* Search */
+.agent-hub time { unicode-bidi: isolate; }
 .hub-search-overlay { position: absolute; z-index: 100; inset: 0; display: flex; flex-direction: column; background: var(--hub-bg); animation: hub-search-in .2s ease both; }
 @keyframes hub-search-in { from { opacity: 0; transform: translateY(8px); } }
-.hub-search-filters { display: flex; flex: none; gap: 7px; overflow-x: auto; padding: max(18px, env(safe-area-inset-top)) 18px 14px; scrollbar-width: none; scroll-snap-type: x proximity; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%); }
-[dir="rtl"] .hub-search-filters { -webkit-mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 28px), transparent 100%); }
+.hub-search-filters { display: flex; flex: none; gap: 7px; overflow-x: auto; padding: max(18px, env(safe-area-inset-top)) 18px 14px; scrollbar-width: none; scroll-snap-type: x proximity; }
 .hub-search-filters::-webkit-scrollbar { display: none; }
 .hub-search-filters button { flex: none; padding: 8px 13px; border: 1px solid var(--hub-line); border-radius: 999px; background: var(--hub-surface-soft); color: var(--hub-muted); font-size: 11px; cursor: pointer; scroll-snap-align: start; }
 .hub-search-filters button[data-active="true"] { background: var(--hub-ink); color: var(--hub-bg); }

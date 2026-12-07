@@ -10,6 +10,11 @@
 .chat-file-tools{display:flex;justify-content:flex-end;border-bottom:1px solid var(--cv-line)}
 .chat-drawing-preview{width:100%;height:240px;border:0;background:var(--cv-ink)}
 .chat-pdf-preview{width:100%;height:420px;border:0;background:var(--cv-panel)}
+.chat-pdf-fallback{display:flex;flex-direction:column;align-items:center;gap:12px;padding:48px 16px;text-align:center;color:var(--cv-ink)}
+.chat-pdf-fallback p{margin:0;font-size:13px}
+.cx-md-image{max-width:100%;border-radius:8px}
+.cx-md-image-fallback{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%;padding:8px 12px;border:1px solid var(--cv-line);border-radius:8px;background:var(--cv-pricing-panel);color:var(--cv-ink);font-size:13px}
+.cx-md-image-fallback button,.cx-md-image-fallback a{color:var(--cv-ink);font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .chat-file-body pre,.chat-attachment pre{padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;font-size:12px;line-height:1.6}
 .chat-attachment{border-top:1px solid var(--cv-line);font-size:12px;padding:8px;color:var(--cv-ink)}.chat-attachment summary{cursor:pointer}.chat-attachment img,.chat-attachment video{width:100%;max-height:220px;object-fit:contain;margin-top:8px}
 .chat-media-creator{padding:12px;max-height:65dvh;overflow:auto}.chat-media-creator header{display:flex;align-items:center;justify-content:space-between}.chat-media-modes{display:flex;gap:8px;margin:10px 0}.chat-media-creator textarea{background:var(--cv-panel);border:1px solid var(--cv-line);border-radius:6px;width:100%;min-height:72px;padding:10px;color:var(--cv-ink);margin-bottom:8px}.chat-media-creator [role=alert]{color:var(--cv-ink);font-size:13px;margin:10px 0}

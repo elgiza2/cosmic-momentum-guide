@@ -64,13 +64,13 @@ account. This includes:
 
 - **Plus**, **Pro**, or **Ultra** on The Ceyo Subscription, including team
 seats
-- Legacy **Ceyo Ultra**, **Ceyo Pro+**, or **Ceyo Pro**
+- Legacy **Ceyo Ultra** or **Ceyo Pro**
 - Legacy **Ceyo Teams** (self-serve) seats
 - **Ceyo Plus**, **Ceyo Pro**, or **Ceyo Ultra** account links
 - **Ceyo Pro** account links
 
 You should not buy a second subscription through Apple or Google Play in these
-cases. You can still upgrade within your plans, such as **Pro+** to **Ultra**.
+cases. You can still upgrade within your plans, such as **Pro** to **Ultra**.
 A Ceyo plan and a Ceyo Plus or Ceyo Pro link do not add together; Ceyo Bot
 uses whichever one grants more weekly usage. Your phone and desktop share the
 same usage on your Ceyo account.

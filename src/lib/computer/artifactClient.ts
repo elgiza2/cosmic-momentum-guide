@@ -8,6 +8,21 @@ export async function loadArtifact(id: string) {
   if (result.error || !result.data) throw new Error("Could not download this file");
   return { blob: result.data, mime: data.mime, name: data.name };
 }
+
+/** Load a file the bot saved, by its file name, for inline display (a model
+ *  pasting `![alt](/home/user/x.png)` in its reply). Owner RLS scopes both
+ *  lookups. Returns null when nothing matches. */
+export async function loadSavedFileByName(name: string) {
+  const base = name.split(/[\\/]/).pop() || name;
+  const art = (await supabase.from("agent_artifacts").select("id").eq("name", base).order("created_at", { ascending: false }).limit(1).maybeSingle()).data;
+  if (art) {
+    const artifact = await loadArtifact(art.id).catch(() => null);
+    if (artifact) return artifact;
+  }
+  const { data } = await supabase.from("agent_documents").select("content,mime,name").eq("name", base).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (!data) return null;
+  return { blob: new Blob([data.content], { type: `${data.mime || "text/plain"};charset=utf-8` }), mime: data.mime || "text/plain", name: data.name || base };
+}
 function saveBlob(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();

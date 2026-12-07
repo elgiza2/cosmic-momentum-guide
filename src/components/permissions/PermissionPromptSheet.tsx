@@ -170,7 +170,7 @@ export function PermissionPromptSheet({
       <div className="perm-scene" aria-hidden="true">
         <div className="perm-glow" />
         <div className="perm-clock">
-          <span>{new Date().toLocaleDateString(ar ? "ar-EG" : "en-US", { weekday: "long", month: "long", day: "numeric" })}</span>
+          <span dir="auto">{new Date().toLocaleDateString(ar ? "ar-EG" : "en-US", { weekday: "long", month: "long", day: "numeric" })}</span>
           <strong>9:41</strong>
         </div>
         <div className="perm-stack">

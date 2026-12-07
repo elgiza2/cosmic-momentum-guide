@@ -62,7 +62,7 @@ html body .perm-overlay[data-kind="location"] { --perm-tone: #4aa3ff; --perm-ton
   margin-bottom: 4.5vh;
   animation: permRise 600ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
 }
-.perm-clock span { font-size: 15px; font-weight: 500; color: rgba(255, 255, 255, 0.72); }
+.perm-clock span { font-size: 15px; font-weight: 500; color: rgba(255, 255, 255, 0.72); unicode-bidi: isolate; }
 .perm-clock strong {
   font-family: Inter, system-ui, sans-serif;
   font-size: clamp(64px, 20vw, 86px);

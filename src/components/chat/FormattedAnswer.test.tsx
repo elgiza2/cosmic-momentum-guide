@@ -1,5 +1,12 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const artifactMocks = vi.hoisted(() => ({ loadSavedFileByName: vi.fn(), downloadSavedFile: vi.fn() }));
+vi.mock("@/lib/computer/artifactClient", () => ({
+  loadSavedFileByName: artifactMocks.loadSavedFileByName,
+  downloadSavedFile: artifactMocks.downloadSavedFile,
+}));
+
 import { FormattedAnswer } from "./FormattedAnswer";
 
 /** What the user actually sees when the model answers with a drawing. */
@@ -70,5 +77,43 @@ describe("prices and file links", () => {
     expect(FILE_LINK.test("/home/user/fibonacci.csv")).toBe(true);
     expect(FILE_LINK.test("report.pdf")).toBe(true);
     expect(FILE_LINK.test("/settings/referrals")).toBe(false);
+  });
+});
+
+/** Images the model pastes into its reply must never sit as a broken icon. */
+describe("images pasted into a reply", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    URL.createObjectURL = vi.fn(() => "blob:mock-image");
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  it("shows a web image and replaces it with a link when it fails to load", () => {
+    const { container } = render(<FormattedAnswer text={"Here it is:\n\n![a cat](https://example.com/cat.png)\n"} />);
+    const img = container.querySelector("img.cx-md-image") as HTMLImageElement;
+    expect(img).toHaveAttribute("src", "https://example.com/cat.png");
+    fireEvent.error(img);
+    expect(screen.getByRole("link", { name: "Open image" })).toHaveAttribute("href", "https://example.com/cat.png");
+    expect(container.querySelector("img.cx-md-image")).toBeNull();
+  });
+
+  it("resolves a bot file path through saved artifacts instead of a broken <img>", async () => {
+    artifactMocks.loadSavedFileByName.mockResolvedValue({ blob: new Blob(["x"], { type: "image/png" }), mime: "image/png", name: "cat.png" });
+    render(<FormattedAnswer text={"Here it is:\n\n![a cat](/home/user/cat.png)\n"} />);
+    const img = await screen.findByAltText("a cat");
+    expect(img).toHaveAttribute("src", "blob:mock-image");
+    expect(artifactMocks.loadSavedFileByName).toHaveBeenCalledWith("/home/user/cat.png");
+  });
+
+  it("offers a download instead of a broken icon when the file is not saved", async () => {
+    artifactMocks.loadSavedFileByName.mockResolvedValue(null);
+    render(<FormattedAnswer text={"Here it is:\n\n![a cat](/home/user/cat.png)\n"} />);
+    expect(await screen.findByRole("button", { name: "Download" })).toBeInTheDocument();
+    expect(document.querySelector('img[src="/home/user/cat.png"]')).toBeNull();
+  });
+
+  it("renders a data-URL image directly", () => {
+    const { container } = render(<FormattedAnswer text={"![tiny](data:image/png;base64,iVBORw0KGgo=)\n"} />);
+    expect(container.querySelector("img.cx-md-image")).toHaveAttribute("src", "data:image/png;base64,iVBORw0KGgo=");
   });
 });
