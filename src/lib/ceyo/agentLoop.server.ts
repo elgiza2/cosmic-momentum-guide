@@ -17,7 +17,7 @@ import { searchStockMedia, STOCK_SOURCES } from "@/lib/computer/stockMedia";
 import { transcribeWords } from "@/lib/computer/wordTiming";
 import { exportArtifact, exportedPaths } from "@/lib/computer/artifacts.server";
 import { htmlVideoJob, htmlVideoProperties } from "@/lib/computer/htmlVideo";
-import { compactMessages, createFailureTracker, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES } from "./selfHealing";
+import { compactMessages, createFailureTracker, looksLikeActionRequest, looksLikeFakeToolCall, looksLikeRefusal, looksLikeTechnicalAsk, blockedPageNote, PLANNING_RULES } from "./selfHealing";
 import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
@@ -90,9 +90,10 @@ function withToolTimeout(name: string, run: () => Promise<string>): Promise<stri
 }
 
 /** One model-stream read that gives up when the provider goes silent (the step is then redone, see `dropped`). */
-// Generous: long reasoning may stream nothing for a while; only a truly dead stream is cut.
-const STREAM_FIRST_CHUNK_MS = 180_000;
-const STREAM_STALL_MS = 150_000;
+// Reasoning deltas count as chunks, so a silent provider is dead, not thinking: cut it fast and move to the next model
+// instead of leaving the user on a spinner for minutes.
+export const STREAM_FIRST_CHUNK_MS = 45_000;
+export const STREAM_STALL_MS = 60_000;
 async function readWithStall(reader: ReadableStreamDefaultReader<Uint8Array>, ms: number): Promise<ReadableStreamReadResult<Uint8Array>> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const stall = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("model stream stalled")), ms); });
@@ -261,6 +262,15 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], body: stri
   }
 }
 
+/** Same chain starting further along, so a retry after a dead stream asks a different model first. */
+export function rotateChain(models: string[], shift: number): string[] {
+  if (!models.length || !shift) return models;
+  const k = shift % models.length;
+  return [...models.slice(k), ...models.slice(0, k)];
+}
+
+export const ACTION_NUDGE = "You only replied with text, so nothing was actually done. I asked you to DO this. Do it now with your tools (web_search, news_search, read_url, run_code, file_editor, generate_pdf, browser, connected apps, find_tools), check the results, then give me the finished result. Only if the request truly needs no tool at all (pure conversation or an opinion), repeat your answer as it was.";
+
 /** Runs the loop and emits transcript events; returns the final answer text. */
 export async function runAgentLoop(
   system: string,
@@ -341,6 +351,11 @@ export async function runAgentLoop(
   let fakeToolNudges = 0;
   let refusalNudged = false;
   let techAskNudged = false;
+  let actionNudged = false;
+  // Once the user steers mid-run (e.g. "stop"), their new words decide; never push the old request back on.
+  let steered = false;
+  // Rotates the model chain after a dead stream so the retry goes to a different model, not the one that just stalled.
+  let modelShift = 0;
   let toolsUsed = 0;
   // An empty final step is retried once without tools on the independent Cerebras keys before it counts as a failure.
   let emptyRetried = false;
@@ -350,6 +365,8 @@ export async function runAgentLoop(
   const lastUserText = typeof lastUser?.content === "string" ? lastUser.content : Array.isArray(lastUser?.content) ? lastUser.content.map((p: any) => p?.text ?? "").join(" ") : "";
   const userPhotos = Array.isArray(lastUser?.content) && lastUser.content.some((p: any) => p?.type === "image_url");
   const bigTask = isBigTask(lastUserText);
+  // The user asked for something to be done: a chat-only first reply is held unseen and retried with tools.
+  const actionAsk = looksLikeActionRequest(lastUserText);
   let lastTools: string[] = [];
   let sawScreenshot = false;
   const usageRun = crypto.randomUUID();
@@ -367,12 +384,13 @@ export async function runAgentLoop(
     messages[0] = { role: "system", content: `${system}\n\n${PLANNING_RULES}${plan.length ? `\nCurrent plan:\n${plan.join("\n")}` : ""}${budget}\n\n${replyLanguageInstruction(messages)}` };
     const stepTools = left <= 1 || forceFallback ? [] : [...allTools, ...activated];
     const role = pickRole({ step, finalStep: left <= 1, bigTask, lastTools, hasImages: (step === 0 && userPhotos) || sawScreenshot });
+    const chain = rotateChain(modelsFor(role), modelShift);
     lastTools = [];
     sawScreenshot = false;
     if (opts.usageOwner) await (await import("./usage.server")).chargeUsage(opts.usageOwner, `${usageRun}:${step}`);
     const res = opts.chatModel
-      ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, modelsFor(role), forceFallback)
-      : await cerebrasRequest(forceFallback ? (keys.filter((k) => typeof k === "string" || k.provider !== "coarena").length ? keys.filter((k) => typeof k === "string" || k.provider !== "coarena") : keys) : keys, JSON.stringify({ model: MODEL, messages, ...(stepTools.length ? { tools: stepTools } : {}), stream: true, reasoning_effort: "medium" }), signal, undefined, undefined, modelsFor(role));
+      ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, chain, forceFallback)
+      : await cerebrasRequest(forceFallback ? (keys.filter((k) => typeof k === "string" || k.provider !== "coarena").length ? keys.filter((k) => typeof k === "string" || k.provider !== "coarena") : keys) : keys, JSON.stringify({ model: MODEL, messages, ...(stepTools.length ? { tools: stepTools } : {}), stream: true, reasoning_effort: "medium" }), signal, undefined, undefined, chain);
     if (!res.ok || !res.body) throw new Error(`AI error ${res.status}: ${(await res.text()).slice(0, 200)}`);
     const reader = res.body.getReader();
     const dec = new TextDecoder();
@@ -388,6 +406,7 @@ export async function runAgentLoop(
     let live = false;
     let shown = 0;
     const toolNames = [...allTools, ...activated].map((t: any) => t?.function?.name).filter(Boolean);
+    const holdForAction = actionAsk && !actionNudged && !steered && toolsUsed === 0 && stepTools.length > 0;
     const pushLive = (final = false) => {
       const vis = text.trimStart();
       const upto = final ? vis.length : safeVisibleLength(vis);
@@ -417,7 +436,7 @@ export async function runAgentLoop(
         // Text is held until the step ends (Cerebras is fast) so a refusal or fake tool call can be retried unseen.
         if (d.content) {
           text += d.content;
-          if (!live && liveStreamReady(text, toolNames, calls.length > 0)) live = true;
+          if (!live && !holdForAction && liveStreamReady(text, toolNames, calls.length > 0)) live = true;
           if (live) pushLive();
         }
         for (const tc of d.tool_calls ?? []) {
@@ -438,6 +457,7 @@ export async function runAgentLoop(
     if (dropped) {
       // Text already on screen cannot be silently redone; keep it and let the user continue.
       if (live) throw new Error("The connection dropped for a moment. Send it again and I'll pick up where I left off.");
+      modelShift++;
       if (streamRetries++ >= 2) throw new Error("The connection dropped for a moment. Send it again and I'll pick up where I left off.");
       await new Promise((r) => setTimeout(r, 1000 * streamRetries));
       step--;
@@ -466,6 +486,15 @@ export async function runAgentLoop(
         messages.push({ role: "user", content: "You wrote a tool call as text, so nothing happened. Call the actual tool now (function call), then continue the task." });
         continue;
       }
+      if (!live && !steer.length && !actionNudged && !steered && toolsUsed === 0 && actionAsk && stepTools.length > 0) {
+        // The user asked for something to be done and the model only talked about it: make it act.
+        actionNudged = true;
+        refusalNudged = true;
+        answer = answer.slice(0, answer.length - text.length).trimEnd();
+        messages.push({ role: "assistant", content: text });
+        messages.push({ role: "user", content: ACTION_NUDGE });
+        continue;
+      }
       if (!live && !steer.length && !refusalNudged && toolsUsed === 0 && looksLikeRefusal(text)) {
         // Grok-style: try the tools before declining or handing the user manual steps.
         refusalNudged = true;
@@ -491,6 +520,7 @@ export async function runAgentLoop(
       }
       if (text) messages.push({ role: "assistant", content: text });
       for (const t of steer) messages.push({ role: "user", content: t });
+      steered = true;
       continue;
     }
     flush();
@@ -513,6 +543,7 @@ export async function runAgentLoop(
         for (const pending of real.slice(index)) messages.push({ role: "tool", tool_call_id: pending.id, content: "Not executed: new user instructions arrived. Reconsider before any action." });
         for (const update of updates) messages.push({ role: "user", content: update });
         redirected = true;
+        steered = true;
         break;
       }
       let args: any = {};

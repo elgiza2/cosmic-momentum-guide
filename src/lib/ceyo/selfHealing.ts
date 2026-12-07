@@ -47,6 +47,15 @@ export function looksLikeRefusal(text: string): boolean {
     || /(لا أستطيع|لا استطيع|لا يمكنني|ما اقدرش|مقدرش|مش هقدر|معنديش صلاحية|ليس لدي (?:القدرة|صلاحية)|لا أملك (?:القدرة|صلاحية)|يمكنك (?:تشغيل|تثبيت|رفع)|عليك (?:تشغيل|تثبيت|رفع))/.test(text);
 }
 
+/** The user asked for something to be done (search, open, make, send, book…), not just a chat answer. */
+export function looksLikeActionRequest(text: string): boolean {
+  const t = text.trim();
+  if (t.length < 4) return false;
+  const en = /\b(search|look up|find|open|visit|browse|check|scrape|download|create|make|build|write (?:a|an|the|me)|generate|draft|send|post|publish|book|order|schedule|remind|set up|install|deploy|run|execute|calculate|convert|translate (?:this|the)|summari[sz]e (?:this|the)|analy[sz]e|compare|research|monitor|track|edit|fix|export|upload|record|call me|wake me)\b/i;
+  const ar = /(ابحث|دور|دوّر|شوف|افتح|ادخل|اعمل|اعملي|اعملّي|اكتب|اكتبلي|ابعت|ارسل|أرسل|انشر|احجز|اطلب|جدول|فكرني|فكّرني|ذكرني|نزل|نزّل|حمل|حمّل|صمم|صمّم|ابني|أنشئ|انشئ|جهز|جهّز|حلل|حلّل|قارن|ترجم|لخص|لخّص|احسب|ظبط|ظبّط|صلح|صلّح|عدل|عدّل|سجل|سجّل|تابع|راقب|هات|جيب|جبلي|نفذ|نفّذ|شغل|شغّل|كلمني|صحيني|صحّيني|ارفع|حوّل)/;
+  return en.test(t) || ar.test(t);
+}
+
 /** Asking an everyday user for technical identifiers, code or API steps the agent could find out itself. */
 export function looksLikeTechnicalAsk(text: string): boolean {
   const jargon = /(`?\b(?:chat_id|user_id|channel_id|group_id|message_id|getupdates|webhook|endpoint|api key|json|curl|polling|bot api)\b`?)/i;

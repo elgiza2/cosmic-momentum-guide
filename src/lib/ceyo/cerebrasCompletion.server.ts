@@ -1,6 +1,8 @@
 import { CEREBRAS_MODELS, getCerebrasFallbackKeys, getCerebrasKeys } from "@/lib/keys/cerebrasKey";
 import { cerebrasRequest } from "./agentLoop.server";
 
+export const CHAT_MAX_WAIT_MS = 60_000;
+
 export type CerebrasCompletion = {
   choices: Array<{
     finish_reason?: string | null;
@@ -21,7 +23,8 @@ export async function requestCerebrasChatCompletion(
   // fallbackOnly: skip CoArena and use the Cerebras keys when any exist (retry of an empty reply).
   const fallback = fallbackOnly ? await getCerebrasFallbackKeys() : [];
   const keys = fallback.length ? fallback : await getCerebrasKeys();
-  return cerebrasRequest(keys, JSON.stringify({ ...body, model: CEREBRAS_MODELS.text }), signal, undefined, undefined, coarenaModels);
+  // A live chat must not sit silently for minutes on a rate limit: give up after a minute with a clear message.
+  return cerebrasRequest(keys, JSON.stringify({ ...body, model: CEREBRAS_MODELS.text }), signal, CHAT_MAX_WAIT_MS, undefined, coarenaModels);
 }
 
 export async function generateCerebrasChatCompletion(
