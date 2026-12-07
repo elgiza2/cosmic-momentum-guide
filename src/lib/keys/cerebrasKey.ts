@@ -21,7 +21,60 @@ export interface CerebrasKey {
   api_key: string;
   failure_count: number;
   /** Set for CoArena keys: requests go to this endpoint with this model instead of Cerebras. */
-  provider?: "coarena" | "cerebras";
+  provider?: "coarena" | "cerebras" | "compat";
+  /** For "compat" keys: the OpenAI-compatible endpoint and the models to try on it, in order. */
+  url?: string;
+  models?: string[];
+  /** For "compat" keys: which free provider this is (gemini, groq, openrouter…), for logs. */
+  name?: string;
+}
+
+/**
+ * Free OpenAI-compatible providers tried after CoArena and before Cerebras, so one provider being
+ * down, rate limited or out of quota moves the reply to the next one at once.
+ * Keys come from `provider_api_keys` rows with this provider name, or from the env var.
+ * Models can be overridden per provider with <NAME>_MODELS (comma separated).
+ */
+export const FREE_PROVIDERS = [
+  { name: "gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", env: "GEMINI_API_KEY", models: ["gemini-3.8-flash", "gemini-flash-latest"] },
+  { name: "groq", url: "https://api.groq.com/openai/v1/chat/completions", env: "GROQ_API_KEY", models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"] },
+  { name: "openrouter", url: "https://openrouter.ai/api/v1/chat/completions", env: "OPENROUTER_API_KEY", models: ["openrouter/free"] },
+  { name: "mistral", url: "https://api.mistral.ai/v1/chat/completions", env: "MISTRAL_API_KEY", models: ["mistral-medium-latest", "mistral-small-latest"] },
+  { name: "github", url: "https://models.github.ai/inference/chat/completions", env: "GITHUB_MODELS_TOKEN", models: ["openai/gpt-4.1", "openai/gpt-4.1-mini"] },
+] as const;
+
+function providerModels(p: (typeof FREE_PROVIDERS)[number]): string[] {
+  const override = (process.env[`${p.name.toUpperCase()}_MODELS`] || "").split(",").map((m) => m.trim()).filter(Boolean);
+  return override.length ? override : [...p.models];
+}
+
+/** Every free-provider key that is active and not cooling down, in FREE_PROVIDERS order. */
+export async function getFreeProviderKeys(supabase: SupabaseClient | null = adminClient()): Promise<CerebrasKey[]> {
+  const out: CerebrasKey[] = [];
+  const now = Date.now();
+  let rows: Array<Record<string, unknown>> = [];
+  if (supabase) {
+    const { data } = await supabase
+      .from("provider_api_keys")
+      .select("id,api_key,provider,cooldown_until,failure_count")
+      .in("provider", FREE_PROVIDERS.map((p) => p.name))
+      .eq("status", "active")
+      .order("last_used_at", { ascending: true, nullsFirst: true });
+    rows = (data ?? []) as Array<Record<string, unknown>>;
+  }
+  for (const p of FREE_PROVIDERS) {
+    const base = { provider: "compat" as const, url: p.url, models: providerModels(p), name: p.name };
+    const mine = rows.filter((r) => r.provider === p.name);
+    for (const r of mine) {
+      const api_key = String(r.api_key ?? "").trim();
+      const cd = r.cooldown_until as string | null;
+      if (!api_key || (cd && new Date(cd).getTime() > now)) continue;
+      out.push({ id: String(r.id), table: "provider_api_keys", api_key, failure_count: Number(r.failure_count ?? 0), ...base });
+    }
+    const env = (process.env[p.env] || "").trim();
+    if (!mine.length && env) out.push({ id: `env-${p.name}`, table: "env", api_key: env, failure_count: 0, ...base });
+  }
+  return out;
 }
 
 /** CoArena (OpenAI-compatible) serves the strongest model first; Cerebras keys follow as the automatic fallback. */
@@ -72,16 +125,19 @@ async function getCoarenaKeys(supabase: SupabaseClient | null): Promise<Cerebras
   return out;
 }
 
-/** Every usable key: CoArena first, then Cerebras least-recently-used first. */
+/** Every usable key: CoArena first, then the free providers, then Cerebras least-recently-used first. */
 export async function getCerebrasKeys(): Promise<CerebrasKey[]> {
   const supabase = adminClient();
   const coarena = await getCoarenaKeys(supabase);
-  return [...coarena, ...(await getCerebrasOnlyKeys(supabase))];
+  const free = await getFreeProviderKeys(supabase).catch(() => []);
+  return [...coarena, ...free, ...(await getCerebrasOnlyKeys(supabase))];
 }
 
 /** Cerebras-only keys (no CoArena): the independent backup used when the primary model returns nothing. */
 export async function getCerebrasFallbackKeys(): Promise<CerebrasKey[]> {
-  return getCerebrasOnlyKeys(adminClient());
+  const supabase = adminClient();
+  const free = await getFreeProviderKeys(supabase).catch(() => []);
+  return [...free, ...(await getCerebrasOnlyKeys(supabase))];
 }
 
 async function getCerebrasOnlyKeys(supabase: SupabaseClient | null): Promise<CerebrasKey[]> {
@@ -147,7 +203,7 @@ export async function markCerebrasFailure(
   if (!supabase) return;
   const temporary = status === 402 || status === 429 || status >= 500;
   // CoArena busy (5xx) clears in seconds; its daily quota 429 resets at midnight UTC but a short cooldown re-probes cheaply.
-  const cooldownSeconds = retryAfterSeconds ?? (key.provider === "coarena" ? (status >= 500 ? 20 : 120) : status === 429 ? 60 : 300);
+  const cooldownSeconds = retryAfterSeconds ?? (key.provider === "coarena" || key.provider === "compat" ? (status >= 500 ? 20 : 120) : status === 429 ? 60 : 300);
   await supabase
     .from("provider_api_keys")
     .update({
