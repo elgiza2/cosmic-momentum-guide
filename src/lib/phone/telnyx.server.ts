@@ -2,7 +2,7 @@
  *  Telnyx is the source of truth for call state; webhooks only trigger a re-fetch. */
 import { createHash } from "crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { getProviderKey } from "@/lib/keys/providerKey";
+import { getProviderKey } from "@/lib/keys/providerKey.server";
 import { agentPhone } from "./agentphone.server";
 import {
   PHONE_CALL_MAX_SECONDS, PHONE_DAILY_CALL_LIMIT, PHONE_RING_TIMEOUT_SECONDS, finalStatus, isArabic,

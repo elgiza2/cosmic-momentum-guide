@@ -1,7 +1,7 @@
 import { lazy, ComponentType } from "react";
 import { recoverFromChunkLoadError } from "@/lib/chunkRecovery";
 
-const LOAD_TIMEOUT_MS = 30_000;
+const LOAD_TIMEOUT_MS = 8_000;
 
 function withTimeout<T>(factory: () => Promise<T>): Promise<T> {
   let timer = 0;

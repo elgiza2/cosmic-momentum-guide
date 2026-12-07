@@ -136,6 +136,7 @@ const AppSidebar = ({
   // Hydrate user from cache instantly so the bottom pill never flashes.
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [userName, setUserName] = useState("");
+  const [userEmailPrefix, setUserEmailPrefix] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [credits, setCredits] = useState(0);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -274,6 +275,7 @@ const AppSidebar = ({
 
       setCurrentUserId(null);
       setUserName("");
+      setUserEmailPrefix("");
       setAvatarUrl(null);
       setCredits(0);
       setConversations([]);
@@ -283,7 +285,8 @@ const AppSidebar = ({
       return;
     }
     setCurrentUserId(user.id);
-    const emailPrefix = user.email?.split("@")[0] || "User";
+    const emailPrefix = user.email?.split("@")[0] || "";
+    setUserEmailPrefix(emailPrefix);
     const fallbackName =
       user.user_metadata?.display_name ||
       user.user_metadata?.full_name ||
@@ -359,7 +362,7 @@ const AppSidebar = ({
 
   const account = useActiveAccount();
   const activeUserId = currentUserId || account.id;
-  const displayName = (account.name || userName || "User").trim() || "User";
+  const displayName = (account.name || userName || userEmailPrefix).trim();
   const displayAvatar = account.avatarUrl ?? avatarUrl;
   const initial = displayName.charAt(0).toUpperCase() || "U";
   const [collapsed, setCollapsed, toggleCollapsed] = useSidebarCollapsed();

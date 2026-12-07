@@ -81,11 +81,6 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
      "body": "Los bots pueden realizar llamadas telefónicas reales por ti, y tú puedes hablar con cualquier bot por voz o cara a cara en una videollamada."
     },
     {
-     "color": "sun",
-     "title": "Una billetera integrada",
-     "body": "Ceyo incluye su propia billetera de criptomonedas: consulta tu saldo, envía, recibe y sigue los precios en tiempo real en un solo lugar."
-    },
-    {
      "color": "ocean",
      "title": "Se conecta a más de 1,000 aplicaciones",
      "body": "Conecta Gmail, Slack, Shopify, Notion, GitHub y más de 1,000 aplicaciones, y los bots trabajarán dentro de ellas por ti después de que apruebes cada cuenta."
@@ -264,11 +259,6 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
      "color": "ember",
      "title": "Телефонные и видеозвонки",
      "body": "Боты могут делать для вас настоящие телефонные звонки, а вы можете общаться с любым ботом голосом или лицом к лицу по видеосвязи."
-    },
-    {
-     "color": "sun",
-     "title": "Встроенный кошелёк",
-     "body": "В Ceyo есть собственный криптокошелёк: смотрите баланс, отправляйте и получайте криптовалюту, следите за актуальными ценами в одном месте."
     },
     {
      "color": "ocean",
@@ -451,11 +441,6 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
      "body": "Robôs podem fazer chamadas telefônicas reais para você, e você pode conversar com qualquer robô por voz ou face a face em uma chamada de vídeo."
     },
     {
-     "color": "sun",
-     "title": "Uma carteira integrada",
-     "body": "O Ceyo inclui sua própria carteira de criptomoedas: consulte seu saldo, envie, receba e acompanhe preços ao vivo em um só lugar."
-    },
-    {
      "color": "ocean",
      "title": "Conexões com 1,000+ apps",
      "body": "Conecte o Gmail, o Slack, o Shopify, o Notion, o GitHub e mais de mil outros apps; depois que você aprova cada conta, os robôs trabalham dentro deles para você."
@@ -634,11 +619,6 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
      "color": "ember",
      "title": "Appels téléphoniques et visioconférences",
      "body": "Les bots peuvent passer de vrais appels téléphoniques pour vous, et vous pouvez parler à n'importe quel bot par la voix ou en face à face lors d'un appel vidéo."
-    },
-    {
-     "color": "sun",
-     "title": "Un portefeuille intégré",
-     "body": "Ceyo intègre son propre portefeuille crypto : consultez votre solde, envoyez, recevez et suivez les prix en temps réel, au même endroit."
     },
     {
      "color": "ocean",
@@ -821,11 +801,6 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
      "body": "机器人为你拨打真实电话，你还可以通过语音或视频面对面与任意机器人交谈。"
     },
     {
-     "color": "sun",
-     "title": "内置钱包",
-     "body": "Ceyo 内置独立加密钱包：查看余额、发送、接收并实时跟踪价格，一站完成。"
-    },
-    {
      "color": "ocean",
      "title": "连接 1,000+ 个应用",
      "body": "连接 Gmail、Slack、Shopify、Notion、GitHub 及上千个其他应用，你批准每个账户后，机器人即可在其中为你工作。"
@@ -1004,11 +979,6 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
      "color": "ember",
      "title": "फोन कॉल और विडियो कॉल",
      "body": "बॉट आपके लिए असली फोन कॉल कर सकते हैं, और आप किसी भी बॉट से आवाज़ से या वीडियो कॉल पर मुँह-तक बात कर सकते हैं।"
-    },
-    {
-     "color": "sun",
-     "title": "बिल्ट-इन वॉलेट",
-     "body": "Ceyo में अपना क्रिप्टो वॉलेट शामिल है: एक ही जगह बैलेंस देखें, भेजें, पाएँ और लाइव प्रीज़ को ट्रैक करें।"
     },
     {
      "color": "ocean",
@@ -1191,11 +1161,6 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
      "body": "Botlar senin için gerçek telefon aramaları yapabilir; herhangi bir botla sesli ya da video aramasında yüz yüze konuşabilirsin."
     },
     {
-     "color": "sun",
-     "title": "Yerleşik bir cüzdan",
-     "body": "Ceyo, kendi kripto cüzdanını içerir: bakiyeni görüntüle, gönder, al ve canlı fiyatları tek yerden takip et."
-    },
-    {
      "color": "ocean",
      "title": "1,000+ uygulamaya bağlanır",
      "body": "Gmail, Slack, Shopify, Notion, GitHub ve 1,000+ diğer uygulamayı bağla; her hesabı onayladıktan sonra botlar senin için bu uygulamaların içinde çalışır."
@@ -1374,11 +1339,6 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
      "color": "ember",
      "title": "Telefon- und Videoanrufe",
      "body": "Bots können echte Telefonanrufe für dich tätigen, und du kannst per Sprache oder face-to-face per Videoanruf mit jedem Bot sprechen."
-    },
-    {
-     "color": "sun",
-     "title": "Integriertes Wallet",
-     "body": "Ceyo bietet eine eigene Krypto-Wallet: Guthaben anzeigen, senden, empfangen und Live-Kurse verfolgen – alles an einem Ort."
     },
     {
      "color": "ocean",

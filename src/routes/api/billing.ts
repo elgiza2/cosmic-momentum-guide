@@ -47,7 +47,7 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
           const provider = i.gift ? "kashier" : providerFor(country);
           const discountPercent = !i.gift && provider === "kashier" && i.platform !== "google_play" ? await k.subscriptionDiscount(auth.userId, i.interval) : 0;
           const usd = promotionalPrice(fullUsd, discountPercent);
-          const fullAmount = provider === "kashier" ? await k.usdToEgp(fullUsd) : fullUsd;
+          const fullAmount = provider === "kashier" ? await k.usdToEgpCached(fullUsd) : fullUsd;
           const local = { amount: provider === "kashier" ? Math.ceil(fullAmount * (100-discountPercent)/100) : usd, currency: provider === "kashier" ? "EGP" : "USD" };
           return Response.json({ country, provider, methods: i.gift ? ["Card", "Vodafone Cash"] : methodsFor(country), usd, fullUsd, fullAmount, discountPercent, approximate: i.platform === "google_play", ...local }, { headers: { "cache-control": "no-store" } });
         }

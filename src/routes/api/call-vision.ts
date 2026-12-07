@@ -19,7 +19,7 @@ async function handle(request: Request) {
   const parsed = input.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid frame" }, { status: 400, headers: noStore });
   const { image, source, language } = parsed.data;
-  const { getProviderKey } = await import("@/lib/keys/providerKey");
+  const { getProviderKey } = await import("@/lib/keys/providerKey.server");
   const { CEREBRAS_BASE, CEREBRAS_MODELS } = await import("@/lib/keys/cerebrasKey");
   const key = await getProviderKey("cerebras");
   if (!key) return Response.json({ error: "Vision is not configured" }, { status: 503, headers: noStore });

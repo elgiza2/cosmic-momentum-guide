@@ -6,12 +6,13 @@ import type { AgentColor } from "@/lib/agentsky/client";
 import "@/styles/agent.css";
 import "@/styles/welcome-tour.css";
 import { loadPaywallFont } from "@/lib/paywallFont";
+import { getAuthState } from "@/lib/authStore";
 
 const KEY = "ceyo.welcome.v1";
 
 const TASKS = [
   { c: "#dcfc7c", en: "Run my whole project launch, start to finish", ar: "امسك إطلاق مشروعي كله من الأول للآخر" },
-  { c: "#86ece8", en: "Watch my wallet and trade on liquidity moves", ar: "راقب محفظتي واتداول مع حركة السيولة" },
+  { c: "#86ece8", en: "Track prices and news that matter to me", ar: "تابع الأسعار والأخبار اللي تهمني" },
   { c: "#f3e3cf", en: "Handle my emails, contracts and calendar", ar: "أدر إيميلاتي وعقودي ومواعيدي" },
   { c: "#fcd27e", en: "Find the gaps my competitors missed", ar: "طلّع الثغرات اللي المنافسين سابوها" },
   { c: "#fca27a", en: "Track my team's work around the clock", ar: "تابع شغل فريقي طول اليوم" },
@@ -56,6 +57,10 @@ export function WelcomeTour({ ar, force, onDone }: { ar: boolean; force?: boolea
   const close = () => { try { localStorage.setItem(KEY, "1"); } catch { /* ignore */ } setOpen(false); onDone?.(); };
   const go = (n: number) => { if (n < 0 || n > 2) return; setDir(n > step ? 1 : -1); setStep(n); };
   const goPlans = () => { try { localStorage.setItem(KEY, "1"); } catch { /* ignore */ } setOpen(false); onDone?.(); void nav({ to: "/settings/plans" }); };
+  // "Continue with free plan" used to only close the tour, so on /welcome the
+  // router sent the user back to / (and from there to /pricing). Go to the
+  // workspace when signed in, or to sign-up when signed out.
+  const goFree = () => { try { localStorage.setItem(KEY, "1"); } catch { /* ignore */ } setOpen(false); onDone?.(); void nav({ to: getAuthState().userId ? "/" : "/auth?mode=signup" }); };
   const send = (i: number) => { if (sent != null) return; navigator.vibrate?.(10); setSent(i); setTimeout(() => { setSent(null); go(1); }, 520); };
   const fwd = ar ? -1 : 1;
 
@@ -151,7 +156,7 @@ export function WelcomeTour({ ar, force, onDone }: { ar: boolean; force?: boolea
       ) : (
         <div className="wt-pro-actions">
           <button type="button" className="wt-pro-btn" onClick={goPlans}>{t("شوف الباقات", "See plans")}</button>
-          <button type="button" className="wt-free" onClick={close}>{t("كمّل بالنسخة المجانية", "Continue with free plan")}</button>
+          <button type="button" className="wt-free" onClick={goFree}>{t("كمّل بالنسخة المجانية", "Continue with free plan")}</button>
         </div>
       )}
     </div>

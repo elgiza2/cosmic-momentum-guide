@@ -193,9 +193,15 @@
 .ag-answer code { background: var(--ag-soft); padding: .1em .35em; border-radius: 6px; font-size: .9em; }
 .ag-answer pre { background: var(--ag-soft); padding: 12px 14px; border-radius: 14px; overflow-x: auto; margin: .7em 0; }
 .ag-answer pre code { background: none; padding: 0; }
-.ag-answer table { border-collapse: collapse; margin: .7em 0; font-size: .92em; display: block; overflow-x: auto; }
+.ag-answer table { border-collapse: collapse; margin: .7em 0; font-size: .92em; display: block; overflow-x: auto; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%); }
+[dir="rtl"] .ag-answer table { -webkit-mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 24px), transparent 100%); }
 .ag-answer th, .ag-answer td { border: 1px solid var(--ag-line); padding: 6px 10px; text-align: start; }
 .ag-answer blockquote { border-inline-start: 3px solid var(--ag-c1); padding-inline-start: 12px; color: var(--ag-muted); }
+
+/* ---------- Focus ---------- */
+/* Visible keyboard focus for interactive elements (buttons, links, inputs, tabs). */
+.ag-app :is(a, button, input, select, textarea, [role="tab"]):focus-visible,
+.ag-answer a:focus-visible { outline: 2px solid var(--ag-accent); outline-offset: 2px; }
 
 /* ---------- Steps ---------- */
 .ag-steps { position: relative; display: flex; flex-direction: column; gap: 2px; margin: 4px 0 10px; }

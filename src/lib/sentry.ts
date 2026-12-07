@@ -21,8 +21,11 @@ export async function initSentry() {
       integrations: [
         Sentry.browserTracingIntegration(),
         Sentry.replayIntegration({
-          maskAllText: false,
-          blockAllMedia: false,
+          // Session Replay records the DOM: chat text (including anything a
+          // user pastes) must never be captured unmasked. Mask all text and
+          // block all media; replays are only a debugging aid.
+          maskAllText: true,
+          blockAllMedia: true,
         }),
       ],
       tracesSampleRate: 0.1,

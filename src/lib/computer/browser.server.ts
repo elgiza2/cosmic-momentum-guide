@@ -1,8 +1,9 @@
-import { getProviderKey, getProviderKeyChoice, getProviderKeyById, isKeyFailure, markProviderKeyFailed, markProviderKeyOk } from "@/lib/keys/providerKey";
+import { getProviderKey, getProviderKeyChoice, getProviderKeyById, isKeyFailure, markProviderKeyFailed, markProviderKeyOk } from "@/lib/keys/providerKey.server";
 import { browserAction, publicBrowserUrl, browserSessionLifetime, browserRecovery, withBrowserTimeout, BROWSER_SESSION_MS, canResumeBrowser, keepBrowserOpen, browserNeverConnected } from "./browserRules";
 import { directBrowser } from "./directBrowser.server";
 import { browserUse, browserUseCanFallback } from "./browserUse.server";
 import { hyperbrowser, hyperbrowserCanFallback, hyperbrowserConnectUrl } from "./hyperbrowser.server";
+import { userErrorText } from "@/lib/errors";
 
 const API = "https://api.browserbase.com/v1";
 const PROVIDER_STATUS: Record<number, string> = {
@@ -69,8 +70,10 @@ export function createBotBrowser(userId: string, botId: string) {
       try { return await openOnce(); }
       catch (second) {
         if (!uncertain) await releaseLease().catch(() => undefined);
-        const msg = second instanceof Error ? second.message : String(second);
-        throw new Error(`${msg}. The browser could not start after 2 tries. Tell the user this exact error in one short line, then continue the task yourself with web_fetch, web_search, an API or the cloud computer. Never ask the user to open the site or do the task himself.`);
+        // S5/B14: never tell the model to repeat the provider's exact error
+        // to the user — the raw message names the provider and its API key
+        // setup. Hand it a sanitized line instead and keep the fallback plan.
+        throw new Error(`${userErrorText(second)} The browser could not start after 2 tries. Tell the user in one short line that the browser is unavailable, then continue the task yourself with web_fetch, web_search, an API or the cloud computer. Never ask the user to open the site or do the task himself.`);
       }
     }
   }

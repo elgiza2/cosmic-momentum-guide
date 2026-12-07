@@ -3,7 +3,10 @@ import { Button } from "@/components/ui/button";
 import "@/styles/ceyo.css";
 import "@/styles/settings-polish.css";
 import { ResourceList } from "@/components/agent/ResourceList";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { loadArtifact } from "@/lib/computer/artifactClient";
+import { toast } from "sonner";
 import { fileToAvatar, writeGroupAvatar } from "./chatPrefs";
 import { MemoryBank, SkillsList } from "./BotBrain";
 import {
@@ -366,9 +369,80 @@ export function SearchOverlay({
   const q = query.trim().toLowerCase();
   const matchingAgents = useMemo(() => agents.filter((agent) => !q || `${agent.name} ${agent.description}`.toLowerCase().includes(q)), [agents, q]);
   const matchingGroups = useMemo(() => groups.filter((group) => !q || group.name.toLowerCase().includes(q)), [groups, q]);
-  const matchingSessions = useMemo(() => sessions.filter((session) => q && session.title.toLowerCase().includes(q)), [sessions, q]);
+  // B2: search message bodies, not session titles only. Title matches come
+  // first; body matches follow with an excerpt of the matched message.
+  const [messageMatches, setMessageMatches] = useState<{ session: SessionInfo; snippet: string }[]>([]);
+  const [fileMatches, setFileMatches] = useState<{ id: string; name: string; artifact?: boolean }[]>([]);
+  useEffect(() => {
+    if (!q) { setMessageMatches([]); setFileMatches([]); return; }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (!user || cancelled) return;
+          const db = supabase as any;
+          const escaped = q.replace(/[%_\\]/g, (c) => `\\${c}`);
+          const pattern = `%${escaped}%`;
+          const [msgRes, docRes, artRes] = await Promise.all([
+            db.from("messages").select("conversation_id,content,created_at").eq("user_id", user.id).ilike("content", pattern).order("created_at", { ascending: false }).limit(50),
+            db.from("agent_documents").select("id,name").ilike("name", pattern).order("created_at", { ascending: false }).limit(8),
+            db.from("agent_artifacts").select("id,name").ilike("name", pattern).order("created_at", { ascending: false }).limit(8),
+          ]);
+          if (cancelled) return;
+          const snippetFor = (content: string) => {
+            const idx = (content || "").toLowerCase().indexOf(q);
+            if (idx < 0) return (content || "").slice(0, 120);
+            const start = Math.max(0, idx - 40);
+            const end = Math.min(content.length, idx + q.length + 80);
+            return `${start > 0 ? "…" : ""}${content.slice(start, end)}${end < content.length ? "…" : ""}`;
+          };
+          const bySession = new Map<string, string>();
+          for (const row of msgRes.data || []) {
+            if (!bySession.has(row.conversation_id)) bySession.set(row.conversation_id, snippetFor(row.content));
+          }
+          const sessionById = new Map(sessions.map((s) => [s.id, s]));
+          const titleIds = new Set(sessions.filter((s) => s.title.toLowerCase().includes(q)).map((s) => s.id));
+          const bodyOnly = [...bySession.entries()]
+            .filter(([id]) => !titleIds.has(id) && sessionById.has(id))
+            .map(([id, snippet]) => ({ session: sessionById.get(id) as SessionInfo, snippet }));
+          setMessageMatches([
+            ...sessions.filter((s) => titleIds.has(s.id)).map((s) => ({ session: s, snippet: "" })),
+            ...bodyOnly,
+          ]);
+          setFileMatches([...(docRes.data || []), ...(artRes.data || []).map((r: { id: string; name: string }) => ({ ...r, artifact: true }))].slice(0, 8));
+        } catch { /* search must never break the overlay; keep previous results */ }
+      })();
+    }, 300);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [q, sessions]);
+  const shownMessages = q ? messageMatches : sessions.map((s) => ({ session: s, snippet: "" }));
+  const downloadFile = async (file: { id: string; name: string; artifact?: boolean }) => {
+    try {
+      let blob: Blob;
+      if (file.artifact) {
+        const artifact = await loadArtifact(file.id);
+        if (!artifact) throw new Error("File unavailable");
+        blob = artifact.blob;
+      } else {
+        const { data } = await (supabase as any).from("agent_documents").select("content,mime").eq("id", file.id).maybeSingle();
+        if (!data) throw new Error("File unavailable");
+        blob = new Blob([data.content || ""], { type: data.mime || "text/plain" });
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch { toast.error("Could not download this file."); }
+  };
   const localizedFilter = (value: SearchFilter) => ar ? ({ All: "الكل", Messages: "الرسائل", Bots: "البوتات", "Group Chats": "الجروبات", Files: "الملفات", Routines: "الروتينات" }[value]) : value;
-  const noResults = !matchingAgents.length && !matchingGroups.length && !matchingSessions.length;
+  // B7: empty state is per filter — a filter with no matches says so even
+  // when another filter has results (previously one global noResults).
+  const visibleEmpty = Boolean(q) && (
+    (filter === "All" && !matchingAgents.length && !matchingGroups.length && !shownMessages.length && !fileMatches.length) ||
+    (filter === "Bots" && !matchingAgents.length) ||
+    (filter === "Group Chats" && !matchingGroups.length) ||
+    (filter === "Messages" && !shownMessages.length)
+  );
 
   return (
     <section className="hub-search-overlay" aria-label={ar ? "بحث" : "Search"}>
@@ -382,11 +456,14 @@ export function SearchOverlay({
         {(filter === "All" || filter === "Group Chats") && matchingGroups.map((group) => (
           <button type="button" className="hub-search-row" key={group.id} onClick={() => onGroup(group.id)}><GroupAvatar group={group} agents={agents} size={34} /><span><strong>{group.name}</strong><small>{group.category}</small></span><em>{ar ? "جروب" : "Group Chat"}</em></button>
         ))}
-        {(filter === "All" || filter === "Messages") && matchingSessions.map((session) => (
-          <button type="button" className="hub-search-row" key={session.id} onClick={() => onSession(session)}><span className="hub-search-file-icon"><MessageSquareText size={20} /></span><span><strong>{session.title}</strong><small>{agents.find((agent) => agent.id === session.agentId)?.name || (groups.find((group) => group.coordinatorId === session.agentId)?.name ?? "")}</small></span><em>{ar ? "رسالة" : "Message"}</em></button>
+        {(filter === "All" || filter === "Messages") && shownMessages.map(({ session, snippet }) => (
+          <button type="button" className="hub-search-row" key={session.id} onClick={() => onSession(session)}><span className="hub-search-file-icon"><MessageSquareText size={20} /></span><span><strong>{session.title}</strong><small>{snippet || agents.find((agent) => agent.id === session.agentId)?.name || (groups.find((group) => group.coordinatorId === session.agentId)?.name ?? "")}</small></span><em>{ar ? "رسالة" : "Message"}</em></button>
+        ))}
+        {filter === "All" && fileMatches.map((file) => (
+          <button type="button" className="hub-search-row" key={file.id} onClick={() => void downloadFile(file)}><span className="hub-search-file-icon"><FileText size={20} /></span><span><strong>{file.name}</strong><small>{ar ? "ملف — اضغط للتنزيل" : "File — tap to download"}</small></span><em>{ar ? "ملف" : "File"}</em></button>
         ))}
         {(filter === "Files" || filter === "Routines") && <ResourceList kind={filter === "Files" ? "files" : "routines"} query={query} />}
-        {noResults && (filter === "All" || filter === "Messages" || filter === "Bots" || filter === "Group Chats") && <EmptySearch lang={lang} query={query} />}
+        {visibleEmpty && <EmptySearch lang={lang} query={query} />}
       </div>
       <div className="hub-search-bottom">
         <Search size={19} />

@@ -10,7 +10,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: order.current }) }) }), update: () => ({ eq: () => ({ eq: async () => ({}) }) }) }),
   },
 }));
-vi.mock("@/lib/keys/providerKey", () => ({ getProviderKey: async (p: string) => (p === "kashier_api_key" ? "secret-key" : "MID-1") }));
+vi.mock("@/lib/keys/providerKey.server", () => ({ getProviderKey: async (p: string) => (p === "kashier_api_key" ? "secret-key" : "MID-1") }));
 
 import { chargeDueCards, handleKashierWebhook, savedCardFrom } from "./kashier.server";
 import { kashierCardPayload } from "./kashierCard";

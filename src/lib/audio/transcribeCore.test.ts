@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 const key = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/keys/providerKey", () => ({ getProviderKey: key }));
+vi.mock("@/lib/keys/providerKey.server", () => ({ getProviderKey: key }));
 import { transcribeAudio } from "./transcribeCore";
 afterEach(() => { vi.unstubAllGlobals(); key.mockReset(); });
 it("uses direct Deepgram without a Lovable credential", async () => {

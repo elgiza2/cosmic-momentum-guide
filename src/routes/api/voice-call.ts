@@ -21,7 +21,7 @@ async function handle(request: Request) {
   const { checkUsageAvailable, usageFailure, chargeUsage } = await import("@/lib/ceyo/usage.server");
   try { await checkUsageAvailable(auth.db); } catch (error) { return usageFailure(error); }
   const body = await request.json().catch(() => null) as { action?: string } | null;
-  const { getProviderKey } = await import("@/lib/keys/providerKey");
+  const { getProviderKey } = await import("@/lib/keys/providerKey.server");
 
   if (body?.action === "agent") {
     const parsedAgent = z.object({ action: z.literal("agent"), native: z.boolean().default(false), agentName: z.string().max(120).optional(), agentPrompt: z.string().max(6000).optional(), reason: z.string().max(2000).optional(), voiceId: z.string().max(120).optional(), language: z.string().max(20).optional() }).safeParse(body);

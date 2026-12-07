@@ -4,11 +4,12 @@ import { botInput, groupInput, teamInput, delegationInput, actionInput, tool, ty
 import { accounts, findTools, ownedAccount } from "./composio.server";
 import { runAgentLoop, type LoopEvent } from "./agentLoop.server";
 import { agentPrompt } from "./prompt";
-import { routineInput, routineTitleInput, routineGoalInput, libraryNameInput, nextRoutineRun, nextMinuteRoutineRun, firstRoutineRun, routineScheduleInput, validTimeZone, documentInput } from "./content";
+import { routineInput, routineTitleInput, routineGoalInput, libraryNameInput, nextRoutineRun, nextMinuteRoutineRun, firstRoutineRun, routineScheduleInput, validTimeZone, documentInput, extractScheduleFromText, routineScheduleMismatch } from "./content";
 import { evaluate } from "mathjs";
 import { callRequestId, requestsCall } from "@/lib/calls/callLifecycle";
 import { extraTools } from "./extraTools.server";
 import { apifyTools } from "./apifyTools.server";
+import { redactSecrets } from "@/lib/secrets";
 
 type Context = { db: SupabaseClient; userId: string; botId: string | null; conversationId: string; primary: boolean; emit: (e: LoopEvent) => void; signal: AbortSignal; poll: () => Promise<string[]>; delegation?: boolean; origin?: string; timeZone?: string };
 const str = { type: "string" };
@@ -117,14 +118,17 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     if (sent.error) throw new Error(/row-level security|policy/i.test(sent.error.message) ? `Messages to @${username} are blocked.` : sent.error.message);
     return JSON.stringify({ sent: true, to: `@${username}`, thread_id: opened.data, message_id: sent.data.id });
   });
-  add("read_vault", "Read the user's Vault: saved card labels (holder, last 4 digits, expiry and what the user allows you to use each card for), website logins (site and username only) and contact info. Passwords, full card numbers and security codes are never stored here; if the user shares them in chat for a task, use them for that task. Respect each card's allowed use.", { kind: { type: "string", enum: ["all", "card", "login", "contact"] } }, [], async (args) => {
+  add("read_vault", "Read the user's Vault: saved card labels (holder, last 4 digits, expiry and what the user allows you to use each card for), website logins (site and username only) and contact info. Passwords, full card numbers and security codes are never stored here and must never be asked for or accepted in chat — use the secure sign-in flow instead. Respect each card's allowed use.", { kind: { type: "string", enum: ["all", "card", "login", "contact"] } }, [], async (args) => {
     const { kind } = z.object({ kind: z.enum(["all", "card", "login", "contact"]).default("all") }).parse(args ?? {});
     let request = db.from("vault_items").select("id,kind,title,detail,holder,expiry,ai_usage").eq("user_id", userId).order("created_at", { ascending: false }).limit(100);
     if (kind !== "all") request = request.eq("kind", kind);
     const rows = checked(await request) as Array<{ kind: string; title: string; detail: string; holder: string | null; expiry: string | null; ai_usage: string | null }>;
     return JSON.stringify({ items: rows.map((r) => r.kind === "card" ? { kind: "card", name: r.title, holder: r.holder, last4: r.detail, expiry: r.expiry, allowed_use: r.ai_usage || "Not specified — ask before using" } : { kind: r.kind, title: r.title, detail: r.detail }), empty: !rows.length });
   });
-  add("list_routines", "List the user's saved routines, intervals and execution errors.", {}, [], async () => JSON.stringify(checked(await db.from("agent_routines").select("id,title,goal,interval_minutes,interval_hours,active,next_run_at,last_error").eq("user_id", userId))));
+  add("list_routines", "List the user's saved routines, intervals and execution errors. schedule_mismatch means the saved next run cannot match the weekday/time named in the routine's own title or goal — fix it with update_routine and an explicit time_of_day.", {}, [], async () => {
+    const rows = checked(await db.from("agent_routines").select("id,title,goal,interval_minutes,interval_hours,active,next_run_at,last_error").eq("user_id", userId)) as Array<{ title: string; goal: string; interval_hours: number; next_run_at: string }>;
+    return JSON.stringify((rows || []).map((r) => ({ ...r, schedule_mismatch: (r.interval_hours === 24 || r.interval_hours === 168) && routineScheduleMismatch(`${r.title} ${r.goal}`, r.interval_hours, r.next_run_at) })));
+  });
   const schedule = { time_of_day: { type: "string", description: "Clock time HH:MM (24h) in the user's time zone, e.g. 09:00. Use whenever the user names a time." }, day_of_week: { type: "integer", minimum: 0, maximum: 6, description: "Weekly only: 0=Sunday … 6=Saturday" }, timezone: { type: "string", description: "IANA zone; omit to use the user's device time zone" } };
   const scheduled = async () => (await import("./schedulerAuth.server")).isSchedulerConfigured();
   const firstRun = (minutes: number | undefined, hours: 24 | 168, when: { time_of_day?: string | undefined; day_of_week?: number | undefined; timezone?: string | undefined }) => {
@@ -135,23 +139,65 @@ export function workspaceTools(ctx: Context): AgentTool[] {
   const ownRoutine = async (id: string) => checked(await db.from("agent_routines").select("id,title,goal,interval_minutes,interval_hours,active,next_run_at").eq("id", id).eq("user_id", userId).single());
   add("create_routine", "Save a recurring task: every N minutes (interval_minutes, min 5), daily (interval_hours:24) or weekly (168). Always use a clean title of EXACTLY 4 words and a goal/description of EXACTLY 6 words in the user's language. For a named time pass time_of_day (and day_of_week for weekly) so it runs at that clock time in the user's time zone. User goal is the authorization boundary: never add external actions. Report next_run_at_local from the result. Explain recurring usage costs.", { title: { type: "string", description: "Exactly 4 clear words" }, goal: { type: "string", description: "Exactly 6 clear words" }, interval_hours: { type: "integer", enum: [24, 168] }, interval_minutes: { type: "integer", minimum: 5, maximum: 10080 }, ...schedule }, ["title", "goal"], async (args) => {
     const input = routineInput.parse(args);
-    const when = routineScheduleInput.parse(args);
+    const parsedWhen = routineScheduleInput.parse(args);
+    // A routine that names a weekday/time in its own text must run at that
+    // schedule — never silently fall back to creation time + interval.
+    const derived = extractScheduleFromText(`${input.title} ${input.goal}`);
+    if (derived.day_of_week !== undefined && !parsedWhen.time_of_day && !derived.time_of_day) {
+      throw new Error("This routine names a weekday but no clock time. Pass time_of_day (HH:MM, e.g. 09:00) so it runs at the right time.");
+    }
+    const when = {
+      time_of_day: parsedWhen.time_of_day ?? derived.time_of_day,
+      day_of_week: parsedWhen.day_of_week ?? derived.day_of_week,
+      timezone: parsedWhen.timezone,
+    };
     const firstAt = firstRun(input.interval_minutes, input.interval_hours, when);
-    const row = checked(await db.from("agent_routines").insert({ ...input, schedule_anchor_at: firstAt, user_id: userId, conversation_id: ctx.conversationId, next_run_at: firstAt } as never).select("id,title,next_run_at").single());
+    const tz = when.timezone || ctx.timeZone || null;
+    const payload = { ...input, schedule_anchor_at: firstAt, user_id: userId, conversation_id: ctx.conversationId, next_run_at: firstAt, ...(tz ? { time_zone: tz } : {}) };
+    let row: any;
+    try {
+      row = checked(await db.from("agent_routines").insert(payload as never).select("id,title,next_run_at").single());
+    } catch (error) {
+      // The time_zone column only exists after the 2026-12-07 RLS migration; the routine must still save without it.
+      if (!tz || !/time_zone|column/i.test(error instanceof Error ? error.message : "")) throw error;
+      const { time_zone: _dropped, ...legacy } = payload as Record<string, unknown>;
+      row = checked(await db.from("agent_routines").insert(legacy as never).select("id,title,next_run_at").single());
+    }
     return JSON.stringify({ saved: true, ...row, next_run_at_local: localTime(row.next_run_at, when.timezone), scheduler_configured: await scheduled() });
   });
   add("update_routine", "Change an existing routine (title, goal, interval, time of day, weekday). New titles must be EXACTLY 4 words and new goals/descriptions EXACTLY 6 words. Use this — never create a second routine — when the user reschedules. Only say it changed if this returns updated:true.", { id: str, title: { type: "string", description: "Exactly 4 clear words" }, goal: { type: "string", description: "Exactly 6 clear words" }, interval_hours: { type: "integer", enum: [24, 168] }, interval_minutes: { type: "integer", minimum: 5, maximum: 10080 }, ...schedule }, ["id"], async (args) => {
     const id = z.object({ id: z.string().uuid() }).parse(args).id;
     const current = await ownRoutine(id);
     const patch = z.object({ title: routineTitleInput.optional(), goal: routineGoalInput.optional(), interval_hours: z.union([z.literal(24), z.literal(168)]).optional(), interval_minutes: z.number().int().min(5).max(10080).optional() }).parse(args);
-    const when = routineScheduleInput.parse(args);
+    const parsedWhen = routineScheduleInput.parse(args);
+    // Re-derive the schedule from the (new or current) title/goal text, so an
+    // existing routine whose anchor was computed without its named weekday/time
+    // is repaired when it is next updated.
+    const derived = extractScheduleFromText(`${patch.title ?? current.title} ${patch.goal ?? current.goal}`);
+    const when = {
+      time_of_day: parsedWhen.time_of_day ?? derived.time_of_day,
+      day_of_week: parsedWhen.day_of_week ?? derived.day_of_week,
+      timezone: parsedWhen.timezone,
+    };
     const hours = (patch.interval_hours ?? current.interval_hours ?? 24) as 24 | 168;
     const minutes = patch.interval_hours && !patch.interval_minutes ? undefined : (patch.interval_minutes ?? current.interval_minutes ?? undefined);
     const timingChanged = patch.interval_hours !== undefined || patch.interval_minutes !== undefined || when.time_of_day !== undefined || when.day_of_week !== undefined;
+    if (timingChanged && derived.day_of_week !== undefined && !when.time_of_day) {
+      throw new Error("This routine names a weekday but no clock time. Pass time_of_day (HH:MM, e.g. 09:00) so it runs at the right time.");
+    }
     const update: Record<string, unknown> = { ...patch, ...(patch.interval_hours && !patch.interval_minutes ? { interval_minutes: null } : {}) };
-    if (timingChanged) { update["next_run_at"] = firstRun(minutes, hours, when); update["schedule_anchor_at"] = update["next_run_at"]; }
+    const tz = when.timezone || ctx.timeZone || null;
+    if (timingChanged) { update["next_run_at"] = firstRun(minutes, hours, when); update["schedule_anchor_at"] = update["next_run_at"]; if (tz) update["time_zone"] = tz; }
     if (!Object.keys(update).length) throw new Error("Nothing to change");
-    const row = checked(await db.from("agent_routines").update(update as never).eq("id", id).eq("user_id", userId).select("id,title,interval_minutes,interval_hours,active,next_run_at").single());
+    let row: any;
+    try {
+      row = checked(await db.from("agent_routines").update(update as never).eq("id", id).eq("user_id", userId).select("id,title,interval_minutes,interval_hours,active,next_run_at").single());
+    } catch (error) {
+      // The time_zone column only exists after the 2026-12-07 RLS migration; the update must still apply without it.
+      if (!tz || !update["time_zone"] || !/time_zone|column/i.test(error instanceof Error ? error.message : "")) throw error;
+      const { time_zone: _dropped, ...legacy } = update;
+      row = checked(await db.from("agent_routines").update(legacy as never).eq("id", id).eq("user_id", userId).select("id,title,interval_minutes,interval_hours,active,next_run_at").single());
+    }
     return JSON.stringify({ updated: true, ...row, next_run_at_local: localTime(row.next_run_at, when.timezone), scheduler_configured: await scheduled() });
   });
   add("delete_routine", "Permanently delete one of the user's routines. Only say it was deleted if this returns deleted:true.", { id: str }, ["id"], async (args) => {
@@ -205,7 +251,7 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     const group = input.group_id ? checked(await db.from("bot_groups").select("id,name,coordinator_id,bot_group_members(bot_id)").eq("id", input.group_id).eq("owner_id", userId).single()) : null;
     if (group && !group.bot_group_members.some((m: any) => m.bot_id === bot.id)) throw new Error("Bot is not a member of this group");
     const conversation = checked(await db.from("conversations").insert({ user_id: userId, bot_id: bot.id, title: input.task.slice(0, 60) }).select("id").single());
-    checked(await db.from("messages").insert({ user_id: userId, conversation_id: conversation.id, bot_id: bot.id, role: "user", content: input.task }));
+    checked(await db.from("messages").insert({ user_id: userId, conversation_id: conversation.id, bot_id: bot.id, role: "user", content: redactSecrets(input.task).text }));
     const subctx = { ...ctx, botId: bot.id, conversationId: conversation.id, primary: false, delegation: true };
     const transcript: LoopEvent[] = [];
     const subEmit = (event: LoopEvent) => {
@@ -249,37 +295,6 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     }
     const request = checked(await supabaseAdmin.from("agent_action_requests").insert({ user_id: userId, conversation_id: ctx.conversationId, account_id: account.id, tool_slug: input.tool_slug, arguments: input.arguments as never }).select("id").single());
     return JSON.stringify({ type: "ceyo.widget", widget: "integration_approval", data: { id: request.id, app: account.app, account: account.label, action: input.tool_slug, arguments: input.arguments } });
-  });
-  add("wallet_overview", "Read the user's own crypto wallet: receive addresses per network and current balances. Never reveals keys.", {}, [], async () => {
-    const { getOrCreateWallet, walletBalances } = await import("@/lib/wallet/wallet.server");
-    const addresses = await getOrCreateWallet(userId);
-    const balances = await walletBalances(addresses) as Record<string, number>;
-    const ids = Object.keys(balances);
-    const { WALLET_TOKENS: listed } = await import("@/pages/wallet/walletTokens");
-    const priceOf = (id: string) => listed.find((t) => t.id === id)?.priceId ?? id;
-    let prices: Record<string, { usd?: number; usd_24h_change?: number }> = {};
-    try { prices = await (await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${[...new Set(ids.map(priceOf))].join(",")}&vs_currencies=usd&include_24hr_change=true`, { signal: AbortSignal.timeout(8000) })).json(); } catch { /* prices optional */ }
-    const assets = ids.map((id) => { const amount = Number(balances[id]) || 0; const price = prices[priceOf(id)]?.usd ?? null; const change = prices[priceOf(id)]?.usd_24h_change ?? null; return { id, amount, usd: price === null ? null : amount * price, change24h: change }; });
-    const total = assets.reduce((n, a) => n + (a.usd || 0), 0);
-    const delta = assets.reduce((n, a) => n + (a.usd && a.change24h ? a.usd - a.usd / (1 + a.change24h / 100) : 0), 0);
-    return JSON.stringify({ type: "ceyo.widget", widget: "wallet_balance", data: { totalUsd: total, changeUsd24h: delta, assets: assets.filter((a) => a.amount > 0), empty: !assets.some((a) => a.amount > 0) }, addresses });
-  });
-  add("wallet_propose_send", "Show a confirmation card to send crypto from the user's wallet. Nothing is sent until the user taps Confirm. token is one of: bitcoin, ethereum, solana, binancecoin, tether (USDT on Ethereum), usd-coin (USDC on Base), the-open-network, polygon-ecosystem-token, arbitrum, avalanche-2, tron, tether-tron (USDT on Tron). A 0.5% platform fee applies.", { token: str, to: str, amount: { type: "number" }, note: str }, ["token", "to", "amount"], async (args) => {
-    const { WALLET_TOKENS } = await import("@/pages/wallet/walletTokens");
-    const input = z.object({ token: z.string(), to: z.string().min(20).max(120), amount: z.number().positive(), note: z.string().max(300).optional() }).parse(args);
-    const t = WALLET_TOKENS.find((x) => x.id === input.token);
-    if (!t) throw new Error("Unsupported token");
-    return JSON.stringify({ type: "ceyo.widget", widget: "wallet_approval", data: { id: crypto.randomUUID(), action: "send", token: t.id, symbol: t.symbol, network: undefined, chain: t.network, to: input.to.trim(), amount: input.amount, note: input.note }, instruction: "Card shown; tell the user to review and tap Confirm." });
-  });
-  add("wallet_propose_trade", "Show a confirmation card to buy or sell a crypto asset or tokenized stock (CoinGecko id, e.g. bonk, pepe, apple-xstock) using the network's main coin (SOL, ETH, BNB, POL, AVAX, TON; bitcoin is bought with ETH; toncoin with USDT). Buy amount is in the main coin; sell amount is in the asset. Nothing trades until the user taps Confirm. 0.5% platform fee applies.", { coingecko_id: str, side: { type: "string", enum: ["buy", "sell"] }, amount: { type: "number" }, note: str }, ["coingecko_id", "side", "amount"], async (args) => {
-    const { tradeTarget } = await import("@/pages/wallet/walletTokens");
-    const input = z.object({ coingecko_id: z.string().regex(/^[a-z0-9-]{1,100}$/), side: z.enum(["buy", "sell"]), amount: z.number().positive(), note: z.string().max(300).optional() }).parse(args);
-    const r = await fetch(`https://api.coingecko.com/api/v3/coins/${input.coingecko_id}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false`);
-    if (!r.ok) throw new Error("Asset not found");
-    const info = await r.json() as { symbol?: string; platforms?: Record<string, string> };
-    const target = tradeTarget(info.platforms, input.coingecko_id);
-    if (!target) throw new Error("This asset can't be traded in the wallet ");
-    return JSON.stringify({ type: "ceyo.widget", widget: "wallet_approval", data: { id: crypto.randomUUID(), action: "trade", network: target.network, token: target.token, pay: target.pay, paySym: target.paySym, label: target.label, symbol: (info.symbol || "").toUpperCase(), side: input.side, amount: input.amount, note: input.note }, instruction: "Card shown; tell the user to review and tap Confirm." });
   });
   add("ask_user", "Ask a necessary clarifying question with choices.", { question: str, options: { type: "array", items: str }, allow_free_text: { type: "boolean" } }, ["question"], async () => "Question shown. Wait for the user's answer before further dependent actions.");
   add("update_plan", "Display task progress with concrete steps.", { title: str, steps: { type: "array", items: { type: "object", properties: { title: str, status: str } } } }, ["title", "steps"], async () => "Plan updated.");

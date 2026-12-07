@@ -1,5 +1,5 @@
 /** @doc Serverless endpoint powering Deep Research web lookups (keys live in Supabase, never in the client). */
-import { webSearch } from "../search/webSearchCore";
+import { webSearch } from "../search/webSearchCore.server";
 import { apiHeaders } from "../api/authenticateRequest";
 import { guardApiRequest, guardResponse } from "../api/apiGuard";
 

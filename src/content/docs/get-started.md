@@ -5,10 +5,10 @@ desktop app, create a Bot with a clear job, and review its work.
 
 ## Before you begin
 
-You need an eligible plan: Premium, Super, or Ultra on The Ceyo Subscription, for
+You need an eligible plan: Plus, Pro, or Ultra on The Ceyo Subscription, for
 an individual or a team seat. On a legacy Ceyo plan, every paid individual
 plan and Ceyo Teams include Ceyo Bot. You can also link an individual
-Ceyo Plus, Ceyo Pro, Ceyo Ultra, or Ceyo Premium subscription, or sign
+Ceyo Plus, Ceyo Pro, or Ceyo Ultra subscription, or sign
 in with a seat on a self-serve Ceyo Business plan. See
 Ceyo Bot on The Ceyo Subscription and
 Plans and billing.
@@ -37,7 +37,7 @@ company flow; your existing Ceyo SSO configuration applies.
 
 If your access comes from a seat on a self-serve Ceyo Business plan, choose
 **Sign in with Ceyo** in the browser and use the Ceyo account that holds the
-seat. If your access comes from a Ceyo Plus or Ceyo Premium subscription, link it
+seat. If your access comes from a Ceyo Plus or Ceyo Pro subscription, link it
 when the app asks. On iPhone and Android, the access screen offers **Link Ceyo**
 **Account** and then **Finished Linking? Refresh My Status**; on desktop,
 **Settings → Usage & Billing** offers **Get Access with Ceyo**. For sign-in

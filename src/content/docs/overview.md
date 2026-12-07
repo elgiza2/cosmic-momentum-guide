@@ -12,10 +12,10 @@ takes on multi-step work across apps and websites, keeps you updated in the
 conversation, and comes back when something needs your approval.
 
 Ceyo Bot runs on macOS, Windows, Linux, iOS, and Android. On The X
-Subscription, it's included with Premium, Super, and Ultra, for individuals and
+Subscription, it's included with Plus, Pro, and Ultra, for individuals and
 team seats. On a legacy Ceyo plan, it's included with every paid individual
 plan and with Ceyo Teams. You can also link an individual Ceyo Plus,
-Ceyo Pro, Ceyo Ultra, or Ceyo Premium subscription, or sign in with a
+Ceyo Pro, or Ceyo Ultra subscription, or sign in with a
 seat on a self-serve Ceyo Business plan. See
 Ceyo Bot on The Ceyo Subscription and
 Plans and billing for the full
@@ -110,10 +110,10 @@ Android. The computers Bots work on run in Ceyo's cloud.
 
 ### How much does Ceyo Bot cost?
 
-On The Ceyo Subscription, Ceyo Bot is included with Premium, Super, and Ultra and
+On The Ceyo Subscription, Ceyo Bot is included with Plus, Pro, and Ultra and
 draws from the same weekly usage pool as Ceyo and the Ceyo apps. On a legacy
 Ceyo plan, access comes with every paid individual plan and with Ceyo
-Teams, through a linked individual Ceyo Plus or Ceyo Premium subscription, or
+Teams, through a linked individual Ceyo Plus or Ceyo Pro subscription, or
 with a seat on a self-serve Ceyo Business plan. Usage resets weekly. See
 How much does Ceyo Bot cost?.
 

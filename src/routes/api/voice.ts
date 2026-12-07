@@ -8,7 +8,7 @@ async function handle(request: Request) {
   if (request.method === "POST") {
     try { await checkUsageAvailable(auth.db); } catch (error) { return usageFailure(error); }
   }
-  const key = await (await import("@/lib/keys/providerKey")).getProviderKey("cartesia");
+  const key = await (await import("@/lib/keys/providerKey.server")).getProviderKey("cartesia");
   if (!key) return Response.json({ error: "Cartesia is not connected" }, { status: 503 });
   try {
     const { voiceCatalogue, generateSpeech } = await import("@/lib/audio/cartesia.server");

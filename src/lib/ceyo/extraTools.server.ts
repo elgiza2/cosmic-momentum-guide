@@ -47,16 +47,31 @@ export function extraTools(ctx?: { db: SupabaseClient; userId: string; origin?: 
       await call("deleteWebhook", { drop_pending_updates: false });
       const updates = (await call("getUpdates", { timeout: 0, limit: 100 })) as any[];
       let replied = 0, last = 0;
+      const sent: { chat_id: number; message_id: number }[] = [];
       for (const u of updates) {
         last = Math.max(last, u.update_id);
         const m = u.message;
         if (!m?.chat?.id) continue;
-        if (input.reply_all || /^\/start\b/.test(m.text || "")) { await call("sendMessage", { chat_id: m.chat.id, text: input.reply_text }); replied++; }
+        if (input.reply_all || /^\/start\b/.test(m.text || "")) {
+          // S6/B15: keep the message id of every reply as verifiable proof.
+          const res = (await call("sendMessage", { chat_id: m.chat.id, text: input.reply_text })) as { message_id?: number };
+          if (typeof res?.message_id === "number") sent.push({ chat_id: m.chat.id, message_id: res.message_id });
+          replied++;
+        }
       }
       if (last) await call("getUpdates", { offset: last + 1, limit: 1, timeout: 0 });
-      return JSON.stringify({ processed: updates.length, replied });
+      return JSON.stringify({ processed: updates.length, replied, sent, note: "Share the message ids with the user as proof of each reply; never claim a send without them." });
     }
-    return clip(JSON.stringify(await call(input.method, input.params || {})));
+    const result = await call(input.method, input.params || {});
+    // S6/B15: a send must return verifiable evidence — message id and, when
+    // the chat is public, a t.me link — so the agent can prove it in chat
+    // instead of claiming "sent ✅" with nothing to show.
+    if (/^send(?!ChatAction)/.test(input.method) && result && typeof result === "object" && typeof (result as { message_id?: unknown }).message_id === "number") {
+      const r = result as { message_id: number; chat?: { id?: number; username?: string; title?: string; type?: string } };
+      const link = r.chat?.username ? `https://t.me/${r.chat.username}/${r.message_id}` : null;
+      return JSON.stringify({ sent: true, method: input.method, message_id: r.message_id, chat_id: r.chat?.id ?? null, chat: r.chat?.title || r.chat?.username || r.chat?.type || null, message_link: link, note: "Give the user the message id (and link, when present) as proof the message was sent; never claim a send without it." });
+    }
+    return clip(JSON.stringify(result));
   });
 
   if (ctx) {

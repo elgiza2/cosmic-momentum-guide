@@ -39,7 +39,7 @@
 .agent-hub *, .agent-hub *::before, .agent-hub *::after { box-sizing: border-box; }
 .agent-hub button, .agent-hub input, .agent-hub textarea, .agent-hub select { font: inherit; }
 .agent-hub button { -webkit-tap-highlight-color: transparent; }
-.agent-hub button:focus-visible, .agent-hub input:focus-visible, .agent-hub textarea:focus-visible, .agent-hub select:focus-visible { outline: 2px solid var(--hub-muted); outline-offset: 2px; }
+.agent-hub button:focus-visible, .agent-hub input:focus-visible, .agent-hub textarea:focus-visible, .agent-hub select:focus-visible, .agent-hub a:focus-visible, .agent-hub [role="tab"]:focus-visible { outline: 2px solid var(--hub-muted); outline-offset: 2px; }
 .agent-hub ::selection { background: color-mix(in oklab, var(--hub-accent) 30%, transparent); }
 
 /* Home */
@@ -265,9 +265,10 @@
 /* Search */
 .hub-search-overlay { position: absolute; z-index: 100; inset: 0; display: flex; flex-direction: column; background: var(--hub-bg); animation: hub-search-in .2s ease both; }
 @keyframes hub-search-in { from { opacity: 0; transform: translateY(8px); } }
-.hub-search-filters { display: flex; flex: none; gap: 7px; overflow-x: auto; padding: max(18px, env(safe-area-inset-top)) 18px 14px; scrollbar-width: none; }
+.hub-search-filters { display: flex; flex: none; gap: 7px; overflow-x: auto; padding: max(18px, env(safe-area-inset-top)) 18px 14px; scrollbar-width: none; scroll-snap-type: x proximity; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%); }
+[dir="rtl"] .hub-search-filters { -webkit-mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 28px), transparent 100%); }
 .hub-search-filters::-webkit-scrollbar { display: none; }
-.hub-search-filters button { flex: none; padding: 8px 13px; border: 1px solid var(--hub-line); border-radius: 999px; background: var(--hub-surface-soft); color: var(--hub-muted); font-size: 11px; cursor: pointer; }
+.hub-search-filters button { flex: none; padding: 8px 13px; border: 1px solid var(--hub-line); border-radius: 999px; background: var(--hub-surface-soft); color: var(--hub-muted); font-size: 11px; cursor: pointer; scroll-snap-align: start; }
 .hub-search-filters button[data-active="true"] { background: var(--hub-ink); color: var(--hub-bg); }
 .hub-search-results { width: 100%; max-width: 750px; flex: 1; overflow-y: auto; margin: 0 auto; padding: 5px 17px 110px; }
 .hub-search-row { display: flex; width: 100%; align-items: center; gap: 13px; padding: 12px 8px; border: 0; border-bottom: 1px solid var(--hub-line); background: transparent; color: var(--hub-ink); text-align: start; cursor: pointer; }
@@ -464,3 +465,16 @@ html[data-theme="light"] .agent-hub {
 .hub-apps-menu .hub-menu-glyph[data-tone="pink"]{color:#ff5fa8!important}
 .hub-menu-glyph[data-tone="violet"]{background:linear-gradient(160deg,#b79bff,#6d3df5)}
 .hub-apps-menu .hub-menu-glyph[data-tone="violet"]{color:#a888ff!important}
+
+/* B11: People stays visible in bot-profile/chat views. On phones the home
+   list is hidden once content opens, so the persistent copy below the main
+   content area shows the People section there instead. On desktop it stays
+   hidden because the home list already shows People. */
+.hub-people-persistent { display: none; }
+@media (max-width: 860px) {
+  .agent-hub[data-content-open="true"] { display: flex; flex-direction: column; }
+  .agent-hub[data-content-open="true"] .hub-content { flex: 1 1 auto; min-height: 0; height: auto; }
+  .agent-hub[data-content-open="true"] .hub-content .hub-chat,
+  .agent-hub[data-content-open="true"] .hub-content .cx-sub { height: 100%; }
+  .agent-hub[data-content-open="true"] .hub-people-persistent { display: block; flex: none; height: 232px; overflow-y: auto; border-top: 1px solid var(--hub-line-strong); background: var(--hub-bg); }
+}

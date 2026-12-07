@@ -1,5 +1,6 @@
 import { pairingCode, pairingHash, shortCode, privateSender, telegramUpdate } from "./security";
 import { telegramRequest } from "@/lib/keys/telegram.server";
+import { redactSecrets } from "@/lib/secrets";
 
 /** Called only after the route verifies Telegram's secret. No identity supplied by message text is trusted. */
 export async function receiveTelegram(raw: unknown, token: string, origin: string) {
@@ -54,7 +55,7 @@ export async function receiveTelegram(raw: unknown, token: string, origin: strin
       const update = await db.from("channel_identities").update({ conversation_id: conversationId }).eq("id", identity.id).eq("user_id", identity.user_id);
       if (update.error) throw new Error("Connection unavailable");
     }
-    const saved = await db.from("messages").insert({ id: deliveryId, user_id: identity.user_id, bot_id: bot.id, conversation_id: conversationId, role: "user", content: message.text, metadata: { channel: "telegram" } });
+    const saved = await db.from("messages").insert({ id: deliveryId, user_id: identity.user_id, bot_id: bot.id, conversation_id: conversationId, role: "user", content: redactSecrets(message.text).text, metadata: { channel: "telegram" } });
     if (saved.error) throw new Error("Message unavailable");
     const [history, memories] = await Promise.all([
       db.from("messages").select("role,content,created_at,metadata").eq("conversation_id", conversationId).eq("user_id", identity.user_id).order("created_at", { ascending: false }).limit(30),

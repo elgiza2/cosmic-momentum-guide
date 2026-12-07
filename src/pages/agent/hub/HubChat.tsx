@@ -60,8 +60,6 @@ import { BotAvatar, HubSpinner, type HubLang } from "./HubParts";
 import { readReactions, writeReactions, REACTIONS } from "./chatPrefs";
 import { AttachMenu } from "./AttachMenu";
 import { IntegrationApprovalCard } from "@/components/agent/IntegrationApprovalCard";
-import { WalletApprovalCard } from "@/components/agent/WalletApprovalCard";
-import { WalletBalanceCard } from "@/components/agent/WalletBalanceCard";
 import { SocialResultsCard } from "@/components/agent/SocialResultsCard";
 import { BrowserHandoffCard } from "@/components/agent/BrowserHandoffCard";
 import { readTextAttachment } from "@/lib/ceyo/content";
@@ -635,7 +633,14 @@ export function HubChat({
         onPointerCancel={() => { swipeStart.current = null; setSwipe(0); }}
       >
         {empty && !s.running && !starting ? (
-          <div className="cx-empty">{(s.loading || starting) && <HubSpinner label={ar ? "لحظة…" : "One moment…"} />}</div>
+          <div className="cx-empty">{(s.loading || starting) && (
+            <div className="flex w-full flex-col gap-3 p-4" role="status" aria-label={ar ? "جارٍ تحميل المحادثة…" : "Loading conversation…"}>
+              <div className="h-10 w-3/4 animate-pulse rounded-2xl bg-muted" />
+              <div className="h-10 w-1/2 animate-pulse self-end rounded-2xl bg-muted" />
+              <div className="h-16 w-5/6 animate-pulse rounded-2xl bg-muted" />
+              <span className="text-center text-sm text-muted-foreground">{ar ? "لحظة…" : "One moment…"}</span>
+            </div>
+          )}</div>
         ) : (
           <div className="cx-column" style={{ transform: swipe ? `translateX(${ar ? -swipe : swipe}px)` : undefined, transition: swipe ? "none" : undefined }}>
             {s.loading && !bubbles.length && <HubSpinner label={ar ? "بنحمّل الرسائل…" : "Loading messages…"} />}
@@ -710,10 +715,8 @@ export function HubChat({
                           if (card.kind === "widget") {
                             const d = (card.data || {}) as Record<string, any>;
                             if (card.name === "connect_app") return <ConnectAppsCard key={card.id} apps={readConnectApps(d)} title={d.title || d.question} ar={ar} onAuthorize={(app) => void connectInline(app)} />;
-                            if (card.name === "wallet_balance") return <WalletBalanceCard key={card.id} data={d} ar={ar} />;
                             if (card.name === "social_results") return <SocialResultsCard key={card.id} data={d} ar={ar} />;
                             if (card.name === "browser_handoff") return <BrowserHandoffCard key={card.id} id={card.id} data={d} onDone={(msg) => { void s.sendInternal(msg); }} />;
-                            if (card.name === "wallet_approval") return <WalletApprovalCard key={card.id} data={d} />;
                             if (card.name === "integration_approval") return <IntegrationApprovalCard key={card.id} data={d} ar={ar} onDone={() => window.dispatchEvent(new Event("ceyo-action-completed"))} onApproved={(msg) => { void s.sendInternal(msg); }} />;
                             if (card.name === "secret" || card.name === "api_key") return <SecretCard key={card.id} name={String(d.name || d.title || "API key")} ar={ar} onOpen={() => nav("/settings/vault")} />;
                             if (card.name === "question" || card.name === "option_picker") {

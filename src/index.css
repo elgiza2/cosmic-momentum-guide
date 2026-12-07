@@ -927,7 +927,7 @@ button[data-slides-preview-button] svg,
     --secondary: 0 0% 17%;
     --secondary-foreground: 0 0% 94%;
     --muted: 0 0% 17%;
-    --muted-foreground: 0 0% 62%;       /* readable grey */
+    --muted-foreground: 0 0% 72%;       /* readable grey */
     --accent: 0 0% 20%;
     --accent-foreground: 0 0% 96%;
     --destructive: 0 78% 66%;           /* readable red on dark surfaces */
@@ -3861,7 +3861,7 @@ select,
     --primary-foreground: 0 0% 5%;
     --secondary: 0 0% 12%;
     --muted: 0 0% 11%;
-    --muted-foreground: 0 0% 58%;
+    --muted-foreground: 0 0% 72%;
     --accent: 0 0% 13%;
     --border: 0 0% 15%;
     --input: 0 0% 15%;

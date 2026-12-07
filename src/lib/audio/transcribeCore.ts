@@ -1,5 +1,5 @@
 /** Server-only speech-to-text through the owner's existing Deepgram provider. */
-import { getProviderKey } from "@/lib/keys/providerKey";
+import { getProviderKey } from "@/lib/keys/providerKey.server";
 import { transcribeOriginalRecording } from "./recordingTranscription.server";
 
 export interface TranscribeResult {

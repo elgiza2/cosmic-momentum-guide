@@ -1,5 +1,5 @@
 /** Competitor data for the /compare pages. Feature flags describe each product's main offering (not every add-on). */
-export type Feature = "cloudComputer" | "browser" | "telegram" | "integrations" | "voice" | "routines" | "teams" | "wallet" | "memory" | "code";
+export type Feature = "cloudComputer" | "browser" | "telegram" | "integrations" | "voice" | "routines" | "teams" | "memory" | "code";
 export type Tool = { slug: string; name: string; maker: string; kind: string; about: string; bestFor: string; has: Feature[] };
 
 export const FEATURE_LABELS: Record<Feature, string> = {
@@ -10,7 +10,6 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   voice: "Live voice calls with your AI",
   routines: "Scheduled tasks every minute, day or week",
   teams: "Team of specialist bots working together",
-  wallet: "Built-in crypto wallet",
   memory: "Long-term memory across chats",
   code: "Writes and runs code for you",
 };
