@@ -5,7 +5,7 @@
  * - every HTML response gets the host's X-Robots-Tag (the Android shell and private
  *   web-app screens stay out of search results).
  */
-import { landingRedirect, requestHostOrigin, robotsTagFor, surfaceFor } from "@/config/domains";
+import { bare, isPublicPath, landingRedirect, requestHostOrigin, robotsTagFor, surfaceFor } from "@/config/domains";
 
 const NON_PAGE = /^\/(api|_|lovable|@|src|node_modules|assets)(\/|$)|\/[^/]+\.[a-z0-9]+$/i;
 
@@ -13,6 +13,18 @@ export async function landingHostResponse(request: Request): Promise<Response | 
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const { url, host } = requestHostOrigin(request);
   if (surfaceFor(host) !== "landing") return null;
+  // Duplicate-domain canonicalisation: ceyo.app serves the exact same landing
+  // as ceyo.si with no redirect, so search engines see two copies of every
+  // public page. Public pages on ceyo.app 301 to the same path on ceyo.si
+  // (the canonical host). App screens are NOT redirected here — they keep
+  // their existing 302 to the web app below. matra.ceyo.app is excluded —
+  // it carries marketer attribution (?ref=matra) that a bare host redirect
+  // would drop. Asset and API paths (NON_PAGE) are left alone: they are not
+  // indexable pages.
+  const h = bare(host);
+  if ((h === "ceyo.app" || h === "www.ceyo.app") && isPublicPath(url.pathname)) {
+    return Response.redirect(`https://ceyo.si${url.pathname}${url.search}`, 301);
+  }
   if (url.pathname === "/") {
     const m = await import("@/components/landing/serveLanding.server");
     const { isPageLang } = await import("@/components/landing/localePages");

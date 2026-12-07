@@ -469,7 +469,10 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
         if (s) s.status = f.ok ? "done" : "error";
         const p = payloadOf(f.result);
         if (p?.type === "ceyo.file" && typeof p.id === "string") {
-          t.cards.push({ kind: "file", id: p.id, name: String(p.name || "File") });
+          // Carry the payload through: the chat card needs mime/url to preview
+          // an image without guessing its kind from the file name (agent names
+          // often have no extension at all).
+          t.cards.push({ kind: "file", id: p.id, name: String(p.name || "File"), mime: typeof p.mime === "string" ? p.mime : undefined, url: typeof p.url === "string" ? p.url : undefined, size: typeof p.size === "number" ? p.size : undefined });
         }
         if (p?.type === "megsy.agent_proposal") {
           const proposal = agentProposalSchema.safeParse(p.proposal);

@@ -14,11 +14,12 @@ interface SEOHeadProps {
   emitLandingAlternates?: boolean;
 }
 
-// The apex domain permanently redirects to www. Canonicals and alternates must
-// use the final 200 URL so Google sees a canonical/redirect match.
-const SITE_URL = "/";
-const DEFAULT_IMAGE =
-  "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/fae3cd77-3f99-4a10-8225-ba5e64510390/id-preview-b1f21eef--70a3240c-12ec-46ff-99ea-54f772181a95.lovable.app-1772787005803.png";
+// Canonicals and alternates use absolute URLs: the current origin in the
+// browser (so each host canonicalises to itself), https://ceyo.si during
+// server rendering. The old "/" value produced protocol-relative canonicals
+// like "//auth".
+const SITE_URL = typeof window !== "undefined" && window.location.origin ? window.location.origin : "https://ceyo.si";
+const DEFAULT_IMAGE = "https://ceyo.si/app-icon-512.png";
 
 const SEOHead = ({
   title,

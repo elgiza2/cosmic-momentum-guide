@@ -6,7 +6,7 @@ import { assignAgentVoices, type AgentVoiceSettings, type RecordingOrigin } from
 import type { Voice } from "@/lib/audio/voiceSchema";
 import { readEventStream } from "./readEventStream";
 import { isInternalMessage } from "./internalMessages";
-import { botTimelineIds } from "./botTimeline";
+import { newestTimelineIds } from "./botTimeline";
 import { readSetting } from "@/pages/ceyo/settingsStorage";
 
 export type AgentColor = "aurora" | "ocean" | "ember" | "mint" | "sun" | "rose" | "mono";
@@ -405,20 +405,33 @@ export const agentApi = {
   },
   events: async (id: string) => {
     const user = await uid();
-    const { data: current, error: currentError } = await db.from("conversations").select("id,bot_id,group_id,created_at").eq("id", id).eq("user_id", user).single();
+    // The conversation row and the channel list are independent: fetch them in
+    // parallel instead of one round trip after the other.
+    const [{ data: current, error: currentError }, { data: channels, error: channelError }] = await Promise.all([
+      db.from("conversations").select("id,bot_id,group_id,created_at").eq("id", id).eq("user_id", user).single(),
+      db.from("channel_identities").select("conversation_id").eq("user_id", user),
+    ]);
     if (currentError) fail(currentError);
-    const { data: channels, error: channelError } = await db.from("channel_identities").select("conversation_id").eq("user_id", user);
     if (channelError) fail(channelError);
     const channelIds = new Set<string>((channels || []).map((c: any) => c.conversation_id));
     let threadIds = [id];
     if (current.bot_id && !channelIds.has(id)) {
+      // Only the latest 150 messages are ever shown, and 150 messages span at
+      // most 150 threads, so the bot timeline only needs its newest threads.
+      // The old code paged through EVERY conversation of this bot from the
+      // oldest one up — an unbounded sequential scan that made opening a
+      // well-used bot chat take many seconds on a cold load. Scan newest-first
+      // and stop as soon as enough threads are collected (one page in practice).
+      const MAX_TIMELINE_THREADS = 200;
       const rows: any[] = [];
       for (let offset = 0; ; offset += 500) {
-        const { data: page, error } = await db.from("conversations").select("id,bot_id,group_id,created_at").eq("user_id", user).eq("bot_id", current.bot_id).order("created_at").order("id").range(offset, offset + 499);
+        const { data: page, error } = await db.from("conversations").select("id,bot_id,group_id,created_at").eq("user_id", user).eq("bot_id", current.bot_id).order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + 499);
         if (error) fail(error);
-        rows.push(...page); if (page.length < 500) break;
+        rows.push(...page);
+        if (page.length < 500) break;
+        if (newestTimelineIds(rows, current.bot_id, current.group_id, channelIds, MAX_TIMELINE_THREADS).length >= MAX_TIMELINE_THREADS) break;
       }
-      threadIds = botTimelineIds(rows, current.bot_id, current.group_id, channelIds);
+      threadIds = newestTimelineIds(rows, current.bot_id, current.group_id, channelIds, MAX_TIMELINE_THREADS);
     }
     const data: any[] = [];
     // Only the latest HISTORY_LIMIT messages are loaded: reading a bot's whole history (with

@@ -21,7 +21,9 @@ export async function downloadSavedFile(ref: { id?: string; name: string }) {
     const artifact = await loadArtifact(ref.id).catch(() => null);
     if (artifact) return saveBlob(artifact.blob, artifact.name || base);
   }
-  const art = ref.id ? null : (await supabase.from("agent_artifacts").select("id").eq("name", base).order("created_at", { ascending: false }).limit(1).maybeSingle()).data;
+  // An id that resolves to nothing (e.g. a "file:<path>" pseudo-id from a chat
+  // card) must not skip the by-name lookup: fall through to it instead.
+  const art = (await supabase.from("agent_artifacts").select("id").eq("name", base).order("created_at", { ascending: false }).limit(1).maybeSingle()).data;
   if (art) { const artifact = await loadArtifact(art.id); if (artifact) return saveBlob(artifact.blob, artifact.name || base); }
   const query = supabase.from("agent_documents").select("content,mime,name");
   const { data } = await (ref.id ? query.eq("id", ref.id) : query.eq("name", base).order("created_at", { ascending: false }).limit(1)).maybeSingle();

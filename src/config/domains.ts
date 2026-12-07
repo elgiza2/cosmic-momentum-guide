@@ -17,7 +17,7 @@ const withRef = (host: string, url: string) => {
 
 const PUBLIC_PATHS = /^\/(terms|privacy|subscription-terms|about|contact|cookies|security|docs|pricing|compare|countries|sitemap\.xml|en|ar|es|fr|de|pt|ru|tr|hi|zh)(\/|$)/;
 
-const bare = (host: string) => host.toLowerCase().replace(/:\d+$/, "").replace(/^www\./, "");
+export const bare = (host: string) => host.toLowerCase().replace(/:\d+$/, "").replace(/^www\./, "");
 
 export function surfaceFor(host: string): Surface {
   const h = bare(host);
