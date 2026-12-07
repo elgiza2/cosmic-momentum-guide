@@ -4,7 +4,7 @@ import orbCss from "@/styles/agent.css?raw";
 import skyPainting from "@/assets/landing/sky-painting.jpg";
 import { LANDING_COPY } from "./landingContent";
 import type { PageLang as LandingLang } from "./localePages";
-import { PLAN_PRICES } from "@/lib/payments/plans";
+import { PLAN_DAILY_TOKEN_LIMITS, PLAN_PRICES } from "@/lib/payments/plans";
 import { LANG_NAMES, PAGE_LANGS, countryName, type Country } from "./localePages";
 import { LANDING_I18N } from "./landingI18n";
 import { COUNTRY_PROFILES } from "./countryProfiles";
@@ -27,30 +27,30 @@ type Extra = Record<string, string>;
 export const LANDING_EXTRA: Record<string, Extra> = {
   en: {
     plansTitle: "Plans for your next project",
-    plansBody: "Every plan starts with a 3-day free trial: up to 1,000,000 tokens a day. Link a card to start; your plan is charged only when the trial ends, unless you cancel.",
+    plansBody: "The free plan gives you 50,000 tokens a day with one bot, no card needed. Paid plans raise the daily limit: Plus 250,000, Pro 500,000, Ultra 1,000,000 tokens a day.",
     note: "Prices in USD. Local currency and payment methods are shown at checkout. Every plan is also available yearly.",
     month: "/month", yearly: "or ${p}/year, billed annually", monthly: "Billed monthly",
-    choose: "Start 3-day free trial", trial: "3-day free trial",
-    pricingEyebrow: "Plans and free trial", pricingBody: "See everything Ceyo bots can do and pick a plan. Try any plan free for 3 days.",
+    choose: "Start free", dailyTokens: "{n} tokens a day",
+    pricingEyebrow: "Plans and free plan", pricingBody: "See everything Ceyo bots can do and pick a plan. Start free — 50,000 tokens a day, no card needed.",
     inCountry: "Ceyo in {c}",
     countryBody: "Personal AI bots for people and teams in {c}. Each bot has its own cloud computer, browses the web, writes code and keeps working while your phone is off.",
-    title: "Ceyo — Your Personal Bots and Group Chats", pricingTitle: "Ceyo Pricing — Plans and 3-day free trial",
+    title: "Ceyo — Your Personal Bots and Group Chats", pricingTitle: "Ceyo Pricing — Plans and free plan",
     countryTitle: "Ceyo in {c} — Personal AI bots and agents",
-    desc: "Ceyo personal bots work on complete projects with their own cloud computers, specialist teams, 1,000+ app connections and calls. 3-day free trial.",
+    desc: "Ceyo personal bots work on complete projects with their own cloud computers, specialist teams, 1,000+ app connections and calls. Free plan: 50,000 tokens a day, no card needed.",
     elsewhere: "Ceyo around the world", languages: "Languages", pricingMenu: "Pricing",
   },
   ar: {
     plansTitle: "باقات لمشروعك الجاي",
-    plansBody: "كل باقة بتبدأ بتجربة مجانية 3 أيام: لحد مليون توكن في اليوم. اربط كارتك عشان تبدأ، والباقة بتتخصم بس لما التجربة تخلص، إلا لو لغيت.",
+    plansBody: "الباقة المجانية بتديك 50,000 توكن في اليوم مع روبوت واحد، من غير بطاقة. الباقات المدفوعة بترفع الحد اليومي: Plus بـ 250,000، وPro بـ 500,000، وUltra بـ 1,000,000 توكن في اليوم.",
     note: "الأسعار بالدولار. العملة المحلية وطرق الدفع بتظهر وقت الدفع. كل الباقات متاحة كمان باشتراك سنوي.",
     month: "/شهريًا", yearly: "أو ${p} في السنة", monthly: "بيتجدد شهريًا",
-    choose: "ابدأ التجربة المجانية 3 أيام", trial: "تجربة مجانية 3 أيام",
-    pricingEyebrow: "الباقات والتجربة المجانية", pricingBody: "اتعرف على كل اللي روبوتات Ceyo تقدر تعمله واختار باقتك. جرّب أي باقة مجانًا 3 أيام.",
+    choose: "ابدأ مجانًا", dailyTokens: "{n} توكن في اليوم",
+    pricingEyebrow: "الباقات والباقة المجانية", pricingBody: "اتعرف على كل اللي روبوتات Ceyo تقدر تعمله واختار باقتك. ابدأ مجانًا — 50,000 توكن في اليوم، من غير بطاقة.",
     inCountry: "Ceyo في {c}",
     countryBody: "روبوتات ذكاء اصطناعي شخصية للأفراد والفرق في {c}. كل روبوت ليه كمبيوتر سحابي خاص، بيتصفح النت ويكتب كود ويكمل شغله حتى وموبايلك مقفول.",
-    title: "Ceyo — روبوتاتك الشخصية ومجموعاتك", pricingTitle: "أسعار Ceyo — الباقات والتجربة المجانية 3 أيام",
+    title: "Ceyo — روبوتاتك الشخصية ومجموعاتك", pricingTitle: "أسعار Ceyo — الباقات والباقة المجانية",
     countryTitle: "Ceyo في {c} — روبوتات ووكلاء ذكاء اصطناعي شخصية",
-    desc: "روبوتات Ceyo الشخصية بتخلّص مشاريع كاملة بكمبيوتر سحابي لكل روبوت، وفرق متخصصة، وربط بأكتر من 1000 تطبيق ومكالمات. تجربة مجانية 3 أيام.",
+    desc: "روبوتات Ceyo الشخصية بتخلّص مشاريع كاملة بكمبيوتر سحابي لكل روبوت، وفرق متخصصة، وربط بأكتر من 1000 تطبيق ومكالمات. الباقة المجانية: 50,000 توكن في اليوم، من غير بطاقة.",
     elsewhere: "Ceyo حول العالم", languages: "اللغات", pricingMenu: "الأسعار",
   },
 };
@@ -73,7 +73,7 @@ export function buildLandingHtml(o: LandingOptions): string {
     const p = PLAN_PRICES[tier];
     const name = tier[0].toUpperCase() + tier.slice(1);
     const href = o.appLink(`/auth?mode=signup&plan=${tier}&interval=monthly`);
-    return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(t.trial)} · ${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><a class="btn" href="${esc(href)}">${esc(t.choose)}</a></article>`;
+    return `<article class="price-plan"><h3>${name}</h3><p class="price">$${p.monthly}<span>${t.month}</span></p><p class="annual">${esc(fill(t.dailyTokens ?? "{n} tokens a day", "n", PLAN_DAILY_TOKEN_LIMITS[tier].toLocaleString("en-US")))} · ${esc(p.yearly ? fill(t.yearly, "p", p.yearly) : t.monthly)}</p><a class="btn" href="${esc(href)}">${esc(t.choose)}</a></article>`;
   }).join("");
   const rows = copy.rows.map((r) => `<article class="story-row reveal"><h3>${orb(r.color, 34, "hello")}${esc(r.title)}</h3><div><p>${esc(r.body)}</p></div></article>`).join("");
   const colors = ["aurora", "ocean", "mint", "ember", "sun", "rose"];
@@ -81,7 +81,7 @@ export function buildLandingHtml(o: LandingOptions): string {
 
   let html = template
     .replace("Plans for your next project", esc(t.plansTitle))
-    .replace("Choose an active subscription to start working with Ceyo. There is no free usage.", esc(t.plansBody))
+    .replace("Start free — 50,000 tokens a day with one bot, no card needed. Paid plans raise the daily limit.", esc(t.plansBody))
     .replace(/Prices in USD\. Available checkout methods[^<]*/, esc(t.note))
     .replace('<a href="#pricing">Pricing</a>', `<a href="#pricing">${esc(t.pricingMenu)}</a>`);
 

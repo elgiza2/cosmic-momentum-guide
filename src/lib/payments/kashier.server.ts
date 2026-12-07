@@ -57,7 +57,7 @@ export async function usdToEgp(usd: number) {
 
 // B4: the quote endpoint fires up to 6 times per plans page (3 tiers x 2
 // intervals). Share one FX fetch across concurrent quotes and reuse the rate
-// for 5 minutes. Display only — order/trial/charge paths keep the live fetch
+// for 5 minutes. Display only — order/charge paths keep the live fetch
 // above, so settlement pricing is unchanged.
 const egpRateCache: { rate: number; at: number; pending: Promise<number> | null } = { rate: 0, at: 0, pending: null };
 async function egpRate(): Promise<number> {
@@ -98,25 +98,6 @@ export async function createKashierOrder(userId: string, tier: string, interval:
     orderId, merchantId, amount, currency, hash, discountPercent: order.discount_percent, endpoint: FEP,
     webhookUrl: `${origin}/api/public/kashier-webhook`,
     redirect: `${origin}${gift ? "/settings/gift-cards" : "/settings/plans"}?order=${orderId}`,
-  };
-}
-
-/** Card check that starts the one-time web trial: $1 (charged as its EGP equivalent), card saved for the charge when the trial ends. */
-export const TRIAL_CHECK_USD = 1;
-export async function startKashierTrial(userId: string, tier: string, interval: string, origin: string) {
-  if (priceOf(tier, interval) === null) throw new Error("This plan is not available");
-  const { merchantId, apiKey } = await keys();
-  const amount = await usdToEgp(TRIAL_CHECK_USD);
-  const currency = "EGP";
-  const orderId = `ceyo_trial_${crypto.randomUUID().replace(/-/g, "")}`;
-  const { error } = await db().rpc("begin_card_trial", { p_user: userId, p_order: orderId, p_tier: tier, p_interval: interval, p_amount: amount });
-  if (error) throw new Error(/already/i.test(error.message) ? error.message : "The free trial could not start");
-  // Saving the card requires the customer reference inside the signed hash.
-  const hash = await hmacHex(apiKey, `/?payment=${merchantId}.${orderId}.${amount}.${currency}.${userId}`);
-  return {
-    orderId, merchantId, amount, currency, hash, endpoint: FEP, saveCard: true as const,
-    webhookUrl: `${origin}/api/public/kashier-webhook`,
-    redirect: `${origin}/settings/plans?order=${orderId}`,
   };
 }
 
@@ -200,7 +181,9 @@ export async function handleKashierWebhook(raw: string, signature: string) {
       await db().from("payment_orders").update({ status: "failed" }).eq("id", orderId).eq("status", "pending");
       return { ok: true as const, status: 200 };
     }
-    // A trial card check never grants a plan: it starts the trial and schedules the first charge.
+    // Legacy: a trial card check from before the trial was removed never grants a plan;
+    // it settles the in-flight $1 check and schedules the first charge. No new trial
+    // orders are created anymore, but deleting this branch would strand already-paid checks.
     if (order.method === "trial_card") {
       const card = savedCardFrom(data);
       await db().rpc("start_card_trial", { p_order: orderId, p_token: card.token, p_agreement: card.agreement, p_masked: card.masked });
@@ -213,7 +196,8 @@ export async function handleKashierWebhook(raw: string, signature: string) {
   return { ok: true as const, status: 200 };
 }
 
-/** Charge saved cards whose trial or period has ended (called by the private scheduler). */
+/** Charge saved cards whose period has ended (called by the private scheduler).
+ * Also settles first charges for card trials started before the trial was removed. */
 export async function chargeDueCards(origin: string) {
   const { merchantId, apiKey } = await keys();
   const { data: due, error } = await db().rpc("claim_due_card_charges");

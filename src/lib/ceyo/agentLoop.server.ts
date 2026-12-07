@@ -462,10 +462,10 @@ export async function runAgentLoop(
       }
     }
     // The model stream dropped mid-step: nothing from this step was shown yet, so redo it (at most twice) instead of failing the reply.
-    // Free-trial daily token limit: provider-reported usage, or a 4-characters-per-token estimate when absent.
+    // Free plan's daily token limit: provider-reported usage, or a 4-characters-per-token estimate when absent.
     if (opts.usageOwner) {
       const estimate = Math.ceil((JSON.stringify(messages).length + text.length + calls.reduce((a, c) => a + c.args.length, 0)) / 4);
-      void (await import("./usage.server")).recordTrialTokens(opts.usageOwner, stepTokens || estimate).catch(() => {});
+      void (await import("./usage.server")).recordDailyTokens(opts.usageOwner, stepTokens || estimate).catch(() => {});
     }
     if (dropped) {
       // Text already on screen cannot be silently redone; keep it and let the user continue.

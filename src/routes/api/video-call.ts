@@ -18,7 +18,7 @@ async function handle(request: Request) {
   let isPaid: boolean;
   let hasAccess: boolean;
   try { ({ isPaid, hasAccess } = await getUsageStatus(auth.db)); } catch (error) { return usageFailure(error); }
-  // Trial accounts get the limited one-minute call; full-length calls stay on paid plans.
+  // Free-plan accounts get the limited one-minute call; full-length calls stay on paid plans.
   if (!hasAccess) return Response.json({ error: "Subscribe to start video calls.", code: "subscription_required" }, { status: 402, headers: noStore });
   const parsed = input.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid call" }, { status: 400, headers: noStore });

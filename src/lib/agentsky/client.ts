@@ -335,6 +335,15 @@ export const agentApi = {
   },
   createAgent: async (a: { name: string; description: string; prompt: string; color: AgentColor; voiceSettings?: AgentVoiceSettings }) => {
     const user = await uid();
+    // Free plan includes one bot; paid plans can add more. (The server tools enforce
+    // the same rule; this is the direct UI path, which bypasses the agent loop.)
+    const [{ getActiveSubscriptionPlan }, { FREE_BOT_LIMIT }] = await Promise.all([import("@/lib/effectivePlan"), import("@/lib/ceyo/usage")]);
+    const plan = await getActiveSubscriptionPlan(user);
+    if (!plan?.isPaid) {
+      const { count, error: countError } = await db.from("bots").select("id", { count: "exact", head: true }).eq("owner_id", user);
+      if (countError) fail(countError);
+      if ((count ?? 0) >= FREE_BOT_LIMIT) throw new AgentApiError(400, "bot_limit", "The free plan includes one bot. Subscribe to add more bots.");
+    }
     const { data, error } = await db.from("bots").insert({ owner_id: user, ...agentInput(a) }).select("*").single();
     if (error) fail(error);
     return { agent: toAgent(data, null) };

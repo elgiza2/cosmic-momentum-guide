@@ -1,5 +1,5 @@
 /** Shared pieces for the per-country landing pages: types, escaping, SEO head, fonts, pricing data and footer. */
-import { PLAN_PRICES } from "@/lib/payments/plans";
+import { PLAN_DAILY_TOKEN_LIMITS, PLAN_PRICES } from "@/lib/payments/plans";
 
 export type CountryData = {
   code: string; lang: string; name: string; nameEn: string; nameAr: string; city: string; dir: "ltr" | "rtl";
@@ -34,7 +34,45 @@ export function headline(d: CountryData, tag = "em") {
   return a && h.includes(a) ? h.replace(a, `<${tag}>${a}</${tag}>`) : h;
 }
 
-export const PLANS = (["plus", "pro", "ultra"] as const).map((tier) => ({ tier, name: tier[0].toUpperCase() + tier.slice(1), price: PLAN_PRICES[tier].monthly ?? 0, popular: tier === "pro" }));
+export const PLANS = (["plus", "pro", "ultra"] as const).map((tier) => ({ tier, name: tier[0].toUpperCase() + tier.slice(1), price: PLAN_PRICES[tier].monthly ?? 0, popular: tier === "pro", daily: PLAN_DAILY_TOKEN_LIMITS[tier] }));
+
+/** Per-plan daily token limit, in the page's own language (English when untranslated). */
+const DAILY_TOKENS: Record<string, string> = {
+  en: "{n} tokens a day", ar: "{n} توكن في اليوم", fr: "{n} jetons par jour", es: "{n} tokens al día", pt: "{n} tokens por dia",
+  ru: "{n} токенов в день", de: "{n} Token pro Tag", it: "{n} token al giorno", nl: "{n} tokens per dag", tr: "günde {n} token",
+  uk: "{n} токенів на день", pl: "{n} tokenów dziennie", ro: "{n} tokenuri pe zi", cs: "{n} tokenů denně", el: "{n} token την ημέρα",
+  hi: "प्रतिदिन {n} टोकन", zh: "每天 {n} 个词元", ja: "1日{n}トークン", ko: "하루 {n} 토큰", fa: "{n} توکن در روز",
+  he: "{n} אסימונים ביום", sv: "{n} token per dag", da: "{n} tokens om dagen", fi: "{n} tokenia päivässä", no: "{n} tokens per dag",
+  id: "{n} token per hari", ms: "{n} token sehari", bg: "{n} токена на ден", hr: "{n} tokena dnevno", sr: "{n} токена дневно",
+  hu: "napi {n} token", sk: "{n} tokenov denne", sl: "{n} žetonov na dan", et: "{n} tokenit päevas", lv: "{n} žetonu dienā",
+  lt: "{n} žetonų per dieną", vi: "{n} token mỗi ngày", th: "{n} โทเคนต่อวัน", bn: "প্রতিদিন {n} টোকেন", ur: "روزانہ {n} ٹوکن",
+  sw: "token {n} kwa siku", af: "{n} tokens per dag", ca: "{n} tokens al dia", eu: "eguneko {n} token", gl: "{n} tokens ao día",
+  cy: "{n} tocyn y dydd", ga: "{n} comhartha in aghaidh an lae", mt: "{n} token kuljum", is: "{n} tákn á dag",
+  sq: "{n} tokenë në ditë", mk: "{n} токени дневно", hy: "օրական {n} թոքեն", ka: "დღეში {n} ტოკენი",
+  az: "gündə {n} token", bs: "{n} tokena dnevno",
+};
+export function dailyTokensText(lang: string, tokens: number): string {
+  return (DAILY_TOKENS[lang] ?? DAILY_TOKENS.en).replace("{n}", tokens.toLocaleString("en-US"));
+}
+
+/** "Start free" in the page's own language (English when untranslated). */
+const START_FREE: Record<string, string> = {
+  en: "Start free", ar: "ابدأ مجانًا", fr: "Commencer gratuitement", es: "Empezar gratis", pt: "Começar grátis",
+  ru: "Начать бесплатно", de: "Kostenlos starten", it: "Inizia gratis", nl: "Gratis starten", tr: "Ücretsiz başla",
+  uk: "Почати безкоштовно", pl: "Zacznij za darmo", ro: "Începe gratuit", cs: "Začít zdarma", el: "Ξεκινήστε δωρεάν",
+  hi: "निःशुल्क शुरू करें", zh: "免费开始", ja: "無料で始める", ko: "무료로 시작하기", fa: "شروع رایگان",
+  he: "התחל בחינם", sv: "Börja gratis", da: "Start gratis", fi: "Aloita ilmaiseksi", no: "Start gratis",
+  id: "Mulai gratis", ms: "Mula percuma", bg: "Започнете безплатно", hr: "Započni besplatno", sr: "Почни бесплатно",
+  hu: "Kezdés ingyen", sk: "Začať zadarmo", sl: "Začni brezplačno", et: "Alusta tasuta", lv: "Sākt bez maksas",
+  lt: "Pradėti nemokamai", vi: "Bắt đầu miễn phí", th: "เริ่มใช้ฟรี", bn: "বিনামূল্যে শুরু করুন", ur: "مفت شروع کریں",
+  sw: "Anza bure", af: "Begin gratis", ca: "Comença gratis", eu: "Hasi doan", gl: "Comezar gratis",
+  cy: "Dechrau am ddim", ga: "Tosaigh saor in aisce", mt: "Ibda b'xejn", is: "Byrja ókeypis",
+  sq: "Fillo falas", mk: "Започни бесплатно", hy: "Սկսել անվճար", ka: "დაიწყე უფასოდ",
+  az: "Pulsuz başla", bs: "Započni besplatno",
+};
+export function startFreeText(lang: string): string {
+  return START_FREE[lang] ?? START_FREE.en;
+}
 
 /** Google font for scripts that Latin display fonts cannot draw. */
 const SCRIPT_FONTS: Record<string, string> = {
