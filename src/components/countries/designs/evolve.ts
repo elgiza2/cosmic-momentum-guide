@@ -1,5 +1,5 @@
 /** Design "Evolve": one full-bleed viewport over a moving landmark photo, dot-matrix headline, pill nav and a stats row; dark sections below. */
-import { type Ctx, esc, img, ui, PLANS, dailyTokensText, startFreeText, faqList, doc, footer } from "../shared";
+import { type Ctx, esc, img, ui, PLANS, dailyUsageText, startFreeText, faqList, doc, footer } from "../shared";
 
 export function evolve(ctx: Ctx) {
   const { d } = ctx;
@@ -52,7 +52,7 @@ h1{font-family:var(--fd);font-weight:400;font-size:clamp(28px,6.2vw,80px);letter
 <section class="sec" id="uses"><p class="k">// ${esc(ui(d, "usesTitle", "Use cases"))}</p><h2 class="rv">${esc(d.audience)}</h2><div class="uses">${d.uses.map((u, i) => `<div class="rv"><i>${String(i + 1).padStart(2, "0")}</i><b>${esc(u.t)}</b><p>${esc(u.d)}</p></div>`).join("")}</div></section>
 <section class="sec"><p class="k">// ${esc(ui(d, "chaptersTitle", "A day with Ceyo"))}</p><div class="tl">${d.chapters.map((c) => `<div class="rv"><span>${esc(c.k)}</span><b>${esc(c.t)}</b><p>${esc(c.d)}</p></div>`).join("")}</div></section>
 <section class="sec" id="pricing"><p class="k">// ${esc(ui(d, "pricing", "Pricing"))}</p><h2 class="rv">${esc(ui(d, "pricingTitle", "Plans"))}</h2><p class="rv" style="color:#a5a5a5;margin-top:16px;max-width:60ch;line-height:1.6">${esc(ui(d, "pricingBody", ""))}</p>
-<div class="plans">${PLANS.map((p) => `<article class="plan rv${p.popular ? " pop" : ""}"><h3>${p.name}${p.popular ? `<em>${esc(ui(d, "popular", "Most popular"))}</em>` : ""}</h3><div class="pr">$${p.price}<span>${esc(ui(d, "perMonth", "/month"))}</span></div><p>${esc(dailyTokensText(d.lang, p.daily))}</p><a class="cta" href="${esc(ctx.signup(p.tier))}">${esc(startFreeText(d.lang))}</a></article>`).join("")}</div>
+<div class="plans">${PLANS.map((p) => `<article class="plan rv${p.popular ? " pop" : ""}"><h3>${p.name}${p.popular ? `<em>${esc(ui(d, "popular", "Most popular"))}</em>` : ""}</h3><div class="pr">$${p.price}<span>${esc(ui(d, "perMonth", "/month"))}</span></div><p>${esc(dailyUsageText(d.lang))}</p><a class="cta" href="${esc(ctx.signup(p.tier))}">${esc(startFreeText(d.lang))}</a></article>`).join("")}</div>
 <div class="steps">${d.steps.map((s, i) => `<div class="rv"><b>${i + 1} · ${esc(s.t)}</b><p>${esc(s.d)}</p></div>`).join("")}</div></section>
 <section class="sec" id="faq"><p class="k">// ${esc(ui(d, "faq", "FAQ"))}</p><h2 class="rv">${esc(ui(d, "faqTitle", "Questions"))}</h2>${faqList(d)}</section>
 <section class="end"><img src="${esc(img(d, 1).src)}" alt="${esc(img(d, 1).alt)}" loading="lazy"><div><h2 class="rv">${esc(ui(d, "ctaTitle", ""))}</h2><p class="rv">${esc(ui(d, "ctaBody", ""))}</p><a class="cta rv" href="${esc(ctx.signup())}">${esc(startFreeText(d.lang))}</a></div></section>

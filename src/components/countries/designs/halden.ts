@@ -1,5 +1,5 @@
 /** Design "Halden": white page with a bowl-shaped glow that floods the screen, letter-reveal statement, dark split with a landmark photo. */
-import { type Ctx, esc, img, ui, headline, PLANS, dailyTokensText, startFreeText, faqList, doc, footer, flagAccent, mix } from "../shared";
+import { type Ctx, esc, img, ui, headline, PLANS, dailyUsageText, startFreeText, faqList, doc, footer, flagAccent, mix } from "../shared";
 
 export function halden(ctx: Ctx) {
   const { d } = ctx;
@@ -62,7 +62,7 @@ h1{top:21.5vh;font-weight:400;font-size:clamp(34px,4.65vw,70px);line-height:1.06
 <section class="split" id="uses"><div class="l"><p class="kick">${esc(ui(d, "usesTitle", "Use cases"))}</p><h2 id="dh">${esc(d.audience)}</h2><div class="uses">${d.uses.map((u) => `<div class="use rv"><b>${esc(u.t)}</b><p>${esc(u.d)}</p></div>`).join("")}</div></div><div class="r"><img src="${esc(img(d, 0).src)}" alt="${esc(img(d, 0).alt)}" loading="lazy"><span class="cap">${esc(img(d, 0).alt)}</span></div></section>
 <section class="band" id="story"><p class="kick">${esc(ui(d, "chaptersTitle", "A day with Ceyo"))}</p><h2 class="rv">${esc(d.city)} · ${esc(d.name)}</h2><div class="chap">${d.chapters.map((c) => `<div class="rv"><small>${esc(c.k)}</small><b>${esc(c.t)}</b><p>${esc(c.d)}</p></div>`).join("")}</div></section>
 <section class="band" id="pricing" style="background:linear-gradient(180deg,#fff,${mix(rim, "#ffffff", 0.5)})"><p class="kick">${esc(ui(d, "pricing", "Pricing"))}</p><h2 class="rv">${esc(ui(d, "pricingTitle", "Plans"))}</h2><p class="rv" style="margin-top:16px;color:var(--ink2);max-width:60ch;line-height:1.6">${esc(ui(d, "pricingBody", ""))}</p>
-<div class="plans">${PLANS.map((p) => `<article class="plan rv${p.popular ? " pop" : ""}"><h3>${p.name}${p.popular ? `<span class="tag">${esc(ui(d, "popular", "Most popular"))}</span>` : ""}</h3><div class="price">$${p.price}<span>${esc(ui(d, "perMonth", "/month"))}</span></div><p>${esc(dailyTokensText(d.lang, p.daily))}</p>${btn(startFreeText(d.lang), ctx.signup(p.tier))}</article>`).join("")}</div>
+<div class="plans">${PLANS.map((p) => `<article class="plan rv${p.popular ? " pop" : ""}"><h3>${p.name}${p.popular ? `<span class="tag">${esc(ui(d, "popular", "Most popular"))}</span>` : ""}</h3><div class="price">$${p.price}<span>${esc(ui(d, "perMonth", "/month"))}</span></div><p>${esc(dailyUsageText(d.lang))}</p>${btn(startFreeText(d.lang), ctx.signup(p.tier))}</article>`).join("")}</div>
 <p class="kick" style="margin-top:12vh">${esc(ui(d, "stepsTitle", "How to start"))}</p><div class="steps">${d.steps.map((s, i) => `<div class="rv"><b>${i + 1}. ${esc(s.t)}</b><p>${esc(s.d)}</p></div>`).join("")}</div></section>
 <section class="band" id="faq"><p class="kick">${esc(ui(d, "faq", "FAQ"))}</p><h2 class="rv">${esc(ui(d, "faqTitle", "Questions"))}</h2>${faqList(d)}</section>
 <section class="end"><h2 class="rv" style="font-weight:400;font-size:clamp(30px,3.6vw,56px);letter-spacing:-.035em;line-height:1.06">${esc(ui(d, "ctaTitle", d.h1))}</h2><p class="rv">${esc(ui(d, "ctaBody", d.sub))}</p>${btn(startFreeText(d.lang), ctx.signup(), true)}</section>

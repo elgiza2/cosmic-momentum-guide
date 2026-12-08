@@ -1,5 +1,5 @@
 /** Design "Nectarline": fixed scene that crossfades from a dusk landmark photo to deep violet and a night photo; glass cards, serif accents, a glowing orb that swims with the scroll. */
-import { type Ctx, esc, img, ui, headline, PLANS, dailyTokensText, startFreeText, faqList, doc, footer } from "../shared";
+import { type Ctx, esc, img, ui, headline, PLANS, dailyUsageText, startFreeText, faqList, doc, footer } from "../shared";
 
 export function nectarline(ctx: Ctx) {
   const { d } = ctx;
@@ -43,7 +43,7 @@ em,.serif{font-family:var(--fs);font-style:italic;font-weight:400;letter-spacing
 <section class="sec c" id="studio"><span class="chip rv">${esc(d.name)} · ${esc(d.city)}</span><h2 class="rv" style="margin-top:22px">${headline(d)}</h2><p class="lede rv">${esc(d.manifesto)}</p><div class="row rv" style="justify-content:center"><a class="btn fill" href="${esc(ctx.signup())}">${esc(startFreeText(d.lang))}</a><a class="btn ghost" href="#uses">${esc(ui(d, "features", "Features"))}</a></div>
 <div class="stats rv">${d.highlights.slice(0, 4).map((h, i) => `<div><b>${esc(h)}</b><small>0${i + 1}</small></div>`).join("")}</div></section>
 <section class="sec" id="pricing"><span class="chip rv">${esc(ui(d, "pricing", "Pricing"))}</span><h2 class="rv" style="margin-top:18px">${esc(ui(d, "pricingTitle", "Plans"))}</h2><p class="lede rv">${esc(ui(d, "pricingBody", ""))}</p>
-<div class="packs">${PLANS.map((p) => `<article class="pack glass rv${p.popular ? " pop" : ""}"><h3>${p.name}${p.popular ? `<span class="chip">${esc(ui(d, "popular", "Most popular"))}</span>` : ""}</h3><div class="v">$${p.price}<span>${esc(ui(d, "perMonth", "/month"))}</span></div><p>${esc(dailyTokensText(d.lang, p.daily))}</p><a class="btn ${p.popular ? "fill" : "ghost"}" href="${esc(ctx.signup(p.tier))}">${esc(startFreeText(d.lang))}</a></article>`).join("")}</div>
+<div class="packs">${PLANS.map((p) => `<article class="pack glass rv${p.popular ? " pop" : ""}"><h3>${p.name}${p.popular ? `<span class="chip">${esc(ui(d, "popular", "Most popular"))}</span>` : ""}</h3><div class="v">$${p.price}<span>${esc(ui(d, "perMonth", "/month"))}</span></div><p>${esc(dailyUsageText(d.lang))}</p><a class="btn ${p.popular ? "fill" : "ghost"}" href="${esc(ctx.signup(p.tier))}">${esc(startFreeText(d.lang))}</a></article>`).join("")}</div>
 <div class="steps">${d.steps.map((s, i) => `<div class="rv"><span>0${i + 1}</span><b>${esc(s.t)}</b><p>${esc(s.d)}</p></div>`).join("")}</div></section>
 <section class="sec" id="uses"><span class="chip rv">${esc(ui(d, "usesTitle", "Use cases"))}</span><h2 class="rv" style="margin-top:18px">${esc(d.audience)}</h2><div class="uses">${d.uses.map((u, i) => `<article class="use glass rv"><figure><img src="${esc(img(d, i + 2).src)}" alt="${esc(img(d, i + 2).alt)}" loading="lazy"></figure><div><span class="chip">${esc(img(d, i + 2).alt)}</span><b>${esc(u.t)}</b><p>${esc(u.d)}</p></div></article>`).join("")}</div>
 <div class="tl">${d.chapters.map((c) => `<div class="glass rv"><span class="chip">${esc(c.k)}</span><b>${esc(c.t)}</b><p>${esc(c.d)}</p></div>`).join("")}</div></section>

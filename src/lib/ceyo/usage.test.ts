@@ -1,39 +1,45 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DAILY_LIMIT_MESSAGE, FREE_BOT_LIMIT, FREE_DAILY_TOKEN_LIMIT, NO_ACCESS_MESSAGE, blockedMessage, dailyLimitForPlan, isUsageExhausted, usageMessageText, usagePercent, type UsageStatus } from "./usage";
-import { dailyTokenLimitForPlan } from "@/lib/payments/plans";
+import { DAILY_LIMIT_MESSAGE, FREE_BOT_LIMIT, FREE_DAILY_USD_CAP, NO_ACCESS_MESSAGE, blockedMessage, dailyLimitForPlan, isUsageExhausted, usageMessageText, usagePercent, type UsageStatus } from "./usage";
+import { dailyUsdLimitForPlan, PLAN_DAILY_USD_LIMITS } from "@/lib/payments/plans";
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc } }));
 import { assertBotSlotAvailable, chargeUsage, checkUsageAvailable, usageFailure } from "./usage.server";
 import { createClient } from "@supabase/supabase-js";
-const balance: UsageStatus = { plan: "free", isPaid: false, hasAccess: false, trialActive: false, trialEndsAt: null, trialUsed: false, tokensToday: 0, tokenLimit: 50_000, allowanceUsd: 0.05, spentUsd: 0, remainingUsd: 0.05, stepUsd: 0.01 };
+/** PLACEHOLDER caps (free $2 / Plus $10 / Pro $30 / Ultra $60 per day) — internal only,
+ * to be confirmed by Hamza. Tests pin the placeholder values so a silent change fails loudly. */
+const balance: UsageStatus = { plan: "free", isPaid: false, hasAccess: false, trialActive: false, trialEndsAt: null, trialUsed: false, spentUsd: 0, dailyUsdCap: 2, remainingUsd: 2, stepUsd: 0.01 };
 describe("Usage percentage", () => {
   it.each([10, 20, 50, 70, 90, 100])("reports %i percent without converting it into credits", (percentage) => {
-    expect(usagePercent({ ...balance, spentUsd: 0.05 * percentage / 100 })).toBe(percentage);
+    expect(usagePercent({ ...balance, spentUsd: 2 * percentage / 100 })).toBe(percentage);
   });
-  it("bounds usage at 100 percent", () => { expect(usagePercent({ ...balance, spentUsd: 0.06 })).toBe(100); });
+  it("bounds usage at 100 percent", () => { expect(usagePercent({ ...balance, spentUsd: 2.06 })).toBe(100); });
 });
-describe("Free tier and tiered daily caps", () => {
-  it("caps the free tier at 50,000 tokens a day", () => {
-    expect(FREE_DAILY_TOKEN_LIMIT).toBe(50_000);
-    expect(dailyTokenLimitForPlan("free")).toBe(50_000);
-    expect(dailyTokenLimitForPlan(null)).toBe(50_000);
-    expect(dailyTokenLimitForPlan("unknown-plan")).toBe(50_000);
+describe("Free tier and tiered daily USD caps", () => {
+  it("caps the free tier at $2 of consumption a day (placeholder)", () => {
+    expect(FREE_DAILY_USD_CAP).toBe(2);
+    expect(PLAN_DAILY_USD_LIMITS.free).toBe(2);
+    expect(dailyUsdLimitForPlan("free")).toBe(2);
+    expect(dailyUsdLimitForPlan(null)).toBe(2);
+    expect(dailyUsdLimitForPlan("unknown-plan")).toBe(2);
   });
-  it("raises the daily cap per paid plan", () => {
-    expect(dailyTokenLimitForPlan("plus")).toBe(250_000);
-    expect(dailyTokenLimitForPlan("pro")).toBe(500_000);
-    expect(dailyTokenLimitForPlan("ultra")).toBe(1_000_000);
-    expect(dailyLimitForPlan("pro")).toBe(500_000);
+  it("raises the daily USD cap per paid plan (placeholders)", () => {
+    expect(dailyUsdLimitForPlan("plus")).toBe(10);
+    expect(dailyUsdLimitForPlan("pro")).toBe(30);
+    expect(dailyUsdLimitForPlan("ultra")).toBe(60);
+    expect(dailyLimitForPlan("pro")).toBe(30);
+    expect(PLAN_DAILY_USD_LIMITS).toEqual({ free: 2, plus: 10, pro: 30, ultra: 60 });
   });
   it("limits the free plan to one bot", () => { expect(FREE_BOT_LIMIT).toBe(1); });
   it("blocks with the free-plan message, never a trial message", () => {
     expect(blockedMessage({ ...balance, hasAccess: false })).toBe(NO_ACCESS_MESSAGE);
-    expect(blockedMessage({ ...balance, hasAccess: true, tokensToday: 50_000, tokenLimit: 50_000 })).toBe(DAILY_LIMIT_MESSAGE);
-    expect(blockedMessage({ ...balance, hasAccess: true, tokensToday: 10, tokenLimit: 50_000 })).toBe(NO_ACCESS_MESSAGE);
+    expect(blockedMessage({ ...balance, hasAccess: true, spentUsd: 2, dailyUsdCap: 2 })).toBe(DAILY_LIMIT_MESSAGE);
+    expect(blockedMessage({ ...balance, hasAccess: true, spentUsd: 0.1, dailyUsdCap: 2 })).toBe(NO_ACCESS_MESSAGE);
   });
-  it("translates the usage messages to Arabic and never shows trial text", () => {
+  it("translates the usage messages to Arabic and never shows trial text or token numbers", () => {
     expect(usageMessageText(DAILY_LIMIT_MESSAGE, true)).toContain("بكرة");
-    expect(usageMessageText(NO_ACCESS_MESSAGE, true)).toContain("50,000 توكن");
+    expect(usageMessageText(NO_ACCESS_MESSAGE, true)).toContain("استخدام يومي");
+    expect(usageMessageText(NO_ACCESS_MESSAGE, true)).not.toContain("توكن");
+    expect(usageMessageText(NO_ACCESS_MESSAGE, false)).toContain("daily usage included");
     expect(usageMessageText("Your 3-day free trial has ended. Subscribe to continue.", false)).toBe(NO_ACCESS_MESSAGE);
     expect(usageMessageText("Your 3-day free trial has ended. Subscribe to continue.", true)).not.toContain("تجربة");
   });
@@ -66,7 +72,7 @@ describe("Usage enforcement", () => {
   });
   it("allows an active paid subscription without free allowance", async () => {
     const db = createClient("https://example.supabase.co", "test");
-    vi.spyOn(db, "rpc").mockResolvedValue({ data: { isPaid: true, remainingUsd: 0, stepUsd: 0.01 }, error: null, count: null, status: 200, statusText: "OK" });
+    vi.spyOn(db, "rpc").mockResolvedValue({ data: { isPaid: true, hasAccess: true, remainingUsd: 0, stepUsd: 0.01 }, error: null, count: null, status: 200, statusText: "OK" });
     await expect(checkUsageAvailable(db)).resolves.toBeUndefined();
   });
   it("does not disguise an accounting outage as exhaustion", () => {
@@ -92,9 +98,9 @@ describe("Free plan access (no trial)", () => {
     await expect(checkUsageAvailable(db)).rejects.toThrow("free plan");
   });
 });
-describe("Daily token limit", () => {
+describe("Daily USD cap", () => {
   afterEach(() => vi.clearAllMocks());
-  it("stops a user at the daily limit and says it renews tomorrow", async () => {
+  it("stops a user at the daily cap and says it renews tomorrow", async () => {
     rpc.mockResolvedValue({ data: { ok: false, code: "daily_limit" }, error: null });
     await expect(chargeUsage("owner", "operation")).rejects.toThrow("renews tomorrow");
   });
@@ -104,7 +110,7 @@ describe("Daily token limit", () => {
     await expect(chargeUsage("owner", "operation")).rejects.toThrow("no card needed");
     await expect(chargeUsage("owner", "operation")).rejects.not.toThrow(/link a card|add a card|card required/i);
   });
-  it("treats the daily limit as a usage stop (402), not an outage", () => {
+  it("treats the daily cap as a usage stop (402), not an outage", () => {
     expect(usageFailure(new Error(DAILY_LIMIT_MESSAGE)).status).toBe(402);
   });
 });
