@@ -1,7 +1,14 @@
 import type { RawEvent } from "./client";
 
-/** Reads AgentSky's standing event feed; a caller can end its turn without waiting for socket closure. */
-export async function readEventStream(body: ReadableStream<Uint8Array>, onEvent: (event: RawEvent) => boolean | void) {
+/**
+ * Reads AgentSky's standing event feed; a caller can end its turn without waiting for socket closure.
+ * A dead connection must surface as an error, never a spinner that never ends:
+ * the server sends a keep-alive every 15s, so `stallMs` (default 45s) of silence
+ * means the stream is gone and the caller should recover (check the saved reply,
+ * show a clear note) instead of waiting forever.
+ */
+export async function readEventStream(body: ReadableStream<Uint8Array>, onEvent: (event: RawEvent) => boolean | void, opts: { stallMs?: number } = {}) {
+  const stallMs = opts.stallMs ?? 45_000;
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -15,7 +22,12 @@ export async function readEventStream(body: ReadableStream<Uint8Array>, onEvent:
   };
   try {
     for (;;) {
-      const { value, done } = await reader.read();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const stalled = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`Reply stream stalled (no data for ${Math.round(stallMs / 1000)}s)`)), stallMs); });
+      let read: ReadableStreamReadResult<Uint8Array>;
+      try { read = await Promise.race([reader.read(), stalled]); }
+      finally { clearTimeout(timer); }
+      const { value, done } = read;
       buffer += decoder.decode(value, { stream: !done });
       let separator = /\r?\n\r?\n/.exec(buffer);
       while (separator) {

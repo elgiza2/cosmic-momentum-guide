@@ -23,6 +23,8 @@ import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
 import { isInteractiveHandoff } from "./taskOutcome";
 import { userErrorText } from "@/lib/errors";
+import { promiseTimeout } from "./promiseTimeout";
+export { promiseTimeout };
 /** @doc Bot reply loop: Cerebras streams the answer and may call web tools (Browserbase) several times before it finishes. */
 const CEREBRAS_URL = "https://api.cerebras.ai/v1/chat/completions";
 /** Cerebras fallback model (CoArena keys override it per request). */
@@ -79,22 +81,57 @@ const tools = [
 let bbDownUntil = 0;
 const bbDown = () => Date.now() < bbDownUntil;
 
-/** Lookups must answer fast; the model gets an error string and tries something else. */
-const TOOL_TIMEOUT_MS = 30_000;
-const TOOL_TIMEOUT_OVERRIDES: Record<string, number> = { read_url: 45_000 };
-const TIMED_TOOLS = new Set(["web_search", "news_search", "read_url", "find_person", "read_vault", "grep_code", "code_outline", "find_integration_tools", "list_connected_accounts", "find_tools"]);
-function withToolTimeout(name: string, run: () => Promise<string>): Promise<string> {
+/**
+ * No tool step may spin forever: every tool call gets a hard cap, and the
+ * model receives a timeout error it can recover from (try another source,
+ * continue with what it has) instead of the chat hanging on a spinner.
+ * Fast lookups get 30s; ordinary tools 120s; long media renders 300s;
+ * a nested specialist run 20 min; a long task the user asked to run live
+ * 40 min (its own per-step caps still apply inside).
+ */
+const TOOL_TIMEOUTS_MS: Record<string, number> = {
+  web_search: 30_000,
+  news_search: 30_000,
+  read_url: 45_000,
+  find_person: 30_000,
+  read_vault: 30_000,
+  grep_code: 30_000,
+  code_outline: 30_000,
+  find_integration_tools: 30_000,
+  list_connected_accounts: 30_000,
+  find_tools: 30_000,
+  git: 200_000,
+  create_video_montage: 300_000,
+  create_motion_video: 300_000,
+  create_full_video: 300_000,
+  render_html_video: 300_000,
+  generate_pdf: 300_000,
+  analyze_media: 300_000,
+  inspect_media: 300_000,
+  transcribe_words: 300_000,
+  make_promo_video: 300_000,
+  delegate_to_bot: 1_200_000,
+  start_long_task: 2_400_000,
+};
+export const TOOL_TIMEOUT_DEFAULT_MS = 120_000;
+/** Hard cap for one call of a tool, in ms. Unknown tools get the default. */
+export function toolTimeoutMs(name: string): number {
+  return TOOL_TIMEOUTS_MS[name] ?? TOOL_TIMEOUT_DEFAULT_MS;
+}
+export function withToolTimeout(name: string, run: () => Promise<string>, msOverride?: number): Promise<string> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const ms = TOOL_TIMEOUT_OVERRIDES[name] ?? TOOL_TIMEOUT_MS;
-  const limit = new Promise<string>((_, reject) => { timer = setTimeout(() => reject(new Error(`${name} took longer than ${ms / 1000}s and was stopped. Try a shorter query, another source or a different tool.`)), ms); });
+  const ms = msOverride ?? toolTimeoutMs(name);
+  const limit = new Promise<string>((_, reject) => { timer = setTimeout(() => reject(new Error(`${name} took longer than ${ms / 1000}s and was stopped. Do not retry the same call; continue with what you already have or try a different source.`)), ms); });
   return Promise.race([run(), limit]).finally(() => clearTimeout(timer));
 }
+
+/** Re-exported from ./promiseTimeout (imported above) so tests keep one import site. */
 
 /** One model-stream read that gives up when the provider goes silent (the step is then redone, see `dropped`). */
 // Reasoning deltas count as chunks, so a silent provider is dead, not thinking: cut it fast and move to the next model
 // instead of leaving the user on a spinner for minutes.
-export const STREAM_FIRST_CHUNK_MS = 45_000;
-export const STREAM_STALL_MS = 60_000;
+export const STREAM_FIRST_CHUNK_MS = 20_000;
+export const STREAM_STALL_MS = 30_000;
 async function readWithStall(reader: ReadableStreamDefaultReader<Uint8Array>, ms: number): Promise<ReadableStreamReadResult<Uint8Array>> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const stall = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("model stream stalled")), ms); });
@@ -156,7 +193,7 @@ async function runTool(name: string, args: any, computer: Computer): Promise<str
       if (u) link = decodeURIComponent(u[1]);
       out.push(`- ${strip(m[2])}\n  ${link}\n  ${strip(m[3])}`);
     }
-    return out.join("\n") || "No results for this wording. Retry now with a shorter query, English keywords, or read_url on a likely site.";
+    return out.join("\n") || "No results for this wording. Do not retry the same search; continue with what you already have or open a known page with read_url.";
   }
   if (name === "news_search") return newsSearch(String(args.topic ?? ""), String(args.lang ?? "en"));
   if (name === "read_url") {
@@ -206,12 +243,24 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
   signal.addEventListener("abort", () => { clearTimeout(t); reject(signal.reason); }, { once: true });
 });
 
+/** A model request that never answers must fail fast instead of hanging the
+ * reply until the run's hard stop: 60s for the provider to start responding. */
+export const MODEL_FETCH_TIMEOUT_MS = 60_000;
+/** Combine the run's abort signal with a wall-clock timeout for one fetch. */
+function fetchSignal(signal: AbortSignal, ms: number): { signal: AbortSignal; done: () => void } {
+  const ctrl = new AbortController();
+  const onAbort = () => ctrl.abort(signal.reason);
+  signal.addEventListener("abort", onAbort, { once: true });
+  const timer = setTimeout(() => ctrl.abort(new Error("model request timed out")), ms);
+  return { signal: ctrl.signal, done: () => { clearTimeout(timer); signal.removeEventListener("abort", onAbort); } };
+}
+
 /**
  * Sends one model request. On the per-minute limit (429) it rotates to the next key
  * (CEREBRAS_API_KEY may hold several, comma separated) and otherwise waits the
  * provider's Retry-After before trying again, so the reply continues instead of failing.
  */
-export async function cerebrasRequest(keys: (string | CerebrasKey)[], body: string, signal: AbortSignal, maxWaitMs = 240_000, authorizedBackup = process.env.CEREBRAS_INDEPENDENT_BACKUP_ALLOWED === "true", coarenaModels: string[] = [COARENA_MODEL]): Promise<Response> {
+export async function cerebrasRequest(keys: (string | CerebrasKey)[], body: string, signal: AbortSignal, maxWaitMs = 120_000, authorizedBackup = process.env.CEREBRAS_INDEPENDENT_BACKUP_ALLOWED === "true", coarenaModels: string[] = [COARENA_MODEL]): Promise<Response> {
   if (!keys.length) throw new Error("AI is not configured");
   const coarenaChain = coarenaModels.length ? coarenaModels : [COARENA_MODEL];
   let keyCursor = 0;
@@ -227,9 +276,11 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], body: stri
     const models = compat && key.models?.length ? key.models : coarenaChain;
     const url = compat && key.url ? key.url : coarena ? COARENA_URL : CEREBRAS_URL;
     let res: Response;
+    const fetchCtl = fetchSignal(signal, MODEL_FETCH_TIMEOUT_MS);
     try {
-      res = await fetch(url, { method: "POST", signal, headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" }, body: coarena ? withModel(compat ? withoutProviderExtras(body) : body, models[modelCursor]) : body });
+      res = await fetch(url, { method: "POST", signal: fetchCtl.signal, headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" }, body: coarena ? withModel(compat ? withoutProviderExtras(body) : body, models[modelCursor]) : body });
     } catch (error) {
+      fetchCtl.done();
       // Connection drops ("fetch failed") must not end the reply: try the next model/key, then retry briefly.
       if (signal.aborted) throw error;
       if (coarena && modelCursor + 1 < models.length) { modelCursor++; continue; }
@@ -239,13 +290,15 @@ export async function cerebrasRequest(keys: (string | CerebrasKey)[], body: stri
       keyCursor = 0; modelCursor = 0;
       continue;
     }
+    fetchCtl.done();
     if (res.ok) {
-      if (typeof key !== "string") await markCerebrasUse(key);
+      // Key bookkeeping must never stall a reply: a slow pool write is fire-and-forget.
+      if (typeof key !== "string") void markCerebrasUse(key).catch(() => {});
       return res;
     }
     const failure = classifyProviderFailure(res.status);
     const after = Number(res.headers.get("retry-after"));
-    if (typeof key !== "string" && failure !== "request_error" && !(coarena && modelCursor + 1 < models.length)) await markCerebrasFailure(key, res.status, failure, Number.isFinite(after) && after > 0 ? after : undefined);
+    if (typeof key !== "string" && failure !== "request_error" && !(coarena && modelCursor + 1 < models.length)) void markCerebrasFailure(key, res.status, failure, Number.isFinite(after) && after > 0 ? after : undefined).catch(() => {});
     // CoArena is a separate primary provider: on any non-request failure fall through to the next key (Cerebras) instead of waiting.
     if (coarena) console.warn(`[${compat ? (key as CerebrasKey).name : "coarena"}] ${models[modelCursor]} ${res.status}, falling back: ${(await res.clone().text().catch(() => "")).slice(0, 200)}`);
     // A busy specialist model: try the next model in its chain on the same key before leaving CoArena.
@@ -302,7 +355,9 @@ export async function runAgentLoop(
   const toolCache = new Map<string, Promise<string>>();
   const execOne = (name: string, args: any): Promise<string> => {
     const raw = () => { const extra = extras.find((e) => e.name === name); return extra ? extra.run(args) : runTool(name, args, computer); };
-    const run = () => (TIMED_TOOLS.has(name) ? withToolTimeout(name, raw) : raw());
+    // Every tool runs under its hard cap, so a stuck provider or sandbox
+    // surfaces as a tool error the model can recover from — never a dead spinner.
+    const run = () => withToolTimeout(name, raw);
     if (!CACHEABLE.has(name)) return run();
     const k = name + JSON.stringify(args ?? {});
     if (!toolCache.has(k)) { const p = run(); toolCache.set(k, p); p.catch(() => toolCache.delete(k)); }
@@ -357,7 +412,9 @@ export async function runAgentLoop(
   const seenTools = new Set<string>();
   const allTools = [...tools, ...extras.map((extra) => extra.def)].filter((def: any) => { const name = def?.function?.name; if (!name || seenTools.has(name) || opts.disabledTools?.has(name)) return false; seenTools.add(name); return true; });
   const maxSteps = opts.maxSteps ?? MAX_STEPS;
-  const keys = opts.chatModel ? [] : await getCerebrasKeys();
+  // Key-pool lookup is a Supabase query with no timeout of its own: a hung
+  // pool must fail the reply fast with a clear note, never stall it silently.
+  const keys = opts.chatModel ? [] : await promiseTimeout(getCerebrasKeys(), 15_000, "AI key lookup timed out after 15s");
   if (!opts.chatModel && !keys.length) throw new Error("AI is not configured");
   const messages: Msg[] = [{ role: "system", content: system }, ...history];
   let answer = "";
@@ -400,7 +457,16 @@ export async function runAgentLoop(
     const chain = rotateChain(modelsFor(role), modelShift);
     lastTools = [];
     sawScreenshot = false;
-    if (opts.usageOwner) await (await import("./usage.server")).chargeUsage(opts.usageOwner, `${usageRun}:${step}`);
+    if (opts.usageOwner) {
+      // Usage charging must never stall or kill a reply: a hung pool query
+      // warns and continues (the turn was already gated at its start).
+      try {
+        await promiseTimeout((await import("./usage.server")).chargeUsage(opts.usageOwner, `${usageRun}:${step}`), 10_000, "Usage check timed out after 10s");
+      } catch (error) {
+        if (/timed out/.test((error as Error)?.message || "")) console.warn("chargeUsage timed out; continuing the reply without blocking on it");
+        else throw error;
+      }
+    }
     const res = opts.chatModel
       ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, chain, forceFallback)
       : await cerebrasRequest(forceFallback ? (keys.filter((k) => typeof k === "string" || k.provider !== "coarena").length ? keys.filter((k) => typeof k === "string" || k.provider !== "coarena") : keys) : keys, JSON.stringify({ model: MODEL, messages, ...(stepTools.length ? { tools: stepTools } : {}), stream: true, reasoning_effort: "medium" }), signal, undefined, undefined, chain);
