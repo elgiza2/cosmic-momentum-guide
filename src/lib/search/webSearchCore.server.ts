@@ -50,13 +50,20 @@ function normalise(payload: any): WebSearchResult[] {
   return out.filter((r) => (seen.has(r.url) ? false : (seen.add(r.url), true)));
 }
 
-async function callYou(apiKey: string, query: string, count: number, offset = 0) {
+/** Aborted fetches reject with a DOMException, which is not an Error instance: read its message anyway. */
+function errText(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === "object" && err !== null && "message" in err) return String((err as { message: unknown }).message);
+  return "search failed";
+}
+
+async function callYou(apiKey: string, query: string, count: number, offset = 0, timeoutMs = 20_000) {
   const url = new URL("https://api.you.com/v1/search");
   url.searchParams.set("query", query);
   url.searchParams.set("count", String(Math.min(Math.max(count, 1), 20)));
   if (offset > 0) url.searchParams.set("offset", String(offset));
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20_000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const resp = await fetch(url.toString(), {
       headers: { "X-API-Key": apiKey, Accept: "application/json" },
@@ -77,7 +84,7 @@ async function callYou(apiKey: string, query: string, count: number, offset = 0)
     return {
       ok: false as const,
       status: 599,
-      error: err instanceof Error ? err.message : "network error",
+      error: errText(err),
     };
   } finally {
     clearTimeout(timer);
@@ -105,9 +112,9 @@ const BROWSER_UA =
  * results drift off-topic and its paging repeats, so read Brave's result page
  * first — it returns ~19 on-topic results per page and pages cleanly.
  */
-async function braveSearch(query: string, count: number, offset = 0): Promise<WebSearchResponse> {
+async function braveSearch(query: string, count: number, offset = 0, timeoutMs = 20_000): Promise<WebSearchResponse> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20_000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const url = new URL("https://search.brave.com/search");
     url.searchParams.set("q", query);
@@ -150,7 +157,7 @@ async function braveSearch(query: string, count: number, offset = 0): Promise<We
     }
     return results.length ? { results } : { results: [], error: "no results" };
   } catch (err) {
-    return { results: [], error: err instanceof Error ? err.message : "search failed" };
+    return { results: [], error: errText(err) };
   } finally {
     clearTimeout(timer);
   }
@@ -165,9 +172,10 @@ async function googleNewsSearch(
   query: string,
   count: number,
   offset = 0,
+  timeoutMs = 20_000,
 ): Promise<WebSearchResponse> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20_000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const url = new URL("https://news.google.com/rss/search");
     url.searchParams.set("q", query);
@@ -204,7 +212,7 @@ async function googleNewsSearch(
     const page = all.slice(offset, offset + count);
     return page.length ? { results: page } : { results: [], error: "no results" };
   } catch (err) {
-    return { results: [], error: err instanceof Error ? err.message : "search failed" };
+    return { results: [], error: errText(err) };
   } finally {
     clearTimeout(timer);
   }
@@ -215,9 +223,9 @@ async function googleNewsSearch(
  * datacenter IPs, and stays on topic — it covers the gap when Brave throttles
  * (429) and the query is not newsworthy enough for Google News.
  */
-async function duckSearch(query: string, count: number, offset = 0): Promise<WebSearchResult[]> {
+async function duckSearch(query: string, count: number, offset = 0, timeoutMs = 20_000): Promise<WebSearchResult[]> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20_000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const resp = await fetch("https://html.duckduckgo.com/html/", {
       method: "POST",
@@ -266,25 +274,25 @@ async function duckSearch(query: string, count: number, offset = 0): Promise<Web
 let braveQueue: Promise<unknown> = Promise.resolve();
 let lastBraveAt = 0;
 
-async function bravePaced(query: string, count: number, offset: number): Promise<WebSearchResult[]> {
+async function bravePaced(query: string, count: number, offset: number, timeoutMs = 20_000): Promise<WebSearchResult[]> {
   const run = braveQueue.then(async () => {
     const wait = Math.max(0, 1300 - (Date.now() - lastBraveAt));
     if (wait) await new Promise((r) => setTimeout(r, wait));
     lastBraveAt = Date.now();
-    const brave = await braveSearch(query, count, offset);
+    const brave = await braveSearch(query, count, offset, timeoutMs);
     return brave.results;
   });
   braveQueue = run.catch(() => undefined);
   return run.catch(() => [] as WebSearchResult[]);
 }
 
-async function keylessSearch(query: string, count: number, offset = 0): Promise<WebSearchResponse> {
+async function keylessSearch(query: string, count: number, offset = 0, timeoutMs = 20_000): Promise<WebSearchResponse> {
   // Three independent sources in parallel: if any one is throttled or blocked
   // the search still returns evidence instead of an empty list.
   const [brave, duck, news] = await Promise.all([
-    bravePaced(query, count, offset),
-    duckSearch(query, count, offset),
-    googleNewsSearch(query, count, offset),
+    bravePaced(query, count, offset, timeoutMs),
+    duckSearch(query, count, offset, timeoutMs),
+    googleNewsSearch(query, count, offset, timeoutMs),
   ]);
   const seen = new Set<string>();
   const merged: WebSearchResult[] = [];
@@ -295,16 +303,29 @@ async function keylessSearch(query: string, count: number, offset = 0): Promise<
   }
   return merged.length
     ? { results: merged }
-    : { results: [], error: news.error ?? "every search source returned nothing" };
+    : { results: [], error: `Web search found nothing in time (${news.error ?? "every search source returned nothing"}). Do not retry the same search; continue with what you already have or open a known page with read_url.` };
+}
+
+/** A Supabase pool RPC with no timeout of its own: race it so a hung pool query cannot stall the whole search. */
+async function rpcTimeout<T>(promise: PromiseLike<T>, ms = 10_000): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("provider key lookup timed out")), ms); });
+  try { return await Promise.race([promise, timeout]); }
+  finally { clearTimeout(timer); }
 }
 
 /**
  * Runs a web search, rotating through the pooled keys. A key that errors is
  * reported (3 strikes → blocked) and the next key is tried automatically.
+ * Time-boxed: at most `maxKeyAttempts` keyed tries (default 2), each provider
+ * call capped at `timeoutMs` (default 15s), so one search never spins for
+ * minutes — it returns what it found, or a clear note to move on.
  */
-export async function webSearch(query: string, count = 8, offset = 0): Promise<WebSearchResponse> {
+export async function webSearch(query: string, count = 8, offset = 0, opts: { timeoutMs?: number; maxKeyAttempts?: number } = {}): Promise<WebSearchResponse> {
   const trimmed = (query || "").trim();
   if (!trimmed) return { results: [], error: "empty query" };
+  const timeoutMs = opts.timeoutMs ?? 15_000;
+  const maxKeyAttempts = opts.maxKeyAttempts ?? 2;
 
   let supabase: ReturnType<typeof serverClient>;
   try {
@@ -313,33 +334,39 @@ export async function webSearch(query: string, count = 8, offset = 0): Promise<W
     // No server credentials (local/preview runtime): Deep Research still needs
     // live sources, so fall back to the keyless provider instead of returning
     // an empty list, which makes the model answer without any evidence.
-    return keylessSearch(trimmed, count, offset);
+    return keylessSearch(trimmed, count, offset, timeoutMs);
   }
   let lastError = "no keys configured";
 
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    const { data, error } = await supabase.rpc("next_provider_key", { p_provider: "y" });
-    const row = Array.isArray(data) ? (data[0] as { id: string; api_key: string } | undefined) : undefined;
-    if (error) return keylessSearch(trimmed, count, offset);
-    if (!row?.api_key) return keylessSearch(trimmed, count, offset);
+  for (let attempt = 0; attempt < maxKeyAttempts; attempt += 1) {
+    let keyRow: { id: string; api_key: string } | undefined;
+    try {
+      const { data, error } = await rpcTimeout(supabase.rpc("next_provider_key", { p_provider: "y" }));
+      if (error) return keylessSearch(trimmed, count, offset, timeoutMs);
+      keyRow = Array.isArray(data) ? (data[0] as { id: string; api_key: string } | undefined) : undefined;
+    } catch {
+      // Hung pool query: answer from the keyless sources instead of waiting.
+      return keylessSearch(trimmed, count, offset, timeoutMs);
+    }
+    if (!keyRow?.api_key) return keylessSearch(trimmed, count, offset, timeoutMs);
 
-    const result = await callYou(row.api_key, trimmed, count, offset);
+    const result = await callYou(keyRow.api_key, trimmed, count, offset, timeoutMs);
     if (result.ok && result.results.length) {
-      await supabase.rpc("report_provider_key_success", { p_key_id: row.id });
+      await rpcTimeout(supabase.rpc("report_provider_key_success", { p_key_id: keyRow.id })).catch(() => undefined);
       return { results: result.results };
     }
     if (result.ok) {
-      await supabase.rpc("report_provider_key_success", { p_key_id: row.id });
-      return keylessSearch(trimmed, count, offset);
+      await rpcTimeout(supabase.rpc("report_provider_key_success", { p_key_id: keyRow.id })).catch(() => undefined);
+      return keylessSearch(trimmed, count, offset, timeoutMs);
     }
     lastError = `HTTP ${result.status}`;
-    await supabase.rpc("report_provider_key_failure", {
-      p_key_id: row.id,
+    await rpcTimeout(supabase.rpc("report_provider_key_failure", {
+      p_key_id: keyRow.id,
       p_error: `${result.status}: ${result.error}`.slice(0, 300),
-    });
+    })).catch(() => undefined);
   }
 
   // Every pooled key failed (401/429/5xx): answer from the keyless sources instead of "search unavailable".
-  const fallback = await keylessSearch(trimmed, count, offset);
-  return fallback.results.length ? fallback : { results: [], error: `${lastError}; ${fallback.error || "no results"}` };
+  const fallback = await keylessSearch(trimmed, count, offset, timeoutMs);
+  return fallback.results.length ? fallback : { results: [], error: `Web search found nothing in time (${lastError}). Do not retry the same search; continue with what you already have or open a known page with read_url.` };
 }

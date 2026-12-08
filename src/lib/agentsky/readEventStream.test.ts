@@ -35,4 +35,19 @@ describe("AgentSky standing event stream", () => {
     await readEventStream(body, callback);
     expect(callback).toHaveBeenCalledTimes(1);
   });
+  it("rejects when the stream goes silent instead of spinning forever", async () => {
+    // A stream that never yields again: without a stall detector the chat
+    // would sit on its spinner indefinitely (Dec 8, 2026 hang).
+    const body = new ReadableStream<Uint8Array>({ pull() { /* never enqueue, never close */ } });
+    await expect(readEventStream(body, () => {}, { stallMs: 50 })).rejects.toThrow(/stalled/);
+  }, 5000);
+  it("delivers events from a healthy stream within the stall budget", async () => {
+    const body = new ReadableStream<Uint8Array>({ start(controller) {
+      controller.enqueue(encoder.encode('data: {"id":"1","type":"agent.message"}\n\n'));
+      controller.close();
+    } });
+    const seen: string[] = [];
+    await readEventStream(body, (event) => { seen.push(event.type); }, { stallMs: 1000 });
+    expect(seen).toEqual(["agent.message"]);
+  });
 });
