@@ -1,5 +1,5 @@
 /** Design "Orvante": strict monochrome editorial page — grey paper hero with a black-and-white landmark photo, word-fill manifesto on black, bordered panels. */
-import { type Ctx, esc, img, ui, PLANS, dailyTokensText, startFreeText, faqList, doc, footer } from "../shared";
+import { type Ctx, esc, img, ui, PLANS, dailyUsageText, startFreeText, faqList, doc, footer } from "../shared";
 
 export function orvante(ctx: Ctx) {
   const { d } = ctx;
@@ -57,7 +57,7 @@ export function orvante(ctx: Ctx) {
 <section class="panel rv" id="uses"><div><h2>${esc(ui(d, "usesTitle", "Use cases"))}<span class="tile" style="top:-30px;inset-inline-end:10%">✳</span></h2><p>${esc(d.audience)}</p></div><div class="cards">
 <div class="card l"><small>01</small><div><b>${esc(d.uses[0]?.t)}</b><p>${esc(d.uses[0]?.d)}</p></div></div><div class="card d"><small>02</small><div><b>${esc(d.uses[1]?.t)}</b><p>${esc(d.uses[1]?.d)}</p></div></div><div class="card p"><img src="${esc(img(d, 3).src)}" alt="${esc(img(d, 3).alt)}" loading="lazy"><small>${esc(img(d, 3).alt)}</small><div><b>${esc(d.uses[2]?.t)}</b><p>${esc(d.uses[2]?.d)}</p></div></div></div></section>
 <section class="list"><h3>${esc(ui(d, "chaptersTitle", "A day with Ceyo"))}</h3>${d.chapters.map((c, i) => `<div class="row rv"><span>(0${i + 1}) ${esc(c.k)}</span><b>${esc(c.t)}</b><p>${esc(c.d)}</p></div>`).join("")}${d.uses.slice(3).map((u, i) => `<div class="row rv"><span>(0${i + 5})</span><b>${esc(u.t)}</b><p>${esc(u.d)}</p></div>`).join("")}</section>
-<section class="prc" id="pricing"><h2>${esc(ui(d, "pricingTitle", "Plans"))}</h2><p>${esc(ui(d, "pricingBody", ""))}</p><div class="pl">${PLANS.map((p) => `<article class="pc rv${p.popular ? " pop" : ""}"><h4>${p.name}${p.popular ? `<em>${esc(ui(d, "popular", "Most popular"))}</em>` : ""}</h4><div class="v">$${p.price}<span>${esc(ui(d, "perMonth", "/month"))}</span></div><p>${esc(dailyTokensText(d.lang, p.daily))}</p><a class="bk" href="${esc(ctx.signup(p.tier))}">${esc(startFreeText(d.lang))} ${ar}</a></article>`).join("")}</div>
+<section class="prc" id="pricing"><h2>${esc(ui(d, "pricingTitle", "Plans"))}</h2><p>${esc(ui(d, "pricingBody", ""))}</p><div class="pl">${PLANS.map((p) => `<article class="pc rv${p.popular ? " pop" : ""}"><h4>${p.name}${p.popular ? `<em>${esc(ui(d, "popular", "Most popular"))}</em>` : ""}</h4><div class="v">$${p.price}<span>${esc(ui(d, "perMonth", "/month"))}</span></div><p>${esc(dailyUsageText(d.lang))}</p><a class="bk" href="${esc(ctx.signup(p.tier))}">${esc(startFreeText(d.lang))} ${ar}</a></article>`).join("")}</div>
 <div class="stp">${d.steps.map((s, i) => `<div class="rv"><b>${i + 1} — ${esc(s.t)}</b><p>${esc(s.d)}</p></div>`).join("")}</div></section>
 <section class="fq" id="faq"><h2>${esc(ui(d, "faqTitle", "Questions"))}</h2>${faqList(d)}<div style="margin-top:80px;display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:end"><h2 style="max-width:16ch;margin:0">${esc(ui(d, "ctaTitle", ""))}</h2><a class="bk" style="background:#fff;color:#111" href="${esc(ctx.signup())}">${esc(startFreeText(d.lang))} ${ar}</a></div></section>
 ${footer(ctx)}`;

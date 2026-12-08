@@ -528,7 +528,8 @@ export async function runAgentLoop(
       }
     }
     // The model stream dropped mid-step: nothing from this step was shown yet, so redo it (at most twice) instead of failing the reply.
-    // Free plan's daily token limit: provider-reported usage, or a 4-characters-per-token estimate when absent.
+    // Usage telemetry only: record provider-reported tokens (or a 4-characters-per-token estimate when absent).
+    // Gating is consumption-based (USD spent, charged per step by chargeUsage above) — token counts no longer gate access.
     if (opts.usageOwner) {
       const estimate = Math.ceil((JSON.stringify(messages).length + text.length + calls.reduce((a, c) => a + c.args.length, 0)) / 4);
       void (await import("./usage.server")).recordDailyTokens(opts.usageOwner, stepTokens || estimate).catch(() => {});

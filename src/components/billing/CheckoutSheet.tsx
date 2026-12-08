@@ -36,7 +36,7 @@ const money = (amount: number, currency: string) => {
 };
 const digits = (v: string, n: number) => v.replace(/\D/g, "").slice(0, n);
 
-/** `gift`: paid orders create a code, never a purchaser subscription. No trial: the free plan is permanent (50,000 tokens/day, no card). */
+/** `gift`: paid orders create a code, never a purchaser subscription. No trial: the free plan is permanent (daily usage included, no card). */
 export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onPaid }: { tier: Tier; name: string; interval: BillingInterval; onClose: () => void; gift?: boolean; onPaid?: () => void }) {
   const usd = priceOf(tier, interval) ?? 0;
   const ar = false;

@@ -1,5 +1,5 @@
 /** Design "Petalyx": airy white page that zooms in from a blurred photo backdrop, drifting clouds, frosted glass squares over the landmark, notched ticket cards. */
-import { type Ctx, esc, img, ui, headline, PLANS, dailyTokensText, startFreeText, faqList, doc, footer, flagAccent, mix } from "../shared";
+import { type Ctx, esc, img, ui, headline, PLANS, dailyUsageText, startFreeText, faqList, doc, footer, flagAccent, mix } from "../shared";
 
 export function petalyx(ctx: Ctx) {
   const { d } = ctx;
@@ -53,7 +53,7 @@ export function petalyx(ctx: Ctx) {
 <div class="uses">${d.uses.map((u, i) => `<article class="use rv" style="text-align:start"><i>0${i + 1}</i><b>${esc(u.t)}</b><p>${esc(u.d)}</p></article>`).join("")}</div></section>
 <section class="sec c"><span class="pill rv">${esc(ui(d, "chaptersTitle", "A day with Ceyo"))}</span><div class="loop">${d.chapters.map((c, i) => `<article class="lp rv" style="text-align:start"><img src="${esc(img(d, i + 2).src)}" alt="${esc(img(d, i + 2).alt)}" loading="lazy"><small>${esc(c.k)} · ${esc(img(d, i + 2).alt)}</small><b>${esc(c.t)}</b><p>${esc(c.d)}</p></article>`).join("")}</div></section>
 <section class="sec c" id="pricing"><span class="pill rv">${esc(ui(d, "pricing", "Pricing"))}</span><h2 class="h2 rv" style="margin-top:16px">${esc(ui(d, "pricingTitle", "Plans"))}</h2><p class="rv" style="max-width:60ch;margin:14px auto 0;color:#5a5f50;line-height:1.6">${esc(ui(d, "pricingBody", ""))}</p>
-<div class="plans">${PLANS.map((p) => `<article class="plan rv${p.popular ? " pop" : ""}" style="text-align:start"><h3>${p.name}${p.popular ? `<span class="pill">${esc(ui(d, "popular", "Most popular"))}</span>` : ""}</h3><div class="v">$${p.price}<span>${esc(ui(d, "perMonth", "/month"))}</span></div><p>${esc(dailyTokensText(d.lang, p.daily))}</p><a class="btn" href="${esc(ctx.signup(p.tier))}">${esc(startFreeText(d.lang))}</a></article>`).join("")}</div>
+<div class="plans">${PLANS.map((p) => `<article class="plan rv${p.popular ? " pop" : ""}" style="text-align:start"><h3>${p.name}${p.popular ? `<span class="pill">${esc(ui(d, "popular", "Most popular"))}</span>` : ""}</h3><div class="v">$${p.price}<span>${esc(ui(d, "perMonth", "/month"))}</span></div><p>${esc(dailyUsageText(d.lang))}</p><a class="btn" href="${esc(ctx.signup(p.tier))}">${esc(startFreeText(d.lang))}</a></article>`).join("")}</div>
 <div class="steps">${d.steps.map((s, i) => `<div class="rv"><i>${i + 1}</i><span><b>${esc(s.t)}</b><p>${esc(s.d)}</p></span></div>`).join("")}</div></section>
 <section class="sec c" id="faq"><span class="pill rv">${esc(ui(d, "faq", "FAQ"))}</span><h2 class="h2 rv" style="margin-top:16px">${esc(ui(d, "faqTitle", "Questions"))}</h2>${faqList(d)}</section>
 <section class="cta"><img src="${esc(img(d, 2).src)}" alt="${esc(img(d, 2).alt)}" loading="lazy"><div><h2 class="h2 rv">${esc(ui(d, "ctaTitle", ""))}</h2><p class="rv">${esc(ui(d, "ctaBody", ""))}</p><a class="btn rv" href="${esc(ctx.signup())}">${esc(startFreeText(d.lang))}</a></div></section>

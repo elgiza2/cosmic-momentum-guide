@@ -1,5 +1,5 @@
 /** Shared pieces for the per-country landing pages: types, escaping, SEO head, fonts, pricing data and footer. */
-import { PLAN_DAILY_TOKEN_LIMITS, PLAN_PRICES } from "@/lib/payments/plans";
+import { PLAN_PRICES } from "@/lib/payments/plans";
 
 export type CountryData = {
   code: string; lang: string; name: string; nameEn: string; nameAr: string; city: string; dir: "ltr" | "rtl";
@@ -34,25 +34,26 @@ export function headline(d: CountryData, tag = "em") {
   return a && h.includes(a) ? h.replace(a, `<${tag}>${a}</${tag}>`) : h;
 }
 
-export const PLANS = (["plus", "pro", "ultra"] as const).map((tier) => ({ tier, name: tier[0].toUpperCase() + tier.slice(1), price: PLAN_PRICES[tier].monthly ?? 0, popular: tier === "pro", daily: PLAN_DAILY_TOKEN_LIMITS[tier] }));
+export const PLANS = (["plus", "pro", "ultra"] as const).map((tier) => ({ tier, name: tier[0].toUpperCase() + tier.slice(1), price: PLAN_PRICES[tier].monthly ?? 0, popular: tier === "pro" }));
 
-/** Per-plan daily token limit, in the page's own language (English when untranslated). */
-const DAILY_TOKENS: Record<string, string> = {
-  en: "{n} tokens a day", ar: "{n} توكن في اليوم", fr: "{n} jetons par jour", es: "{n} tokens al día", pt: "{n} tokens por dia",
-  ru: "{n} токенов в день", de: "{n} Token pro Tag", it: "{n} token al giorno", nl: "{n} tokens per dag", tr: "günde {n} token",
-  uk: "{n} токенів на день", pl: "{n} tokenów dziennie", ro: "{n} tokenuri pe zi", cs: "{n} tokenů denně", el: "{n} token την ημέρα",
-  hi: "प्रतिदिन {n} टोकन", zh: "每天 {n} 个词元", ja: "1日{n}トークン", ko: "하루 {n} 토큰", fa: "{n} توکن در روز",
-  he: "{n} אסימונים ביום", sv: "{n} token per dag", da: "{n} tokens om dagen", fi: "{n} tokenia päivässä", no: "{n} tokens per dag",
-  id: "{n} token per hari", ms: "{n} token sehari", bg: "{n} токена на ден", hr: "{n} tokena dnevno", sr: "{n} токена дневно",
-  hu: "napi {n} token", sk: "{n} tokenov denne", sl: "{n} žetonov na dan", et: "{n} tokenit päevas", lv: "{n} žetonu dienā",
-  lt: "{n} žetonų per dieną", vi: "{n} token mỗi ngày", th: "{n} โทเคนต่อวัน", bn: "প্রতিদিন {n} টোকেন", ur: "روزانہ {n} ٹوکن",
-  sw: "token {n} kwa siku", af: "{n} tokens per dag", ca: "{n} tokens al dia", eu: "eguneko {n} token", gl: "{n} tokens ao día",
-  cy: "{n} tocyn y dydd", ga: "{n} comhartha in aghaidh an lae", mt: "{n} token kuljum", is: "{n} tákn á dag",
-  sq: "{n} tokenë në ditë", mk: "{n} токени дневно", hy: "օրական {n} թոքեն", ka: "დღეში {n} ტოკენი",
-  az: "gündə {n} token", bs: "{n} tokena dnevno",
+/** "Daily usage included", in the page's own language (English when untranslated).
+ * The daily usage cap is internal and never shown as a number. */
+const DAILY_USAGE: Record<string, string> = {
+  en: "Daily usage included", ar: "استخدام يومي مشمول", fr: "Usage quotidien inclus", es: "Uso diario incluido", pt: "Uso diário incluído",
+  ru: "Дневное использование включено", de: "Tägliche Nutzung inklusive", it: "Utilizzo giornaliero incluso", nl: "Dagelijks gebruik inbegrepen", tr: "Günlük kullanım dahil",
+  uk: "Денне використання включено", pl: "Codzienne użycie wliczone", ro: "Utilizare zilnică inclusă", cs: "Denní používání zahrnuto", el: "Ημερήσια χρήση περιλαμβάνεται",
+  hi: "दैनिक उपयोग शामिल", zh: "包含每日使用量", ja: "毎日の利用が含まれます", ko: "매일 사용량 포함", fa: "استفاده روزانه شامل است",
+  he: "שימוש יומי כלול", sv: "Daglig användning ingår", da: "Daglig brug inkluderet", fi: "Päivittäinen käyttö sisältyy", no: "Daglig bruk inkludert",
+  id: "Penggunaan harian termasuk", ms: "Penggunaan harian disertakan", bg: "Дневното използване е включено", hr: "Dnevno korištenje uključeno", sr: "Dnevno korišćenje uključeno",
+  hu: "Napi használat benne van", sk: "Denné používanie zahrnuté", sl: "Dnevna uporaba vključena", et: "Igapäevane kasutus sisaldub", lv: "Ikdienas lietošana iekļauta",
+  lt: "Kasdienis naudojimas įskaičiuotas", vi: "Đã bao gồm mức sử dụng hàng ngày", th: "รวมการใช้งานรายวัน", bn: "দৈনিক ব্যবহার অন্তর্ভুক্ত", ur: "روزانہ استعمال شامل ہے",
+  sw: "Matumizi ya kila siku yamejumuishwa", af: "Daaglikse gebruik ingesluit", ca: "Ús diari inclòs", eu: "Eguneroko erabilera barne", gl: "Uso diario incluído",
+  cy: "Defnydd dyddiol wedi'i gynnwys", ga: "Úsáid laethúil san áireamh", mt: "Użu ta' kuljum inkluż", is: "Dagleg notkun innifalin",
+  sq: "Përdorim ditor i përfshirë", mk: "Дневното користење е вклучено", hy: "Օրական օգտագործումը ներառված է", ka: "ყოველდღიური გამოყენება შედის",
+  az: "Gündəlik istifadə daxildir", bs: "Dnevno korištenje uključeno",
 };
-export function dailyTokensText(lang: string, tokens: number): string {
-  return (DAILY_TOKENS[lang] ?? DAILY_TOKENS.en).replace("{n}", tokens.toLocaleString("en-US"));
+export function dailyUsageText(lang: string): string {
+  return DAILY_USAGE[lang] ?? DAILY_USAGE.en;
 }
 
 /** "Start free" in the page's own language (English when untranslated). */

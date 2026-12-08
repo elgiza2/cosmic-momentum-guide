@@ -40,7 +40,7 @@ import { blockedMessage, usageMessageText } from "@/lib/ceyo/usage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
-import { PLAN_DAILY_TOKEN_LIMITS, priceOf } from "@/lib/payments/plans";
+import { priceOf } from "@/lib/payments/plans";
 import "@/styles/gift-cards.css";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
 import { readSetting, saveSetting } from "./settingsStorage";
@@ -343,10 +343,10 @@ function Usage({ nav }: { nav: Nav }) {
   const { plan } = usage;
   const ar = useUserLang().startsWith("ar");
   const paid = !!usage.data?.isPaid;
-  const used = usage.data && usage.data.tokenLimit > 0 ? Math.min(100, Math.round(usage.data.tokensToday / usage.data.tokenLimit * 100)) : 0;
+  const used = usage.percent ?? 0;
   const title = paid ? `${plan.charAt(0).toUpperCase() + plan.slice(1)} plan` : (ar ? "الباقة المجانية" : "Free plan");
   const perks = [
-    { icon: <PhLightning weight="bold" />, en: "Up to 20x more tokens a day", ar: "توكنات أكتر لحد 20 ضعف في اليوم" },
+    { icon: <PhLightning weight="bold" />, en: "A lot more daily usage", ar: "استخدام يومي أكتر بكتير" },
     { icon: <PhDesktop weight="bold" />, en: "Every bot gets its own computer", ar: "كل بوت ليه كمبيوتر خاص بيه" },
     { icon: <PhUsersThree weight="bold" />, en: "Bot groups that finish whole projects", ar: "مجموعات بوتات بتخلّص مشاريع كاملة" },
     { icon: <PhPlugs weight="bold" />, en: "Connect 1000+ apps", ar: "اربط أكتر من 1000 تطبيق" },
@@ -361,9 +361,6 @@ function Usage({ nav }: { nav: Nav }) {
         <div className="zu-row"><span>{ar ? "استخدام الباقة" : "Plan usage"}</span><em>{usage.isPending ? "…" : paid ? (ar ? "مفتوح" : "Unlimited") : ar ? `${used}% مستخدم` : `${used}% used`}</em></div>
         <div className="zu-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={paid ? 0 : used}><i style={{ width: `${paid ? 0 : used}%` }} /></div>
       </div>
-      {!paid && usage.data && <div className="zu-card">
-        <div className="zu-row"><span>{ar ? "حد اليوم" : "Daily limit"}</span><em>{usage.data.tokensToday.toLocaleString("en-US")} / {usage.data.tokenLimit.toLocaleString("en-US")} {ar ? "توكن" : "tokens"}</em></div>
-      </div>}
       {usage.exhausted && usage.data && <p className="zu-note" role="alert">{usageMessageText(blockedMessage(usage.data), ar)}</p>}
       {paid ? (
         <button type="button" className="zu-manage" onClick={() => nav("/settings/subscription")}>{ar ? "إدارة الاشتراك" : "Manage subscription"}</button>
@@ -435,8 +432,6 @@ const PLAN_TAGLINES: Record<(typeof PLANS)[number]["id"], { en: string; ar: stri
   pro: { en: "Hand over whole projects and let your bots finish them.", ar: "سلّم مشاريع كاملة وسيب البوتات تخلّصها." },
   ultra: { en: "Delegate everything to a team that keeps working.", ar: "سيب كل حاجة على فريق بيفضل شغال." },
 };
-/** Usage each plan gets compared with Plus, derived from the daily token caps in plans.ts. */
-const PLAN_USAGE: Record<(typeof PLANS)[number]["id"], number> = { plus: 1, pro: PLAN_DAILY_TOKEN_LIMITS.pro / PLAN_DAILY_TOKEN_LIMITS.plus, ultra: PLAN_DAILY_TOKEN_LIMITS.ultra / PLAN_DAILY_TOKEN_LIMITS.plus };
 /** Real Ceyo capabilities (same as the landing page). */
 const PLAN_FEATURES: { icon: ReactNode; en: string; ar: string }[] = [
   { icon: <PhDesktop weight="duotone" />, en: "Every bot has its own computer", ar: "كل بوت ليه كمبيوتر خاص بيه" },
@@ -534,10 +529,9 @@ function Plans({ nav }: { nav: Nav }) {
           <div className="paywall-card-body" key={p.id} data-slide={slide}>
           <div className="paywall-card-head">
             <p className="paywall-price" dir="auto"><strong>{shownPrice}</strong><span>{per}</span></p>
-            <span className="paywall-usage" aria-label={PLAN_USAGE[p.id] === 1 ? (ar ? "الاستخدام الأساسي" : "Standard usage") : (ar ? `استخدام ${PLAN_USAGE[p.id]} أضعاف Plus` : `${PLAN_USAGE[p.id]} times the usage of Plus`)}>
+            <span className="paywall-usage" aria-label={p.id === "plus" ? (ar ? "الاستخدام الأساسي" : "Standard usage") : (ar ? "استخدام يومي أكتر" : "More daily usage")}>
               <PhLightning weight="fill" aria-hidden className="paywall-usage-bolt" />
-              <span className="paywall-usage-x" dir="ltr">x{PLAN_USAGE[p.id]}</span>
-              <span>{ar ? "استخدام" : "usage"}</span>
+              <span>{ar ? (p.id === "plus" ? "الاستخدام الأساسي" : "استخدام يومي أكتر") : (p.id === "plus" ? "Standard usage" : "More daily usage")}</span>
             </span>
           </div>
           {discount > 0 && <p className="paywall-fine" role="status">{ar ? (renewalOffer ? "عرض تجديد الشهر الثاني: خصم ٦٠٪" : "خصم ٥٠٪ لأول شهر — بيتضاف تلقائيًا") : (renewalOffer ? "Second-month renewal: 60% off" : "50% off your first month — applied automatically")}</p>}

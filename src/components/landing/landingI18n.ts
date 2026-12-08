@@ -129,7 +129,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "¿Es gratis?",
-     "a": "Sí — el plan gratuito te da 50,000 tokens al día con un bot, sin tarjeta. Los planes de pago suben el límite diario: Plus a $20 al mes te da 250,000 tokens al día, Pro a $60 te da 500,000 y Ultra a $120 te da 1,000,000."
+     "a": "Sí — el plan gratuito incluye uso diario con un bot, sin tarjeta. Los planes de pago incluyen más uso diario."
     },
     {
      "q": "¿Puede manejar un proyecto completo?",
@@ -143,21 +143,21 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Planes para tu próximo proyecto",
-   "plansBody": "El plan gratuito te da 50,000 tokens al día con un bot, sin tarjeta. Los planes de pago suben el límite diario: Plus 250,000, Pro 500,000 y Ultra 1,000,000 tokens al día.",
+   "plansBody": "El plan gratuito incluye uso diario con un bot, sin tarjeta. Los planes de pago incluyen más uso diario.",
    "note": "Precios en USD. La moneda local y los métodos de pago se muestran al finalizar la compra. Todos los planes también están disponibles con pago anual.",
    "month": "/mes",
    "yearly": "o ${p}/año, facturación anual",
    "monthly": "Facturación mensual",
    "choose": "Empezar gratis",
-   "dailyTokens": "{n} tokens al día",
+   "dailyUsage": "Uso diario incluido",
    "pricingEyebrow": "Planes y plan gratuito",
-   "pricingBody": "Mira todo lo que pueden hacer los bots de Ceyo y elige un plan. Empieza gratis: 50,000 tokens al día, sin tarjeta.",
+   "pricingBody": "Mira todo lo que pueden hacer los bots de Ceyo y elige un plan. Empieza gratis: uso diario incluido, sin tarjeta.",
    "inCountry": "Ceyo en {c}",
    "countryBody": "Bots personales de IA para personas y equipos en {c}. Cada bot tiene su propio equipo de cómputo en la nube, navega por la web, escribe código y sigue trabajando mientras tu teléfono está apagado.",
    "title": "Ceyo — Tus bots personales y chats de grupo",
    "pricingTitle": "Precios de Ceyo — Planes y plan gratuito",
    "countryTitle": "Ceyo en {c} — Bots y agentes de IA personales",
-   "desc": "Los bots personales de Ceyo trabajan en proyectos completos con sus propios equipos de cómputo en la nube, equipos especializados, 1,000+ conexiones de aplicaciones y llamadas. Plan gratuito: 50,000 tokens al día, sin tarjeta.",
+   "desc": "Los bots personales de Ceyo trabajan en proyectos completos con sus propios equipos de cómputo en la nube, equipos especializados, 1,000+ conexiones de aplicaciones y llamadas. Plan gratuito: uso diario incluido, sin tarjeta.",
    "elsewhere": "Ceyo en todo el mundo",
    "languages": "Idiomas",
    "pricingMenu": "Precios"
@@ -314,7 +314,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Это бесплатно?",
-     "a": "Да — бесплатный план даёт 50,000 токенов в день с одним ботом, без карты. Платные планы повышают дневной лимит: Plus за $20 в месяц даёт 250,000 токенов в день, Pro за $60 — 500,000, а Ultra за $120 — 1,000,000."
+     "a": "Да — бесплатный план включает дневное использование с одним ботом, без карты. Платные планы включают больше дневного использования."
     },
     {
      "q": "Может ли Ceyo взять целый проект?",
@@ -328,21 +328,21 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Тарифы для вашего следующего проекта",
-   "plansBody": "Бесплатный план даёт 50,000 токенов в день с одним ботом, без карты. Платные планы повышают дневной лимит: Plus — 250,000, Pro — 500,000, Ultra — 1,000,000 токенов в день.",
+   "plansBody": "Бесплатный план включает дневное использование с одним ботом, без карты. Платные планы включают больше дневного использования.",
    "note": "Цены указаны в USD. Валюта и способы оплаты будут показаны на этапе оформления. Все тарифы также доступны с годовой оплатой.",
    "month": "/месяц",
    "yearly": "или ${p}/год, с годовой оплатой",
    "monthly": "Ежемесячная оплата",
    "choose": "Начать бесплатно",
-   "dailyTokens": "{n} токенов в день",
+   "dailyUsage": "Дневное использование включено",
    "pricingEyebrow": "Тарифы и бесплатный план",
-   "pricingBody": "Посмотрите, что умеют боты Ceyo, и выберите тариф. Начните бесплатно: 50,000 токенов в день, без карты.",
+   "pricingBody": "Посмотрите, что умеют боты Ceyo, и выберите тариф. Начните бесплатно: дневное использование включено, без карты.",
    "inCountry": "Ceyo в {c}",
    "countryBody": "Личные ИИ-боты для людей и команд в {c}. У каждого бота есть свой облачный компьютер: он работает в интернете, пишет код и продолжает работу, пока ваш телефон выключен.",
    "title": "Ceyo — ваши личные боты и групповые чаты",
    "pricingTitle": "Цены Ceyo — тарифы и бесплатный план",
    "countryTitle": "Ceyo в {c} — личные ИИ-боты и агенты",
-   "desc": "Личные боты Ceyo работают над целыми проектами: у них есть собственные облачные компьютеры, команды специалистов, 1,000+ подключений приложений и звонки. Бесплатный план: 50,000 токенов в день, без карты.",
+   "desc": "Личные боты Ceyo работают над целыми проектами: у них есть собственные облачные компьютеры, команды специалистов, 1,000+ подключений приложений и звонки. Бесплатный план: дневное использование включено, без карты.",
    "elsewhere": "Ceyo по всему миру",
    "languages": "Языки",
    "pricingMenu": "Тарифы"
@@ -499,7 +499,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "É grátis?",
-     "a": "Sim — o plano gratuito dá 50,000 tokens por dia com um robô, sem cartão. Os planos pagos aumentam o limite diário: Plus a $20 por mês dá 250,000 tokens por dia, Pro a $60 dá 500,000 e Ultra a $120 dá 1,000,000."
+     "a": "Sim — o plano gratuito inclui uso diário com um robô, sem cartão. Os planos pagos incluem mais uso diário."
     },
     {
      "q": "Ele consegue lidar com um projeto inteiro?",
@@ -513,21 +513,21 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Planos para o seu próximo projeto",
-   "plansBody": "O plano gratuito dá 50,000 tokens por dia com um robô, sem cartão. Os planos pagos aumentam o limite diário: Plus 250,000, Pro 500,000 e Ultra 1,000,000 tokens por dia.",
+   "plansBody": "O plano gratuito inclui uso diário com um robô, sem cartão. Os planos pagos incluem mais uso diário.",
    "note": "Preços em USD. A moeda local e os métodos de pagamento são exibidos no checkout. Todos os planos também estão disponíveis com cobrança anual.",
    "month": "/mês",
    "yearly": "ou ${p}/ano, cobrado anualmente",
    "monthly": "Cobrado mensalmente",
    "choose": "Começar grátis",
-   "dailyTokens": "{n} tokens por dia",
+   "dailyUsage": "Uso diário incluído",
    "pricingEyebrow": "Planos e plano grátis",
-   "pricingBody": "Veja tudo o que os robôs do Ceyo podem fazer e escolha um plano. Comece grátis: 50,000 tokens por dia, sem cartão.",
+   "pricingBody": "Veja tudo o que os robôs do Ceyo podem fazer e escolha um plano. Comece grátis: uso diário incluído, sem cartão.",
    "inCountry": "Ceyo em {c}",
    "countryBody": "Robôs de IA pessoais para pessoas e times em {c}. Cada robô tem seu próprio computador em nuvem, navega na web, escreve código e continua trabalhando enquanto seu celular está desligado.",
    "title": "Ceyo — Seus robôs pessoais e chats de grupo",
    "pricingTitle": "Preços do Ceyo — Planos e plano grátis",
    "countryTitle": "Ceyo em {c} — Robôs e agentes de IA pessoais",
-   "desc": "Robôs pessoais do Ceyo trabalham em projetos completos com seus próprios computadores em nuvem, times especialistas, 1,000+ conexões de apps e chamadas. Plano grátis: 50,000 tokens por dia, sem cartão.",
+   "desc": "Robôs pessoais do Ceyo trabalham em projetos completos com seus próprios computadores em nuvem, times especialistas, 1,000+ conexões de apps e chamadas. Plano grátis: uso diário incluído, sem cartão.",
    "elsewhere": "Ceyo pelo mundo",
    "languages": "Idiomas",
    "pricingMenu": "Preços"
@@ -684,7 +684,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Est-ce gratuit ?",
-     "a": "Oui — l'offre gratuite vous donne 50,000 jetons par jour avec un bot, sans carte. Les forfaits payants augmentent la limite quotidienne : Plus à 20 $ par mois donne 250,000 jetons par jour, Pro à 60 $ donne 500,000 et Ultra à 120 $ donne 1,000,000."
+     "a": "Oui — l'offre gratuite inclut un usage quotidien avec un bot, sans carte. Les forfaits payants incluent plus d'usage quotidien."
     },
     {
      "q": "Peut-il gérer un projet entier ?",
@@ -698,21 +698,21 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Forfaits pour votre prochain projet",
-   "plansBody": "L'offre gratuite vous donne 50,000 jetons par jour avec un bot, sans carte. Les forfaits payants augmentent la limite quotidienne : Plus 250,000, Pro 500,000 et Ultra 1,000,000 jetons par jour.",
+   "plansBody": "L'offre gratuite inclut un usage quotidien avec un bot, sans carte. Les forfaits payants incluent plus d'usage quotidien.",
    "note": "Prix en USD. La devise locale et les méthodes de paiement sont affichées lors du paiement. Tous les forfaits sont aussi disponibles en facturation annuelle.",
    "month": "/mois",
    "yearly": "ou ${p}/an, facturé annuellement",
    "monthly": "Facturation mensuelle",
    "choose": "Commencer gratuitement",
-   "dailyTokens": "{n} jetons par jour",
+   "dailyUsage": "Usage quotidien inclus",
    "pricingEyebrow": "Forfaits et offre gratuite",
-   "pricingBody": "Découvrez tout ce que les bots Ceyo peuvent faire et choisissez un forfait. Commencez gratuitement : 50,000 jetons par jour, sans carte.",
+   "pricingBody": "Découvrez tout ce que les bots Ceyo peuvent faire et choisissez un forfait. Commencez gratuitement : usage quotidien inclus, sans carte.",
    "inCountry": "Ceyo en {c}",
    "countryBody": "Bots IA personnels pour les particuliers et les équipes en {c}. Chaque bot dispose de son propre ordinateur cloud, navigue sur le web, écrit du code et continue de travailler pendant que votre téléphone est éteint.",
    "title": "Ceyo — Vos bots personnels et conversations de groupe",
    "pricingTitle": "Tarifs Ceyo — forfaits et offre gratuite",
    "countryTitle": "Ceyo en {c} — bots IA personnels et agents",
-   "desc": "Les bots personnels Ceyo traitent des projets complets grâce à leurs propres ordinateurs cloud, des équipes spécialisées, 1,000+ connexions d'applications et des appels. Offre gratuite : 50,000 jetons par jour, sans carte.",
+   "desc": "Les bots personnels Ceyo traitent des projets complets grâce à leurs propres ordinateurs cloud, des équipes spécialisées, 1,000+ connexions d'applications et des appels. Offre gratuite : usage quotidien inclus, sans carte.",
    "elsewhere": "Ceyo dans le monde",
    "languages": "Langues",
    "pricingMenu": "Tarifs"
@@ -869,7 +869,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "免费吗？",
-     "a": "是的——免费计划每天提供 50,000 个词元和一个机器人，无需绑定银行卡。付费计划提高每日上限：Plus 每月 20 美元，每天 250,000 个词元；Pro 每月 60 美元，每天 500,000 个；Ultra 每月 120 美元，每天 1,000,000 个。"
+     "a": "是的——免费计划包含每日使用量和一个机器人，无需绑定银行卡。付费计划包含更多每日使用量。"
     },
     {
      "q": "它能处理整个项目吗？",
@@ -883,21 +883,21 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "为你的下一个项目选择套餐",
-   "plansBody": "免费计划每天提供 50,000 个词元和一个机器人，无需绑定银行卡。付费计划提高每日上限：Plus 每天 250,000 个词元，Pro 每天 500,000 个，Ultra 每天 1,000,000 个。",
+   "plansBody": "免费计划包含每日使用量和一个机器人，无需绑定银行卡。付费计划包含更多每日使用量。",
    "note": "价格以美元计。结算时会显示当地货币和支付方式。所有方案均提供年付。",
    "month": "/月",
    "yearly": "或 ${p}/年，按年计费",
    "monthly": "按月计费",
    "choose": "免费开始",
-   "dailyTokens": "每天 {n} 个词元",
+   "dailyUsage": "包含每日使用量",
    "pricingEyebrow": "套餐与免费计划",
-   "pricingBody": "了解 Ceyo 机器人能做的所有事，并选择套餐。免费开始：每天 50,000 个词元，无需绑定银行卡。",
+   "pricingBody": "了解 Ceyo 机器人能做的所有事，并选择套餐。免费开始：包含每日使用量，无需绑定银行卡。",
    "inCountry": "Ceyo 在 {c}",
    "countryBody": "面向 {c} 的个人和团队打造的专属 AI 机器人。每个机器人拥有独立云电脑，能浏览网页、编写代码，即使手机关机也能持续工作。",
    "title": "Ceyo — 你的专属机器人与群聊",
    "pricingTitle": "Ceyo 定价 — 套餐与免费计划",
    "countryTitle": "Ceyo 在 {c} — 专属 AI 机器人与智能体",
-   "desc": "Ceyo 专属机器人凭借独立云电脑、专业团队、1,000+ 应用连接和通话能力处理完整项目。免费计划：每天 50,000 个词元，无需绑定银行卡。",
+   "desc": "Ceyo 专属机器人凭借独立云电脑、专业团队、1,000+ 应用连接和通话能力处理完整项目。免费计划：包含每日使用量，无需绑定银行卡。",
    "elsewhere": "世界各地的 Ceyo",
    "languages": "语言",
    "pricingMenu": "定价"
@@ -1054,7 +1054,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "क्या यह निःशुल्क है?",
-     "a": "हाँ — निःशुल्क योजना में बिना कार्ड के एक बॉट के साथ प्रतिदिन 50,000 टोकन मिलते हैं। सशुल्क योजनाएँ दैनिक सीमा बढ़ाती हैं: $20 प्रति माह वाली Plus में प्रतिदिन 250,000 टोकन, $60 वाली Pro में 500,000 और $120 वाली Ultra में 1,000,000 टोकन मिलते हैं।"
+     "a": "हाँ — निःशुल्क योजना में बिना कार्ड के एक बॉट के साथ दैनिक उपयोग शामिल है। सशुल्क योजनाओं में अधिक दैनिक उपयोग मिलता है।"
     },
     {
      "q": "क्या यह पूरा project संभाल सकता है?",
@@ -1068,21 +1068,21 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "आपके अगले प्रोजेक्ट के लिए प्लान",
-   "plansBody": "निःशुल्क योजना में बिना कार्ड के एक बॉट के साथ प्रतिदिन 50,000 टोकन मिलते हैं। सशुल्क योजनाएँ दैनिक सीमा बढ़ाती हैं: Plus में 250,000, Pro में 500,000 और Ultra में 1,000,000 टोकन प्रतिदिन।",
+   "plansBody": "निःशुल्क योजना में बिना कार्ड के एक बॉट के साथ दैनिक उपयोग शामिल है। सशुल्क योजनाओं में अधिक दैनिक उपयोग मिलता है।",
    "note": "भारू USD में हैं। स्थानीय मुद्रा और भुगतान के तरीके cheque पर दिखेंगे। सभी प्लान वार्षिक बिलिंग के साथ भी उपलब्ध हैं।",
    "month": "/माह",
    "yearly": "या ${p}/वर्ष, वार्षिक बिलिंग",
    "monthly": "मासिक बिलिंग",
    "choose": "निःशुल्क शुरू करें",
-   "dailyTokens": "प्रतिदिन {n} टोकन",
+   "dailyUsage": "दैनिक उपयोग शामिल",
    "pricingEyebrow": "प्लान और निःशुल्क योजना",
-   "pricingBody": "देखिए कि Ceyo बॉट क्या-क्या कर सकते हैं और एक प्लान चुनिए। निःशुल्क शुरू करें: प्रतिदिन 50,000 टोकन, बिना कार्ड।",
+   "pricingBody": "देखिए कि Ceyo बॉट क्या-क्या कर सकते हैं और एक प्लान चुनिए। निःशुल्क शुरू करें: दैनिक उपयोग शामिल, बिना कार्ड।",
    "inCountry": "{c} में Ceyo",
    "countryBody": "{c} के लोगों और टीमों के लिए व्यक्तिगत एआई बॉट। हर बॉट के पास अपना क्लाउड कंप्यूटर होता है, वेब पर ब्राउज़ करता है, कोड लिखता है और आपके फोन बंद हो जाने के बाद भी काम करता रहता है।",
    "title": "Ceyo — आपके व्यक्तिगत बॉट और समूह चैट",
    "pricingTitle": "Ceyo मूल्य निर्धारण — प्लान और निःशुल्क योजना",
    "countryTitle": "{c} में Ceyo — व्यक्तिगत एआई बॉट और एजेंट",
-   "desc": "Ceyo के व्यक्तिगत बॉट अपने क्लाउड कंप्यूटर्स, विशेषज्ञ टीमों, 1,000+ ऐप कनेक्शन और कॉलों के साथ पूरे प्रोजेक्ट्स पर काम करते हैं। निःशुल्क योजना: प्रतिदिन 50,000 टोकन, बिना कार्ड।",
+   "desc": "Ceyo के व्यक्तिगत बॉट अपने क्लाउड कंप्यूटर्स, विशेषज्ञ टीमों, 1,000+ ऐप कनेक्शन और कॉलों के साथ पूरे प्रोजेक्ट्स पर काम करते हैं। निःशुल्क योजना: दैनिक उपयोग शामिल, बिना कार्ड।",
    "elsewhere": "पूरे दुनिया में Ceyo",
    "languages": "भाषाएँ",
    "pricingMenu": "भारू"
@@ -1239,7 +1239,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Ücretsiz mi?",
-     "a": "Evet — ücretsiz plan, kart gerekmeden bir botla günde 50,000 token verir. Ücretli planlar günlük limiti artırır: Ayda $20 olan Plus günde 250,000 token, $60 olan Pro 500,000 token ve $120 olan Ultra 1,000,000 token verir."
+     "a": "Evet — ücretsiz plan, kart gerekmeden bir botla günlük kullanım içerir. Ücretli planlar daha fazla günlük kullanım içerir."
     },
     {
      "q": "Tam bir projeyi üstlenebilir mi?",
@@ -1253,21 +1253,21 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Bir sonraki projen için planlar",
-   "plansBody": "Ücretsiz plan, kart gerekmeden bir botla günde 50,000 token verir. Ücretli planlar günlük limiti artırır: Plus günde 250,000, Pro 500,000 ve Ultra 1,000,000 token.",
+   "plansBody": "Ücretsiz plan, kart gerekmeden bir botla günlük kullanım içerir. Ücretli planlar daha fazla günlük kullanım içerir.",
    "note": "Fiyatlar USD cinsindendir. Yerel para birimi ve ödeme yöntemleri ödeme sırasında gösterilir. Tüm planlar yıllık faturalandırmayla da kullanılabilir.",
    "month": "/ay",
    "yearly": "veya ${p}/yıl, yıllık faturalandırılır",
    "monthly": "Aylık faturalandırılır",
    "choose": "Ücretsiz başla",
-   "dailyTokens": "günde {n} token",
+   "dailyUsage": "Günlük kullanım dahil",
    "pricingEyebrow": "Planlar ve ücretsiz plan",
-   "pricingBody": "Ceyo botlarının yapabileceklerinin tamamına göz at ve bir plan seç. Ücretsiz başla: kart gerekmeden günde 50,000 token.",
+   "pricingBody": "Ceyo botlarının yapabileceklerinin tamamına göz at ve bir plan seç. Ücretsiz başla: günlük kullanım dahil, kart gerekmez.",
    "inCountry": "{c} İçin Ceyo",
    "countryBody": "İnsanlar ve ekipler için kişisel yapay zeka botları: {c}. Her botun kendi bulut bilgisayarı var; internette gezinir, kod yazar ve telefonun kapalıyken çalışmaya devam eder.",
    "title": "Ceyo — Kişisel Botların ve Grup Sohbetlerin",
    "pricingTitle": "Ceyo Fiyatlandırma — Planlar ve ücretsiz plan",
    "countryTitle": "{c} İçin Ceyo — Kişisel Yapay Zeka Botları ve Ajanları",
-   "desc": "Ceyo kişisel botları, kendi bulut bilgisayarları, uzman ekipleri, 1,000+ uygulama bağlantısı ve aramalarıyla tam projeler üzerinde çalışır. Ücretsiz plan: kart gerekmeden günde 50,000 token.",
+   "desc": "Ceyo kişisel botları, kendi bulut bilgisayarları, uzman ekipleri, 1,000+ uygulama bağlantısı ve aramalarıyla tam projeler üzerinde çalışır. Ücretsiz plan: günlük kullanım dahil, kart gerekmez.",
    "elsewhere": "Dünya genelinde Ceyo",
    "languages": "Diller",
    "pricingMenu": "Fiyatlandırma"
@@ -1424,7 +1424,7 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
     },
     {
      "q": "Ist es kostenlos?",
-     "a": "Ja — der kostenlose Plan gibt dir 50,000 Token pro Tag mit einem Bot, ohne Karte. Bezahlte Pakete erhöhen das Tageslimit: Plus für $20 im Monat gibt 250,000 Token pro Tag, Pro für $60 gibt 500,000 und Ultra für $120 gibt 1,000,000."
+     "a": "Ja — der kostenlose Plan umfasst tägliche Nutzung mit einem Bot, ohne Karte. Bezahlte Pakete umfassen mehr tägliche Nutzung."
     },
     {
      "q": "Kann es ein ganzes Projekt übernehmen?",
@@ -1438,21 +1438,21 @@ export const LANDING_I18N: Record<string, { copy: LandingCopy; extra: Record<str
   },
   "extra": {
    "plansTitle": "Preispakete für dein nächstes Projekt",
-   "plansBody": "Der kostenlose Plan gibt dir 50,000 Token pro Tag mit einem Bot, ohne Karte. Bezahlte Pakete erhöhen das Tageslimit: Plus 250,000, Pro 500,000 und Ultra 1,000,000 Token pro Tag.",
+   "plansBody": "Der kostenlose Plan umfasst tägliche Nutzung mit einem Bot, ohne Karte. Bezahlte Pakete umfassen mehr tägliche Nutzung.",
    "note": "Preise in USD. Die lokale Währung und Zahlungsmethoden werden beim Checkout angezeigt. Alle Pläne gibt es auch mit Jahresabrechnung.",
    "month": "/Monat",
    "yearly": "oder ${p}/Jahr, jährlich abgerechnet",
    "monthly": "Monatliche Abrechnung",
    "choose": "Kostenlos starten",
-   "dailyTokens": "{n} Token pro Tag",
+   "dailyUsage": "Tägliche Nutzung inklusive",
    "pricingEyebrow": "Preispakete und kostenloser Plan",
-   "pricingBody": "Sieh dir an, was Ceyo-Bots alles können, und wähle ein Preispaket. Kostenlos starten: 50,000 Token pro Tag, ohne Karte.",
+   "pricingBody": "Sieh dir an, was Ceyo-Bots alles können, und wähle ein Preispaket. Kostenlos starten: tägliche Nutzung inklusive, ohne Karte.",
    "inCountry": "Ceyo in {c}",
    "countryBody": "Persönliche KI-Bots für Menschen und Teams in {c}. Jeder Bot verfügt über einen eigenen Cloud-Computer, surft im Web, schreibt Code und arbeitet weiter, während dein Telefon ausgeschaltet ist.",
    "title": "Ceyo — Deine persönlichen Bots und Gruppenchats",
    "pricingTitle": "Ceyo Preise — Preispakete und kostenloser Plan",
    "countryTitle": "Ceyo in {c} — Persönliche KI-Bots und Agenten",
-   "desc": "Persönliche Ceyo-Bots arbeiten an kompletten Projekten mit eigenen Cloud-Computern, Spezialistenteams, 1,000+ App-Verbindungen und Anrufen. Kostenloser Plan: 50,000 Token pro Tag, ohne Karte.",
+   "desc": "Persönliche Ceyo-Bots arbeiten an kompletten Projekten mit eigenen Cloud-Computern, Spezialistenteams, 1,000+ App-Verbindungen und Anrufen. Kostenloser Plan: tägliche Nutzung inklusive, ohne Karte.",
    "elsewhere": "Ceyo weltweit",
    "languages": "Sprachen",
    "pricingMenu": "Preise"

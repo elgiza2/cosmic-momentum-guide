@@ -5,25 +5,28 @@ import { COUNTRY_PAGES } from "@/components/countries/list";
 import { landingRedirect } from "@/config/domains";
 
 describe("subscribe gate", () => {
-  const free = { hasAccess: true, isPaid: false, plan: "free", tokensToday: 10, tokenLimit: 50_000 };
-  const capped = { hasAccess: false, isPaid: false, plan: "free", tokensToday: 50_000, tokenLimit: 50_000 };
-  const denied = { hasAccess: false, isPaid: false, plan: "free", tokensToday: 0, tokenLimit: 50_000 };
+  const free = { hasAccess: true, isPaid: false, plan: "free", spentUsd: 0.1, dailyUsdCap: 2 };
+  const capped = { hasAccess: false, isPaid: false, plan: "free", spentUsd: 2, dailyUsdCap: 2 };
+  const denied = { hasAccess: false, isPaid: false, plan: "free", spentUsd: 0, dailyUsdCap: 2 };
   it("no access reads as no_access", () => expect(gateState(denied)).toBe("no_access"));
   it("used-up daily cap reads as daily_limit", () => expect(gateState(capped)).toBe("daily_limit"));
   it("usage left reads as no_access, not a trial state", () => expect(gateState(free)).toBe("no_access"));
   it("prompt forbids executing tasks", () => expect(subscribeGatePrompt(denied)).toMatch(/Do NOT carry out/));
-  it("prompt describes the free plan, never a trial", () => {
-    expect(subscribeGatePrompt(denied)).toMatch(/50,000 tokens a day/);
+  it("prompt describes the free plan with daily usage included, never a trial or a number", () => {
+    expect(subscribeGatePrompt(denied)).toMatch(/daily usage included, no card needed/);
     expect(subscribeGatePrompt(denied)).not.toMatch(/trial/i);
+    expect(subscribeGatePrompt(denied)).not.toMatch(/50,000|tokens a day/);
     expect(subscribeGatePrompt(denied)).toMatch(/\[See plans\]\(\/pricing\)/);
   });
   it("prompt tells a capped user the limit renews tomorrow", () => {
     expect(subscribeGatePrompt(capped)).toMatch(/renews tomorrow/);
   });
-  it("fallback offers the free plan, never a trial", () => {
-    expect(subscribeGateFallback("hello")).toMatch(/50,000 tokens a day/);
+  it("fallback offers the free plan, never a trial or a number", () => {
+    expect(subscribeGateFallback("hello")).toMatch(/daily usage included, no card needed/);
     expect(subscribeGateFallback("hello")).not.toMatch(/trial/i);
-    expect(subscribeGateFallback("مرحبا")).toMatch(/50,000 توكن/);
+    expect(subscribeGateFallback("hello")).not.toMatch(/50,000|tokens a day/);
+    expect(subscribeGateFallback("مرحبا")).toMatch(/استخدام يومي مشمول/);
+    expect(subscribeGateFallback("مرحبا")).not.toMatch(/توكن/);
   });
 });
 describe("locale pages", () => {
