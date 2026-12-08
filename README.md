@@ -693,6 +693,12 @@ bunx vitest run
 
 ## Current work
 
+### Production publish + live verification — 2026-12-08
+- Publishing was requested for this workspace's `main` at `30d6cf5` (the SEO-fix / free-daily-tier / English-default build) to https://cosmic-momentum-guide.lovable.app, which serves ceyo.si, www, app, web and ceyo.app. No code, pricing or copy was changed in this pass.
+- Live readback at 01:49 UTC: homepage 200 with "50,000 tokens a day, no card needed" plus $20/$60/$120; canonical `https://ceyo.si/`; `og:image` `https://ceyo.si/og-image.jpg`; `/robots.txt` 200 (1,286 B); `/sitemap.xml` 200 (28,227 B) containing the compare and country pages; a request with no language preference received the English page.
+- GitHub `main` (`7282f7b`) is a different commit line: its `landingContent.ts` has no free-tier copy or prices and the tree has no `public/sitemap.xml`, while this workspace already carries the Meta Pixel and the `content_reports` reporting UI. The deployed version is therefore the one containing the requested features; nothing from GitHub `main` is missing in content.
+- Security: one unresolved critical finding remains (`agent_security_v2/lov_finding_f25e9a288bdf52bf`, "Guest chat can fetch an arbitrary URL from the server") from a stale 2026-12-03 deep scan that is marked incomplete; it did not block publishing and no fresh scan was run in this pass.
+
 ### Hyperbrowser — 2026-12-01
 - Hyperbrowser is the primary browser provider; Browser Use and Browserbase remain standbys. Its credential is securely configured. Updated browser profiles persist cookies/storage per owner, bot and key account, and existing windows resume with their exact key reference.
 - Multiple keys can be added through the owner-only Telegram provider menu. New bot sessions use the existing least-used pool; returning bots prefer a usable saved-profile key to preserve sign-ins. Confirmed rejections cool down and rotate to another key; ambiguous starts are not replayed. Different provider accounts do not share login state.
