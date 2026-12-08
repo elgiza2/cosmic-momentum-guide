@@ -61,7 +61,6 @@ import { readReactions, writeReactions, REACTIONS } from "./chatPrefs";
 import { AttachMenu } from "./AttachMenu";
 import { IntegrationApprovalCard } from "@/components/agent/IntegrationApprovalCard";
 import { WalletApprovalCard } from "@/components/agent/WalletApprovalCard";
-import { WalletBalanceCard } from "@/components/agent/WalletBalanceCard";
 import { SocialResultsCard } from "@/components/agent/SocialResultsCard";
 import { BrowserHandoffCard } from "@/components/agent/BrowserHandoffCard";
 import { readTextAttachment } from "@/lib/ceyo/content";
@@ -717,7 +716,6 @@ export function HubChat({
                           if (card.kind === "widget") {
                             const d = (card.data || {}) as Record<string, any>;
                             if (card.name === "connect_app") return <ConnectAppsCard key={card.id} apps={readConnectApps(d)} title={d.title || d.question} ar={ar} onAuthorize={(app) => void connectInline(app)} />;
-                            if (card.name === "wallet_balance") return <WalletBalanceCard key={card.id} data={d} ar={ar} />;
                             if (card.name === "social_results") return <SocialResultsCard key={card.id} data={d} ar={ar} />;
                             if (card.name === "browser_handoff") return <BrowserHandoffCard key={card.id} id={card.id} data={d} onDone={(msg) => { void s.sendInternal(msg); }} />;
                             if (card.name === "wallet_approval") return <WalletApprovalCard key={card.id} data={d} />;
