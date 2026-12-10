@@ -1,11 +1,11 @@
 import ReminderWatcher from "@/components/life/ReminderWatcher";
 import { CeyoConfirmHost } from "@/components/common/CeyoConfirm";
-import { useEffect, useState, Suspense } from "react";
+import { useCallback, useEffect, useState, Suspense } from "react";
 import { BrowserRouter } from "react-router-dom";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CostConfirmationHost } from "@/components/billing/CostConfirmationHost";
-import { useCalls } from "@/lib/calls/callStore";
+import { calls, useCalls } from "@/lib/calls/callStore";
 import { PlayPurchaseRecovery } from "@/components/billing/PlayPurchaseRecovery";
 import { Toaster } from "@/components/ui/sonner";
 import PageViewTracker from "@/components/analytics/PageViewTracker";
@@ -31,16 +31,89 @@ import { AppRoutes } from "@/routes-app/AppRoutes";
 import { DesktopAppShell } from "@/components/workspace/DesktopAppShell";
 import { applyTheme } from "@/lib/theme";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
+import { isChunkLoadError, recoverFromChunkLoadError } from "@/lib/chunkRecovery";
+import { reportError } from "@/lib/errors";
 import { loadTikTokPixel, trackTikTokFunnelEvent } from "@/lib/analytics/tiktokPixel";
 
 /** Watches background jobs / agent runs and notifies the user when they finish. */
 const loadCallHost = () => import("@/components/calls/CallHost");
-const CallHost = lazyWithRetry(loadCallHost);
+// The call chunk is heavy (~600 KB with the call screens), so it gets a longer
+// load window than the light screens; the loading pill below covers the wait.
+const CallHost = lazyWithRetry(loadCallHost, { timeoutMs: 20_000 });
+
+/** Fixed floating pill shared by the call loading + load-error states. */
+const callNoticeWrapStyle: React.CSSProperties = {
+  position: "fixed", left: "50%", top: 12, transform: "translateX(-50%)",
+  zIndex: 2147483000, maxWidth: "calc(100vw - 24px)",
+};
+const callNoteStyle: React.CSSProperties = {
+  display: "inline-flex", alignItems: "center", gap: 8, padding: "8px 12px",
+  border: 0, borderRadius: 12, background: "rgba(28,28,30,.92)", color: "#fff",
+  fontSize: 13, lineHeight: 1.4, boxShadow: "0 10px 30px rgba(0,0,0,.35)",
+  backdropFilter: "blur(18px)", textAlign: "start",
+};
+const callNoteButtonStyle: React.CSSProperties = {
+  background: "none", border: 0, padding: 0, font: "inherit", color: "inherit",
+  textDecoration: "underline", cursor: "pointer", whiteSpace: "nowrap",
+};
+
+/** Shown while the call chunk loads — but only once a call was actually started. */
+function CallHostLoading() {
+  const { active } = useCalls();
+  if (!active) return null;
+  return <div role="status" style={callNoticeWrapStyle}><span style={callNoteStyle}>Starting call…</span></div>;
+}
+
+/** A tap must never be a silent no-op: when the call screen fails to load, say so and offer the one recovery that works (a reload picks up fresh chunks). */
+function CallHostLoadError({ error, onDismiss }: { error: Error; onDismiss: () => void }) {
+  const chunk = isChunkLoadError(error);
+  return (
+    <div role="alert" style={callNoticeWrapStyle}>
+      <span style={{ ...callNoteStyle, color: "#ffb4ae" }}>
+        {chunk ? "The call screen failed to load." : "The call screen failed to start."}
+        <button type="button" style={callNoteButtonStyle} onClick={() => window.location.reload()}>Reload</button>
+        <button type="button" style={{ ...callNoteButtonStyle, textDecoration: "none" }} onClick={onDismiss} aria-label="Dismiss">✕</button>
+      </span>
+    </div>
+  );
+}
+
 /** Resets on every new call, so one failed call can never block the next call button tap. */
 function CallHostBoundary() {
-  const { active } = useCalls();
-  useEffect(() => { void loadCallHost().catch(() => {}); }, []);
-  return <ErrorBoundary silent resetKey={active?.key ?? "idle"}><CallHost /></ErrorBoundary>;
+  const { active, mountedKey } = useCalls();
+  const [loadError, setLoadError] = useState<Error | null>(null);
+  useEffect(() => {
+    // Warm the call screen so the first tap doesn't pay the download.
+    // Don't swallow a failure: a stale chunk is the standard one-guard-reload
+    // case (the app self-heals before the user taps), anything else is
+    // reported so a broken call screen is never invisible.
+    void loadCallHost().catch((error) => {
+      if (isChunkLoadError(error)) recoverFromChunkLoadError(error);
+      else void reportError(error, { source: "call-host-preload" });
+    });
+  }, []);
+  // A mounted screen clears any earlier load error (e.g. the boundary's
+  // silent retry recovered); the error card only persists while nothing mounts.
+  useEffect(() => {
+    if (active && mountedKey === active.key) setLoadError(null);
+  }, [active?.key, mountedKey]);
+  const handleError = useCallback((error: Error, info: { reloaded: boolean }) => {
+    // The page is already reloading; nothing to show.
+    if (info.reloaded) return;
+    // Only surface it when a call was actually attempted. A background render
+    // failure with no active call is reported by the boundary itself.
+    if (!calls.get().active) return;
+    setLoadError(error);
+    if (isChunkLoadError(error)) {
+      // The guarded reload was blocked (already reloaded within 60s), so this
+      // call can never mount. Clear it so the next tap starts a fresh call.
+      queueMicrotask(() => calls.end());
+    }
+  }, []);
+  return <>
+    <ErrorBoundary silent resetKey={active?.key ?? "idle"} onError={handleError}><CallHost /></ErrorBoundary>
+    {loadError && <CallHostLoadError error={loadError} onDismiss={() => setLoadError(null)} />}
+  </>;
 }
 const BackgroundJobNotifier = lazyWithRetry(
   () => import("@/lib/notifications/BackgroundJobNotifier"),
@@ -200,7 +273,7 @@ const App = () => {
                       {currentUserId && <ErrorBoundary silent><PlayPurchaseRecovery userId={currentUserId} /></ErrorBoundary>}
                     </Suspense>
                     {/* Calls get their own boundary so a slow sibling or an earlier failure never swallows the first tap. */}
-                    <Suspense fallback={null}>
+                    <Suspense fallback={<CallHostLoading />}>
                       {currentUserId && <CallHostBoundary />}
                     </Suspense>
 
