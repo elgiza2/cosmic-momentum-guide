@@ -1,2 +1,5 @@
+[project]
+  subdomain = "ceyo-nqsjurnd"
+
 [agent]
-name = "ceyo-voice-agent"
+  id = "CA_cs86DtBrcgWp"
