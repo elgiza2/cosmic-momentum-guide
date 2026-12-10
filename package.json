@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "agent:livekit": "node src/lib/livekit/agent-worker.ts"
+    "agent:livekit": "bun src/lib/livekit/agent-worker.ts start",
   },
   "overrides": {
     "rolldown": "1.2.1",
