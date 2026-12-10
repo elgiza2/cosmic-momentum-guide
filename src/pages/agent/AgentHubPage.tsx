@@ -1,5 +1,5 @@
 import { getCachedUser } from "@/lib/cachedUser";
-import { SquaresFour as PhSquaresFour, Crown as PhCrown, Gift as PhGift, Ticket as PhTicket } from "@phosphor-icons/react";
+import { SquaresFour as PhSquaresFour, Crown as PhCrown, Gift as PhGift, Ticket as PhTicket, Books as PhBooks } from "@phosphor-icons/react";
 import { useMyProfile } from "@/lib/profile/myProfile";
 import { askConfirm, askText } from "@/components/common/CeyoConfirm";
 import { toast } from "sonner";
@@ -446,6 +446,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
           {appsOpen && <div className="hub-backdrop" onPointerDown={() => setAppsOpen(false)} />}
           {appsOpen && (
             <div className="hub-menu hub-apps-menu" role="menu">
+              <button type="button" role="menuitem" onClick={() => { setAppsOpen(false); nav("/library"); }}><span className="hub-menu-glyph" data-tone="amber"><PhBooks size={17} weight="fill" /></span><span className="hub-menu-label">{ar ? "المكتبة" : "Library"}</span></button>
               <button type="button" role="menuitem" onClick={() => { setAppsOpen(false); nav("/settings/apps"); }}><span className="hub-menu-glyph" data-tone="blue"><PhSquaresFour size={17} weight="fill" /></span><span className="hub-menu-label">{ar ? "التكاملات" : "Integrations"}</span></button>
               {!demo && (
                 <>
