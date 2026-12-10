@@ -235,7 +235,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Ceyo" },
       { name: "application-name", content: "Ceyo" },
-      { name: "theme-color", content: "#000000" },
+      { name: "theme-color", content: "#1c1c1e" },
       { name: "robots", content: "index, follow, max-image-preview:large" },
       { name: "format-detection", content: "telephone=no" },
       { title: "Ceyo — Your Personal Bots and Group Chats" },
