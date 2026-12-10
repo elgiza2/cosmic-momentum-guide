@@ -6,6 +6,12 @@
    the hard-coded #1e1e1e .ceyo-page rule in ceyo.css; light mode keeps its white
    rule in ceyo-light.css. */
 html[data-theme="dark"] .agent-hub.ceyo-page.ceyo-settings { background: oklch(.17 .03 60) !important; }
+/* Settings cards use the same warm brown surface as the page, so the screen
+   reads as one uniform brown instead of brown page + near-black cards. */
+html[data-theme="dark"] .agent-hub.ceyo-page.ceyo-settings {
+  --st-card: oklch(.3 .02 65 / .42);
+  --st-card-2: oklch(.36 .02 65 / .5);
+}
 .agent-hub.ceyo-page, .gx-apps, .gx-create {
   --st-bg: var(--hub-bg, #000);
   --st-card: var(--hub-surface, #232325);

@@ -473,4 +473,7 @@ html[data-theme="light"] .agent-hub {
   .agent-hub[data-content-open="true"] .hub-content { flex: 1 1 auto; min-height: 0; height: auto; }
   .agent-hub[data-content-open="true"] .hub-content .cx-chat,
   .agent-hub[data-content-open="true"] .hub-content .cx-sub { height: 100%; }
+  /* Bot/group profile pages are short: force the panel to fill the viewport
+     so the bottom of the screen never shows the pure-black body behind it. */
+  .agent-hub[data-content-open="true"] .hub-content .cx-sub { min-height: 100dvh; }
 }
