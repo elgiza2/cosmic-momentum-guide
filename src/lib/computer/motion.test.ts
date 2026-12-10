@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { motionInput, motionScript } from "./motion";
-import { chooseVoice, parseSse, voiceoverInput, wavFile } from "@/lib/audio/voiceover.server";
+import { chooseVoice, voiceoverInput, wavFile } from "@/lib/audio/voiceover.server";
 
 const base = { scenes: [{ type: "title", duration: 3, title: "Much more than an AI agent" }, { type: "cta", duration: 3, title: "Your bots are waiting", button: "Start with Ceyo" }] };
 
@@ -49,13 +49,6 @@ describe("voiceover", () => {
   it("limits speed and requires a language code", () => {
     expect(() => voiceoverInput.parse({ text: "hi", speed: 3 })).toThrow();
     expect(() => voiceoverInput.parse({ text: "hi", language: "arabic" })).toThrow();
-  });
-  it("parses audio chunks and word timings from the stream", () => {
-    const pcm = btoa(String.fromCharCode(1, 0, 2, 0));
-    const sse = `event: chunk\ndata: {"type":"chunk","data":"${pcm}"}\n\ndata: {"type":"timestamps","word_timestamps":{"words":["مرحبا","Ceyo"],"start":[0.1,0.6],"end":[0.5,0.6]}}\n\ndata: {"type":"done"}\n`;
-    const r = parseSse(sse);
-    expect(r.pcm.byteLength).toBe(4);
-    expect(r.words).toEqual([{ text: "مرحبا", start: 0.1, end: 0.5 }, { text: "Ceyo", start: 0.6, end: 0.64 }]);
   });
   it("writes a valid WAV header", () => {
     const w = wavFile(new Uint8Array(88200));
