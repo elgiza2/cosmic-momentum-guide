@@ -465,6 +465,8 @@ html[data-theme="light"] .agent-hub {
 .hub-apps-menu .hub-menu-glyph[data-tone="pink"]{color:#ff5fa8!important}
 .hub-menu-glyph[data-tone="violet"]{background:linear-gradient(160deg,#b79bff,#6d3df5)}
 .hub-apps-menu .hub-menu-glyph[data-tone="violet"]{color:#a888ff!important}
+.hub-menu-glyph[data-tone="amber"]{background:linear-gradient(160deg,#ffd166,#f59e0b)}
+.hub-apps-menu .hub-menu-glyph[data-tone="amber"]{color:#fbbf24!important}
 
 /* B11: People stays visible in bot-profile/chat views. On phones the home
    list is hidden once content opens, so the persistent copy below the main
