@@ -20,7 +20,7 @@
   --settings-shadow: inset 0 1px 0 var(--settings-glass-edge), inset 0 -1px 0 var(--settings-reflection), 0 8px 28px oklch(.25 .005 255 / .055);
 }
 html.dark, html[data-theme="dark"] {
-  --settings-canvas: oklch(.165 .02 65);
+  --settings-canvas: oklch(.17 .03 60);
   --settings-surface: oklch(.3 .02 65 / .42);
   --settings-glass-edge: oklch(1 0 0 / .16);
   --settings-reflection: oklch(1 0 0 / .025);

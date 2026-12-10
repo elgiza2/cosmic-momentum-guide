@@ -2,6 +2,10 @@
  * Settings, phone and bot editor — one consistent visual system, loaded after the
  * legacy settings styles. Everything is scoped to these screens.
  */
+/* Settings + Profile pages are dark brown in dark mode (user request). This beats
+   the hard-coded #1e1e1e .ceyo-page rule in ceyo.css; light mode keeps its white
+   rule in ceyo-light.css. */
+html[data-theme="dark"] .agent-hub.ceyo-page.ceyo-settings { background: oklch(.17 .03 60) !important; }
 .agent-hub.ceyo-page, .gx-apps, .gx-create {
   --st-bg: var(--hub-bg, #000);
   --st-card: var(--hub-surface, #232325);
