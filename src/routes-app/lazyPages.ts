@@ -17,3 +17,4 @@ export const AcceptInvitePage = lazy(() => import("@/pages/auth/AcceptInvitePage
 export const LegalDocPage = lazy(() => import("@/pages/legal/LegalDocPage"));
 export const DocsPage = lazy(() => import("@/pages/docs/DocsPage"));
 export const AgentHubPage = lazy(() => import("@/pages/agent/AgentHubPage"));
+export const LibraryPage = lazy(() => import("@/pages/ceyo/LibraryPage"));
