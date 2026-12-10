@@ -56,7 +56,7 @@ type Nav = (to: string) => void;
 
 function Shell({ title, back, children, action, className = "" }: { title: string; back: () => void; children: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div key={title} className={`agent-hub ceyo-page ${className}`}>
+    <div key={title} className={`agent-hub ceyo-page ceyo-settings ${className}`}>
       <div className="ceyo-top app-floating-controls" aria-label="Page actions">
         <Button variant="ghost" size="icon" type="button" className="gx-round" aria-label={title === "Settings" ? "Close" : "Back"} onClick={back}>
           {title === "Settings" ? <X size={20} /> : <ChevronLeft size={20} />}
