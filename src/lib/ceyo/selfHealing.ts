@@ -36,6 +36,10 @@ export const PLANNING_RULES = `Think, act, observe and verify internally until t
 /** The model printed a tool call as text (JSON, XML or harmony syntax) instead of calling it. */
 export function looksLikeFakeToolCall(text: string, toolNames: readonly string[] = []): boolean {
   if (/```(json)?\s*\{[\s\S]*"(action|tool|tool_name|function|name)"\s*:/.test(text)) return true;
+  // A choice written as raw JSON ({"kind":"choice",...}) instead of the ask_user
+  // tool call: the loop nudges the model to call the tool; if it still writes
+  // JSON, the transcript renders it as a tappable card instead.
+  if (/"kind"\s*:\s*"(choice|question)"/.test(text)) return true;
   if (/<\/?(tool_call|function_call|invoke)\b/i.test(text) || /\bto=functions\.\w+/.test(text)) return true;
   return toolNames.some((n) => n.length > 3 && new RegExp(`\\{\\s*"(name|tool)"\\s*:\\s*"${n}"`).test(text));
 }
