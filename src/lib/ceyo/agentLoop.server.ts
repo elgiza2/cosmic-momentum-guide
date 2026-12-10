@@ -132,6 +132,17 @@ export function withToolTimeout(name: string, run: () => Promise<string>, msOver
 // instead of leaving the user on a spinner for minutes.
 export const STREAM_FIRST_CHUNK_MS = 20_000;
 export const STREAM_STALL_MS = 30_000;
+/**
+ * A model stream that keeps trickling bytes (provider keep-alive comments,
+ * endless reasoning) without ever ending defeats the per-read stall timer,
+ * which only fires on total silence — and the step deadline is only checked
+ * between steps, so the reply spins forever on "Reviewing what I found".
+ * Cap one stream at 10 minutes total and at 3 minutes without any
+ * content/reasoning/tool-call delta; either trips the same dropped-stream
+ * retry (next model, at most twice) and then a clear error with Retry.
+ */
+export const STREAM_STEP_MAX_MS = 600_000;
+export const STREAM_CONTENT_STALL_MS = 180_000;
 async function readWithStall(reader: ReadableStreamDefaultReader<Uint8Array>, ms: number): Promise<ReadableStreamReadResult<Uint8Array>> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const stall = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("model stream stalled")), ms); });
@@ -481,6 +492,10 @@ export async function runAgentLoop(
     let dropped = false;
     let gotChunk = false;
     let stepTokens = 0;
+    // Overall caps for this one stream (see STREAM_STEP_MAX_MS): a trickling
+    // provider defeats the per-read stall timer, so these are the exit.
+    const streamStartedAt = Date.now();
+    let lastMeaningfulAt = streamStartedAt;
     // Live text: after a short checked prefix the answer streams as it is written (see liveStream.ts).
     let live = false;
     let shown = 0;
@@ -492,6 +507,11 @@ export async function runAgentLoop(
       if (upto > shown) { emit({ id: `${sid}-t${n++}`, type: "agent.message", parts: [{ type: "text", text: vis.slice(shown, upto), stream_id: `${sid}-t` }] }); shown = upto; }
     };
     for (;;) {
+      // A stream that trickles keep-alives (or reasoning) forever never trips
+      // the per-read stall timer; without these caps the loop never reaches
+      // the step deadline and the reply hangs with no error and no Retry.
+      const now = Date.now();
+      if (now - streamStartedAt > STREAM_STEP_MAX_MS || now - lastMeaningfulAt > STREAM_CONTENT_STALL_MS) { void reader.cancel().catch(() => {}); dropped = true; break; }
       let chunk: ReadableStreamReadResult<Uint8Array>;
       // A dropped stream surfaces as a raw "fetch failed"; give the user a clear, actionable message instead.
       try { chunk = await readWithStall(reader, gotChunk ? STREAM_STALL_MS : STREAM_FIRST_CHUNK_MS); gotChunk = true; } catch (error) { if (signal.aborted) throw error; dropped = true; break; }
@@ -511,6 +531,9 @@ export async function runAgentLoop(
         if (Number.isFinite(j.usage?.total_tokens)) stepTokens = Number(j.usage.total_tokens);
         const d = j.choices?.[0]?.delta ?? {};
         if (d.refusal) throw new Error(d.refusal);
+        // Any real delta (text, reasoning or a tool call) proves the model is
+        // working; keep-alives and empty lines must not reset this clock.
+        if (d.content || d.reasoning || (d.tool_calls?.length)) lastMeaningfulAt = Date.now();
         if (d.reasoning) emit({ id: `${sid}-r${n++}`, type: "agent.reasoning", part: { type: "reasoning", text: d.reasoning, stream_id: `${sid}-r` } });
         // Text is held until the step ends (Cerebras is fast) so a refusal or fake tool call can be retried unseen.
         if (d.content) {

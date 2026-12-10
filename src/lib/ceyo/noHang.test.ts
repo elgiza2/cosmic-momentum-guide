@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MODEL_FETCH_TIMEOUT_MS,
+  STREAM_CONTENT_STALL_MS,
   STREAM_FIRST_CHUNK_MS,
   STREAM_STALL_MS,
+  STREAM_STEP_MAX_MS,
   TOOL_TIMEOUT_DEFAULT_MS,
   promiseTimeout,
   runAgentLoop,
@@ -48,6 +50,47 @@ describe("no step spins forever", () => {
     expect(STREAM_FIRST_CHUNK_MS).toBeLessThanOrEqual(20_000);
     expect(STREAM_STALL_MS).toBeLessThanOrEqual(30_000);
     expect(MODEL_FETCH_TIMEOUT_MS).toBeLessThanOrEqual(60_000);
+  });
+
+  it("stream caps bound a trickling stream: a reply that never ends is dropped, not hung", () => {
+    expect(STREAM_CONTENT_STALL_MS).toBeLessThanOrEqual(180_000);
+    expect(STREAM_STEP_MAX_MS).toBeLessThanOrEqual(600_000);
+  });
+
+  it("a stream that only trickles keep-alives is dropped and the reply still completes", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("CEREBRAS_API_KEY", "test-only");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const enc = new TextEncoder();
+    // First model: an SSE stream that never ends and never sends a data line —
+    // only keep-alive comments, so the per-read stall timer never fires and
+    // the step deadline is never reached inside the read loop.
+    const trickle = new Response(new ReadableStream({
+      start(c) {
+        let alive = true;
+        const tick = () => {
+          if (!alive) return;
+          try { c.enqueue(enc.encode(": ping\n\n")); } catch { alive = false; return; }
+          setTimeout(tick, 1000);
+        };
+        tick();
+      },
+    }));
+    const reply = (delta: object) => new Response(`data: ${JSON.stringify({ choices: [{ delta }] })}\n\ndata: [DONE]\n\n`);
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(trickle)
+      .mockResolvedValueOnce(reply({ content: "Hello, I am Sam." }));
+    vi.stubGlobal("fetch", fetcher);
+    const events: Record<string, unknown>[] = [];
+    const run = runAgentLoop("Partner", [{ role: "user", content: "hello, who are you?" }], (event) => events.push(event), new AbortController().signal, async () => [], {
+      maxSteps: 4,
+    });
+    // Advance past the 3-minute no-content cap; the trickling stream must be
+    // dropped and the step retried on the next model instead of spinning.
+    await vi.advanceTimersByTimeAsync(STREAM_CONTENT_STALL_MS + 5000);
+    const result = await run;
+    expect(result).toContain("Hello, I am Sam.");
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
   it("a hanging web_search step times out and the reply still completes", async () => {
