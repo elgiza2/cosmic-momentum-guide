@@ -19,10 +19,15 @@ RUN bun install
 COPY tsconfig.json ./
 COPY src ./src
 
-# Non-privileged user for the runtime.
+# Non-privileged runtime user. The slim image has no adduser/useradd, so
+# run as a numeric UID instead (Docker allows a UID with no /etc/passwd
+# entry). COPY preserves the worktree's root-only perms (660/770), so give
+# the UID ownership of everything it must read at runtime (src, config,
+# node_modules) and a writable HOME.
 ARG UID=10001
-RUN adduser --disabled-password --gecos "" --home "/app" --shell "/sbin/nologin" --uid "${UID}" appuser
-USER appuser
+RUN chown -R "${UID}:${UID}" /app
+USER ${UID}
+ENV HOME=/app
 
 # The @livekit/agents worker listens on :8081 for the LiveKit health check.
 EXPOSE 8081
