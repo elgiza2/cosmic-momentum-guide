@@ -26,7 +26,11 @@ describe("agent voice rules", () => {
   it("shows and resolves only voices matching the selected language", () => {
     expect(voicesForLanguage(voices, "ar-EG").map(v => v.id)).toEqual(["2"]);
     expect(resolveVoice(voices, "bot", ["bot"], { ...settings, voice: "1", language: "ar" }, "en").voiceId).toBe("2");
-    expect(resolveVoice(voices, "bot", ["bot"], { ...settings, language: "fr" }, "en").voiceId).toBe("");
+  });
+  it("falls back to the full catalogue when no voice matches the language", () => {
+    // The curated catalogue tags voices by the languages they can speak, not by
+    // native speaker, so a language with no match still gets a voice.
+    expect(resolveVoice(voices, "bot", ["bot"], { ...settings, language: "fr" }, "en").voiceId).toMatch(/^[123]$/);
   });
   it("prefers voice for ordinary replies to recordings", () => {
     expect(prefersVoiceReply("recording", "أكيد، هبدأ دلوقتي.")).toBe(true);

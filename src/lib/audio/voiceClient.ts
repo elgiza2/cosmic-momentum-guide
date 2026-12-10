@@ -32,8 +32,21 @@ export async function getSpeech(text: string, voiceId: string, language: string,
 }
 
 export async function transcribeRecording(file: Blob, signal?: AbortSignal) {
+  // The server STT path takes 16-bit PCM WAV only — decode the recording here
+  // (the browser can read webm/opus and mp4; Node and the serverless route cannot).
+  const ctx = audioContext();
+  let wav: Blob = file;
+  if (ctx && file.type !== "audio/wav") {
+    try {
+      const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
+      const { resampleToWav16k } = await import("./wavEncode");
+      wav = resampleToWav16k(decoded);
+    } catch {
+      throw new Error("Could not read this recording. Try recording again.");
+    }
+  }
   const form = new FormData();
-  form.append("file", file, file.type.includes("mp4") ? "recording.mp4" : file.type.includes("wav") ? "recording.wav" : "recording.webm");
+  form.append("file", wav, "recording.wav");
   const body = await (await voiceFetch("/api/voice-transcribe", { method: "POST", body: form, signal })).json();
   if (!body.text?.trim()) throw new Error("No speech detected. Try recording again.");
   return String(body.text);

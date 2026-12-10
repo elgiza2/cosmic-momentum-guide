@@ -1,8 +1,6 @@
-/** Server-only: professional narration through Cartesia Sonic with measured word timings. */
+/** Server-only: professional narration through LiveKit Inference TTS with measured word timings. */
 import { z } from "zod";
 
-const base = "https://api.cartesia.ai";
-const version = "2026-08-14";
 const SAMPLE_RATE = 44100;
 
 export const voiceoverInput = z.object({
@@ -34,27 +32,6 @@ export function chooseVoice(voices: CatalogueVoice[], language: string, gender: 
   return [...voices].sort((a, b) => score(b) - score(a))[0] ?? null;
 }
 
-/** Parses Cartesia SSE text into PCM bytes and word timings. */
-export function parseSse(text: string) {
-  const chunks: Uint8Array[] = [];
-  const words: { text: string; start: number; end: number }[] = [];
-  for (const line of text.split("\n")) {
-    if (!line.startsWith("data:")) continue;
-    let d: any;
-    try { d = JSON.parse(line.slice(5)); } catch { continue; }
-    if (d.type === "chunk" && typeof d.data === "string") chunks.push(Uint8Array.from(atob(d.data), (c) => c.charCodeAt(0)));
-    else if (d.type === "timestamps" && d.word_timestamps) {
-      const t = d.word_timestamps;
-      (t.words || []).forEach((w: string, i: number) => words.push({ text: w, start: Math.round(t.start[i] * 1000) / 1000, end: Math.round(Math.max(t.end[i], t.start[i] + 0.04) * 1000) / 1000 }));
-    } else if (d.type === "error") throw new Error("Voiceover failed: " + String(d.error || d.message || "provider error").slice(0, 160));
-  }
-  const size = chunks.reduce((n, c) => n + c.byteLength, 0);
-  const pcm = new Uint8Array(size);
-  let o = 0;
-  for (const c of chunks) { pcm.set(c, o); o += c.byteLength; }
-  return { pcm, words };
-}
-
 /** Wraps 16-bit mono PCM in a WAV container. */
 export function wavFile(pcm: Uint8Array, rate = SAMPLE_RATE) {
   const out = new Uint8Array(44 + pcm.byteLength);
@@ -67,34 +44,26 @@ export function wavFile(pcm: Uint8Array, rate = SAMPLE_RATE) {
   return out;
 }
 
-function failure(status: number) {
-  if (status === 401 || status === 403) return "Voiceover service refused the account key.";
-  if (status === 402 || status === 429) return "Voiceover credit or rate limit reached; try again later.";
-  return `Voiceover service failed (${status}).`;
-}
-
-export async function synthesizeVoiceover(raw: unknown, key: string | null) {
+export async function synthesizeVoiceover(raw: unknown, deps?: import("@/lib/livekit/speech.server").SpeechDeps) {
   const a = voiceoverInput.parse(raw);
-  if (!key) throw new Error("Voiceover is not configured (Cartesia key missing).");
-  const headers = { "X-API-Key": key, "Cartesia-Version": version, "Content-Type": "application/json" };
+  const { getLivekitCredentials } = await import("@/lib/livekit/credentials.server");
+  const creds = getLivekitCredentials();
+  if (!creds) throw new Error("Voiceover is not configured (LiveKit key missing).");
+  const { CURATED_VOICES } = await import("@/lib/livekit/catalogue");
+  const { LIVEKIT_DEFAULT_VOICE_ID } = await import("@/lib/livekit/session");
   let voice: { id: string; name: string } | null = a.voice_id ? { id: a.voice_id, name: "custom" } : null;
   if (!voice) {
-    const url = new URL(`${base}/voices`);
-    url.searchParams.set("limit", "100"); url.searchParams.set("language", a.language);
-    const r = await fetch(url, { headers, signal: AbortSignal.timeout(20000) });
-    if (!r.ok) throw new Error(failure(r.status));
-    const list = ((await r.json()) as { data?: CatalogueVoice[] }).data || [];
-    voice = chooseVoice(list, a.language, a.gender, a.accent);
-    if (!voice) throw new Error(`No voice is available for language "${a.language}".`);
+    voice = chooseVoice(CURATED_VOICES, a.language, a.gender, a.accent);
+    if (!voice) voice = { id: LIVEKIT_DEFAULT_VOICE_ID, name: "Ceyo default" };
   }
-  const generation_config: Record<string, unknown> = { speed: a.speed };
-  if (a.emotion) generation_config.emotion = a.emotion;
-  const r = await fetch(`${base}/tts/sse`, {
-    method: "POST", headers, signal: AbortSignal.timeout(120000),
-    body: JSON.stringify({ model_id: "sonic-3.6", transcript: a.text, voice: { mode: "id", id: voice.id }, language: a.language, add_timestamps: true, generation_config, output_format: { container: "raw", encoding: "pcm_s16le", sample_rate: SAMPLE_RATE } }),
-  });
-  if (!r.ok) throw new Error(failure(r.status));
-  const { pcm, words } = parseSse(await r.text());
-  if (!pcm.byteLength) throw new Error("Voiceover service returned no audio.");
-  return { input: a, voice, wav: wavFile(pcm), duration: Math.round((pcm.byteLength / 2 / SAMPLE_RATE) * 1000) / 1000, words };
+  const { synthesizeSpeech } = await import("@/lib/livekit/speech.server");
+  // Word timings come from the Inference TTS aligned transcript (add_timestamps);
+  // when the model does not return them, words is [] and captions are omitted — never estimated.
+  const { wav, durationSeconds, words } = await synthesizeSpeech(
+    creds,
+    { text: a.text, voiceId: voice.id, language: a.language, speed: a.speed, emotion: a.emotion, timestamps: true },
+    deps,
+  );
+  const pcm = new Uint8Array(wav.buffer, wav.byteOffset + 44, wav.byteLength - 44);
+  return { input: a, voice, wav: wavFile(pcm, 24000), duration: Math.round(durationSeconds * 1000) / 1000, words };
 }
