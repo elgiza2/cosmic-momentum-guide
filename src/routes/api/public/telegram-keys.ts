@@ -20,14 +20,12 @@ export function telegramAdminIds(config: string | undefined): number[] {
   return (config ?? "").split(",").map((v) => v.trim()).filter((v) => /^[1-9]\d*$/.test(v)).map(Number).filter(Number.isSafeInteger);
 }
 
-type ProviderId = "cerebras" | "browserbase" | "hyperbrowser" | "composio" | "e2b" | "pexels" | "pixabay" | "apify" | "deepgram" | "cartesia" | "anam" | "telnyx" | "kashier_merchant_id" | "kashier_api_key";
+type ProviderId = "cerebras" | "browserbase" | "hyperbrowser" | "composio" | "e2b" | "pexels" | "pixabay" | "apify" | "anam" | "telnyx" | "kashier_merchant_id" | "kashier_api_key";
 const PROVIDERS: Record<ProviderId, { label: string; icon: string; use: string }> = {
   cerebras: { label: "Cerebras", icon: "🧠", use: "ذكاء اصطناعي — ردود الوكلاء" },
   browserbase: { label: "Browserbase", icon: "🌐", use: "كمبيوتر — تصفح الويب" },
   hyperbrowser: { label: "Hyperbrowser", icon: "🌐", use: "متصفح — جلسات محفوظة" },
   e2b: { label: "E2B", icon: "💻", use: "كمبيوتر — تشغيل الأكواد والملفات" },
-  deepgram: { label: "Deepgram", icon: "🎙️", use: "صوت — تحويل الكلام لنص والمكالمات" },
-  cartesia: { label: "Cartesia", icon: "🔊", use: "صوت — نطق الردود والتعليق الصوتي" },
   anam: { label: "Anam", icon: "🧑‍💻", use: "مكالمات الفيديو" },
   telnyx: { label: "Telnyx", icon: "📞", use: "مكالمات الهاتف" },
   composio: { label: "Composio", icon: "🔌", use: "أدوات — التكاملات الخارجية" },
@@ -60,8 +58,6 @@ async function validateKey(p: ProviderId, key: string): Promise<boolean> {
     e2b: () => fetch("https://api.e2b.app/sandboxes", { headers: { "X-API-Key": key } }),
     composio: () => fetch("https://backend.composio.dev/api/v3/auth_configs?limit=1", { headers: { "x-api-key": key } }),
     apify: () => fetch(`https://api.apify.com/v2/users/me?token=${encodeURIComponent(key)}`),
-    deepgram: () => fetch("https://api.deepgram.com/v1/projects", { headers: { Authorization: `Token ${key}` } }),
-    cartesia: () => fetch("https://api.cartesia.ai/voices", { headers: { "X-API-Key": key, "Cartesia-Version": "2024-06-10" } }),
     telnyx: () => fetch("https://api.telnyx.com/v2/balance", { headers: { Authorization: `Bearer ${key}` } }),
   };
   const check = checks[p];
