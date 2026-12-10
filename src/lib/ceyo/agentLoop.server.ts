@@ -692,10 +692,12 @@ export async function runAgentLoop(
   }
   throw new Error("This task is bigger than one reply. Your progress is saved — say \"continue\" and I'll pick up where I stopped.");
   } finally {
-    try { await browser?.close(); } catch { /* ignore */ }
+    // Teardown must never hold the reply open: a hung sandbox/browser close
+    // used to leave the session spinning after the answer had already arrived.
+    await promiseTimeout(browser?.close() ?? Promise.resolve(), 10_000, "browser close timed out").catch(() => {});
     // Every file the agent made this run reaches the chat, even if it forgot export_file.
     if (opts.usageOwner && !signal.aborted) await attachNewFiles(computer, opts.usageOwner, opts.botId, startedAt, emit).catch(() => undefined);
-    await computer.close();
+    await promiseTimeout(computer.close(), 10_000, "computer close timed out").catch(() => {});
   }
 }
 
