@@ -912,8 +912,13 @@ html[data-theme="light"] .cx-handoff-head b{color:#111}
 .ig-float-note[data-error]{color:#ffb4ae}
 html[data-theme="light"] .ig-float-call,html[data-theme="light"] .ig-float-note{background:rgba(255,255,255,.95);color:#111}
 
-/* Chat cards — reference look: deep rounded dark cards, hairline border, pill actions */
-.cx-chat .ag-card,.cx-chat .cx-handoff,.cx-chat .chat-file-preview{border:1px solid rgba(255,255,255,.09);border-radius:26px;background:#1c1c1e;box-shadow:none}
+/* Chat cards — reference look: deep rounded dark cards, hairline border, pill actions.
+   The approval/handoff cards use the raised card surface (like the question
+   cards), NOT the chat background: at #1c1c1e the box was invisible against
+   the chat behind it and only its buttons showed. The file preview keeps the
+   dark tile: its white filename is readable on it in both themes. */
+.cx-chat .ag-card,.cx-chat .cx-handoff{border:1px solid rgba(255,255,255,.09);border-radius:26px;background:var(--cx-card);box-shadow:none}
+.cx-chat .chat-file-preview{border:1px solid rgba(255,255,255,.09);border-radius:26px;background:#1c1c1e;box-shadow:none}
 .cx-chat .ag-card__head{padding:16px 18px 6px;font-size:16px;font-weight:500;gap:12px}
 .cx-chat .ag-card__head>span:first-child{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.07);color:#cfcfd1}
 .cx-chat .ag-card__body{padding:4px 18px 18px;font-size:15px;line-height:1.55;color:#e8e8ea}
