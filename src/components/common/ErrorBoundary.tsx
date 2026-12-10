@@ -9,6 +9,12 @@ interface Props {
   resetKey?: string;
   /** Render nothing on failure (background hosts). */
   silent?: boolean;
+  /**
+   * Called on every caught error. `reloaded` is true when the boundary
+   * already triggered a guarded page reload for a stale chunk, so the
+   * caller knows the app is navigating away and need not surface anything.
+   */
+  onError?: (error: Error, info: { reloaded: boolean }) => void;
 }
 
 interface State {
@@ -41,7 +47,9 @@ class ErrorBoundary extends Component<Props, State> {
     // React.lazy permanently caches a rejected import. Resetting this boundary
     // only throws the same error again and eventually causes React #185.
     // Recover a stale deploy with one guarded reload instead.
-    if (recoverFromChunkLoadError(error)) return;
+    const reloaded = recoverFromChunkLoadError(error);
+    this.props.onError?.(error, { reloaded });
+    if (reloaded) return;
     // Transient render errors (stale cache rows mid-sync): retry once silently.
     if (!this.state.retried) {
       setTimeout(() => this.setState({ hasError: false, error: undefined, retried: true }), 300);
