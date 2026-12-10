@@ -1,4 +1,4 @@
-import { ReplyMoreMenu, ReportableCard, ReportTargetScope, AIContentNotice, dismissAIContentNotice, useReportContent } from "@/components/chat/ReportContentSheet";
+import { ReplyMoreMenu, ReportableCard, ReportTargetScope, useReportContent } from "@/components/chat/ReportContentSheet";
 import { consumePhonePrompt, phoneLiveEnd, phoneLiveUpdate, phoneReply, phoneSpeak, takePhoneVoiceReply } from "@/lib/native/assistantBridge";
 import { useSwipeReply } from "@/hooks/useSwipeReply";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -237,7 +237,6 @@ export function Composer({
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-send" aria-label={ar ? "مكالمة صوتية" : "Voice call"} title={ar ? "مكالمة صوتية" : "Voice call"} onClick={onCall}><AudioLines size={19} strokeWidth={2.2} /></Button>
         ) : null}
       </div>
-      <AIContentNotice />
     </div>
   );
 }
@@ -783,7 +782,7 @@ export function HubChat({
           queue={s.queue}
           replyTo={replyTo}
           onCancelReply={() => setReplyTo(null)}
-          onSend={(text, origin, images) => { dismissAIContentNotice(); followLatest(); setSelectable(null); if (!sessionId && !demo) void startConversation(text, origin, images); else s.send(text, images || [], origin); }}
+          onSend={(text, origin, images) => { followLatest(); setSelectable(null); if (!sessionId && !demo) void startConversation(text, origin, images); else s.send(text, images || [], origin); }}
           onStop={s.stop}
           onUnqueue={s.unqueue}
           onConnect={() => nav("/settings/apps")}
