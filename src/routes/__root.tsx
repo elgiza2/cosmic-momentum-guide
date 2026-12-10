@@ -17,11 +17,11 @@ import { AndroidSplash } from "@/components/native/AndroidSplash";
 // here: on a slow or interrupted connection it looks like an endless loader.
 const BOOT_STYLE = `
 :root { color-scheme: dark; }
-html, body { background-color: #000; margin: 0; }
-#root { min-height: 100dvh; background-color: #000; }
+html, body { background-color: #1c1c1e; margin: 0; }
+#root { min-height: 100dvh; background-color: #1c1c1e; }
 html[data-theme="dark"] { color-scheme: dark; }
-html[data-theme="dark"], html[data-theme="dark"] body { background-color: #000; }
-html[data-theme="dark"] #root { background-color: #000; }
+html[data-theme="dark"], html[data-theme="dark"] body { background-color: #1c1c1e; }
+html[data-theme="dark"] #root { background-color: #1c1c1e; }
 html[data-theme="light"] { color-scheme: light; }
 html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { background-color: #fff; }
 `;
