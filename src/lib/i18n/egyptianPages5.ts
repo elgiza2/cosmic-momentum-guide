@@ -306,7 +306,7 @@ export const EGYPTIAN_PAGES_5: Record<string, string> = {
   "Card number preview": "معاينة رقم الكارت",
   "Card preview": "معاينة الكارت",
   "Cardholder": "صاحب الكارت",
-  "Cartesia voice": "صوت Cartesia",
+  "Voice": "الصوت",
   "Ceyo as phone assistant": "Ceyo كمساعد للموبايل",
   "Ceyo — Your bots and groups": "Ceyo — بوتاتك وجروباتك",
   "Chat with Ceyo and create personal bots and coordinated groups for your work.": "اتكلم مع Ceyo واعمل بوتات شخصية وجروبات متعاونة لشغلك.",
