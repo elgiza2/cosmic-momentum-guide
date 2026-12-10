@@ -788,7 +788,7 @@ export function HubChat({
           onUnqueue={s.unqueue}
           onConnect={() => nav("/settings/apps")}
           above={!empty && <LatestButton scroller={scroller} sentinel={bottomSentinel} ar={ar} onJump={() => { pinnedRef.current = true; scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }} />}
-          onCall={group ? undefined : () => () => { unlockCallAudio(); setMenuOpen(false); calls.start({ kind: "voice", agent, agentIds: agents.map((a) => a.id), conversationId: sessionId }); try { navigator.vibrate?.(15); } catch {} }}
+          onCall={group ? undefined : () => { unlockCallAudio(); setMenuOpen(false); calls.start({ kind: "voice", agent, agentIds: agents.map((a) => a.id), conversationId: sessionId }); try { navigator.vibrate?.(15); } catch {} }}
           members={group ? agents.filter((a) => group.memberIds.includes(a.id)) : undefined}
         />
       )}
