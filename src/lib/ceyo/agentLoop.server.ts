@@ -134,14 +134,16 @@ export const STREAM_FIRST_CHUNK_MS = 20_000;
 export const STREAM_STALL_MS = 30_000;
 /**
  * A model stream that keeps trickling bytes (provider keep-alive comments,
- * endless reasoning) without ever ending defeats the per-read stall timer,
- * which only fires on total silence — and the step deadline is only checked
- * between steps, so the reply spins forever on "Reviewing what I found".
- * Cap one stream at 10 minutes total and at 3 minutes without any
- * content/reasoning/tool-call delta; either trips the same dropped-stream
- * retry (next model, at most twice) and then a clear error with Retry.
+ * endless reasoning or tool-call fragments) without ever ending defeats the
+ * per-read stall timer, which only fires on total silence — and the step
+ * deadline is only checked between steps, so the reply spins forever on
+ * "Reviewing what I found". Only real answer text counts as progress:
+ * reasoning and tool-call fragments prove the connection is alive but a
+ * provider can trickle them forever without ever answering. Cap one stream
+ * at 5 minutes total and at 3 minutes without any content; either trips the
+ * same dropped-stream retry (next model, once) and then a clear error with Retry.
  */
-export const STREAM_STEP_MAX_MS = 600_000;
+export const STREAM_STEP_MAX_MS = 300_000;
 export const STREAM_CONTENT_STALL_MS = 180_000;
 async function readWithStall(reader: ReadableStreamDefaultReader<Uint8Array>, ms: number): Promise<ReadableStreamReadResult<Uint8Array>> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -257,6 +259,9 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
 /** A model request that never answers must fail fast instead of hanging the
  * reply until the run's hard stop: 60s for the provider to start responding. */
 export const MODEL_FETCH_TIMEOUT_MS = 60_000;
+/** Whole-call budget for one provider request (see cerebrasRequest): every
+ * key/model rotation and rate-limit wait together must fit in 4 minutes. */
+export const CEREBRAS_CALL_MAX_MS = 240_000;
 /** Combine the run's abort signal with a wall-clock timeout for one fetch. */
 function fetchSignal(signal: AbortSignal, ms: number): { signal: AbortSignal; done: () => void } {
   const ctrl = new AbortController();
@@ -273,12 +278,20 @@ function fetchSignal(signal: AbortSignal, ms: number): { signal: AbortSignal; do
  */
 export async function cerebrasRequest(keys: (string | CerebrasKey)[], body: string, signal: AbortSignal, maxWaitMs = 120_000, authorizedBackup = process.env.CEREBRAS_INDEPENDENT_BACKUP_ALLOWED === "true", coarenaModels: string[] = [COARENA_MODEL]): Promise<Response> {
   if (!keys.length) throw new Error("AI is not configured");
+  // One provider request — every key/model rotation and rate-limit wait
+  // together — must not run longer than this. Rotating through a dead pool
+  // used to take 10+ minutes (up to 60s per key) while the reply spun with
+  // no error; the per-attempt fetch timeout alone does not bound it.
+  const callStartedAt = Date.now();
   const coarenaChain = coarenaModels.length ? coarenaModels : [COARENA_MODEL];
   let keyCursor = 0;
   let modelCursor = 0;
   let waited = 0;
   for (let attempt = 0; ; attempt++) {
     signal.throwIfAborted();
+    // The whole call (rotations + waits) has one budget: without it a dead
+    // pool spins through every key at up to 60s each before any error.
+    if (Date.now() - callStartedAt > CEREBRAS_CALL_MAX_MS) throw new Error("The connection dropped for a moment. Send it again and I'll pick up where I left off.");
     const key = keys[keyCursor];
     const credential = typeof key === "string" ? key : key.api_key;
     // CoArena and the free OpenAI-compatible providers share one path: own URL, own model chain, move on when busy.
@@ -494,8 +507,10 @@ export async function runAgentLoop(
     let stepTokens = 0;
     // Overall caps for this one stream (see STREAM_STEP_MAX_MS): a trickling
     // provider defeats the per-read stall timer, so these are the exit.
+    // lastContentAt moves only on real answer text — reasoning and tool-call
+    // fragments do not count (see the cap comment above).
     const streamStartedAt = Date.now();
-    let lastMeaningfulAt = streamStartedAt;
+    let lastContentAt = streamStartedAt;
     // Live text: after a short checked prefix the answer streams as it is written (see liveStream.ts).
     let live = false;
     let shown = 0;
@@ -511,7 +526,7 @@ export async function runAgentLoop(
       // the per-read stall timer; without these caps the loop never reaches
       // the step deadline and the reply hangs with no error and no Retry.
       const now = Date.now();
-      if (now - streamStartedAt > STREAM_STEP_MAX_MS || now - lastMeaningfulAt > STREAM_CONTENT_STALL_MS) { void reader.cancel().catch(() => {}); dropped = true; break; }
+      if (now - streamStartedAt > STREAM_STEP_MAX_MS || now - lastContentAt > STREAM_CONTENT_STALL_MS) { void reader.cancel().catch(() => {}); dropped = true; break; }
       let chunk: ReadableStreamReadResult<Uint8Array>;
       // A dropped stream surfaces as a raw "fetch failed"; give the user a clear, actionable message instead.
       try { chunk = await readWithStall(reader, gotChunk ? STREAM_STALL_MS : STREAM_FIRST_CHUNK_MS); gotChunk = true; } catch (error) { if (signal.aborted) throw error; dropped = true; break; }
@@ -531,9 +546,10 @@ export async function runAgentLoop(
         if (Number.isFinite(j.usage?.total_tokens)) stepTokens = Number(j.usage.total_tokens);
         const d = j.choices?.[0]?.delta ?? {};
         if (d.refusal) throw new Error(d.refusal);
-        // Any real delta (text, reasoning or a tool call) proves the model is
-        // working; keep-alives and empty lines must not reset this clock.
-        if (d.content || d.reasoning || (d.tool_calls?.length)) lastMeaningfulAt = Date.now();
+        // Only answer text proves the model is getting somewhere; reasoning
+        // and tool-call fragments (and keep-alives/empty lines) must not
+        // reset the content clock — a provider can trickle those forever.
+        if (d.content) lastContentAt = Date.now();
         if (d.reasoning) emit({ id: `${sid}-r${n++}`, type: "agent.reasoning", part: { type: "reasoning", text: d.reasoning, stream_id: `${sid}-r` } });
         // Text is held until the step ends (Cerebras is fast) so a refusal or fake tool call can be retried unseen.
         if (d.content) {
@@ -560,7 +576,10 @@ export async function runAgentLoop(
       // Text already on screen cannot be silently redone; keep it and let the user continue.
       if (live) throw new Error("The connection dropped for a moment. Send it again and I'll pick up where I left off.");
       modelShift++;
-      if (streamRetries++ >= 2) throw new Error("The connection dropped for a moment. Send it again and I'll pick up where I left off.");
+      // One retry only: a stream that produced nothing for 3-5 minutes is a
+      // broken provider/model for this request, not a transient drop — more
+      // retries just burn 10-20 minutes of spinner before any error.
+      if (streamRetries++ >= 1) throw new Error("The connection dropped for a moment. Send it again and I'll pick up where I left off.");
       await new Promise((r) => setTimeout(r, 1000 * streamRetries));
       step--;
       continue;
