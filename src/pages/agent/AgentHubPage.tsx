@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { capturePhonePrompt, phoneBotIdentity } from "@/lib/native/assistantBridge";
 import {
+  Bell,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -23,6 +24,7 @@ import {
   Search,
   MoreHorizontal,
 } from "lucide-react";
+import { ensureNotificationPermission } from "@/lib/notifyJobComplete";
 import SEOHead from "@/components/common/SEOHead";
 import { Button } from "@/components/ui/button";
 import { SubscriptionStar } from "@/components/common/SubscriptionStar";
@@ -105,6 +107,39 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
   const [plusOpen, setPlusOpen] = useState(false);
   const [appsOpen, setAppsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  // Notifications bell: there is no in-app inbox (notifications are system
+  // notifications), so the bell opens the notification controls instead —
+  // browser permission plus the per-bot on/off toggles.
+  const [notifyOpen, setNotifyOpen] = useState(false);
+  const notifyRef = useRef<HTMLDivElement | null>(null);
+  const [notifyPermission, setNotifyPermission] = useState(() => typeof Notification !== "undefined" ? Notification.permission : "default");
+  const [botNotify, setBotNotify] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    if (!notifyOpen) return;
+    const next: Record<string, boolean> = {};
+    for (const a of ws.agents) { try { next[a.id] = localStorage.getItem(`ceyo_bot_notify:${a.id}`) !== "0"; } catch { next[a.id] = true; } }
+    setBotNotify(next);
+    setNotifyPermission(typeof Notification !== "undefined" ? Notification.permission : "default");
+  }, [notifyOpen, ws.agents]);
+  useEffect(() => {
+    if (!notifyOpen) return;
+    const onDown = (e: PointerEvent) => { if (notifyRef.current && !notifyRef.current.contains(e.target as Node)) setNotifyOpen(false); };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [notifyOpen]);
+  // Alt+T opens the notifications panel (previously the shortcut did nothing:
+  // no handler existed anywhere).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.key.toLowerCase() !== "t") return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      e.preventDefault();
+      setNotifyOpen((o) => !o);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   useEffect(() => { try { const saved: unknown = JSON.parse(localStorage.getItem("ceyo_hub_collapsed") || "[]"); if (Array.isArray(saved)) setCollapsed(new Set(saved.filter((v): v is string => typeof v === "string"))); } catch { /* optional preference */ } }, []);
   const toggleCategory = (category: string) => setCollapsed((current) => {
@@ -222,7 +257,17 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     setParams(next, { replace });
   }, [setParams]);
 
-  const goHome = useCallback(() => go({}, false), [go]);
+  const goHome = useCallback(() => {
+    // Leaving a chat means you have seen it: stamp it read. Otherwise a
+    // session created after the chat was opened (its createdAt is later than
+    // the seen stamp from openChat) shows a blue unread dot on the home list
+    // — e.g. a just-created bot you just chatted with.
+    if (chatTarget) {
+      const key = itemKey(chatTarget.kind, chatTarget.id);
+      updateLocal((current) => ({ ...current, unread: current.unread.filter((k) => k !== key), seen: { ...current.seen, [key]: new Date().toISOString() } }));
+    }
+    go({}, false);
+  }, [go, chatTarget, updateLocal]);
 
   // A chat that no longer exists (deleted bot/group, stale link) drops back to the home list.
   useEffect(() => {
@@ -384,6 +429,24 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     <aside className="hub-home" aria-label={ar ? "البوتات والجروبات" : "Bots and groups"}>
       <header className="hub-home-header">
         <button type="button" aria-label="Account" className="hub-user-avatar" onClick={() => nav("/settings")}>{(myProfile?.avatarUrl || userAvatar) ? <img src={myProfile?.avatarUrl || userAvatar} alt="" /> : <span>{(myProfile?.displayName?.[0] || userInitial).toUpperCase()}</span>}</button>
+        <div className="hub-plus-wrap" ref={notifyRef}>
+          <HubIconButton label={ar ? "الإشعارات" : "Notifications"} active={notifyOpen} onClick={() => setNotifyOpen((open) => !open)}><Bell size={22} /></HubIconButton>
+          {notifyOpen && <div className="hub-menu hub-plus-menu hub-notify-menu" role="dialog" aria-label={ar ? "الإشعارات" : "Notifications"}>
+            <div className="hub-notify-head"><strong>{ar ? "الإشعارات" : "Notifications"}</strong></div>
+            <div className="hub-notify-row">
+              <span>{notifyPermission === "granted" ? (ar ? "إشعارات المتصفح شغالة" : "Browser notifications on") : notifyPermission === "denied" ? (ar ? "المتصفح مانع الإشعارات" : "Browser notifications blocked") : (ar ? "إشعارات المتصفح لسه متفعّلتش" : "Browser notifications not enabled")}</span>
+              {notifyPermission !== "granted" && <button type="button" onClick={() => void (async () => { await ensureNotificationPermission(); setNotifyPermission(typeof Notification !== "undefined" ? Notification.permission : "default"); })()}>{ar ? "فعّل" : "Enable"}</button>}
+            </div>
+            <p className="hub-notify-note">{ar ? "الردود اللي بتخلص والرسايل الجديدة بتوصل كإشعارات نظام." : "Finished bot replies and new messages arrive as system notifications."}</p>
+            <div className="hub-notify-bots">
+              {orderedAgents.map((a) => (
+                <button type="button" key={a.id} onClick={() => { const next = !(botNotify[a.id] ?? true); setBotNotify((c) => ({ ...c, [a.id]: next })); try { localStorage.setItem(`ceyo_bot_notify:${a.id}`, next ? "1" : "0"); } catch { /* storage unavailable */ } }}>
+                  <BotAvatar agent={a} size={28} /><span>{a.name}</span><small>{(botNotify[a.id] ?? true) ? (ar ? "شغالة" : "On") : (ar ? "مقفولة" : "Off")}</small>
+                </button>
+              ))}
+            </div>
+          </div>}
+        </div>
         <div className="hub-plus-wrap" ref={plusRef}>
           <HubIconButton label={ar ? "إنشاء" : "Create"} onClick={() => setPlusOpen((open) => !open)} active={plusOpen}><Plus size={22} /></HubIconButton>
           {plusOpen && <div className="hub-menu hub-plus-menu" role="menu"><button type="button" role="menuitem" onClick={() => go({ new: "bot" })}>{ar ? "بوت جديد" : "New Bot"}</button><button type="button" role="menuitem" onClick={() => go({ new: "pgroup" })}>{ar ? "جروب جديد" : "New Group"}</button><button type="button" role="menuitem" onClick={() => go({ new: "dm" })}>{ar ? "رسالة لشخص" : "New Message"}</button></div>}
@@ -514,7 +577,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
           hidden on phones in that state, so this copy renders alongside the
           main content area instead of only inside the home view. */}
       {!demo && <div className="hub-people-persistent"><PeopleSection lang={lang} agents={ws.agents} active={params.get("people")} onOpen={(id) => go({ people: id })} /></div>}
-      {searchOpen && <SearchOverlay lang={lang} agents={orderedAgents} groups={local.groups} sessions={ws.sessions} onClose={() => setSearchOpen(false)} onBot={(id) => openChat("bot", id)} onGroup={(id) => openChat("group", id)} onSession={(session) => { const group = local.groups.find((item) => item.coordinatorId === session.agentId); openChat(group ? "group" : "bot", group?.id || session.agentId, false, session.id); }} />}
+      {searchOpen && <SearchOverlay lang={lang} agents={orderedAgents} groups={local.groups} sessions={ws.sessions} onClose={() => setSearchOpen(false)} onBot={(id) => openChat("bot", id)} onGroup={(id) => openChat("group", id)} onSession={(session) => { const group = local.groups.find((item) => item.coordinatorId === session.agentId); openChat(group ? "group" : "bot", group?.id || session.agentId, false, session.id); }} onPeople={(id) => go({ people: id })} />}
     </div>
   );
 }
