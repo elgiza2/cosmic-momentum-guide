@@ -272,6 +272,11 @@ html[data-theme="light"] :is(.step-card, .composer-card, .ceyo-plans-card, .desk
   box-shadow: 0 1px 3px rgba(0, 0, 0, .05) !important;
   backdrop-filter: none !important;
 }
+/* In-chat approval cards: the dark-theme body text (#e8e8ea) and the white
+   primary button are invisible on the white card in light theme. */
+html[data-theme="light"] .cx-chat .ag-card__body { color: #1c1c1e; }
+html[data-theme="light"] .cx-chat .ag-card__head>span:first-child { background: #f0f0f2; color: #1c1c1e; }
+html[data-theme="light"] .cx-chat .ag-btn--primary { background: #1c1c1e; color: #fff; }
 html[data-theme="light"] :is(.apcard-args, .apcard-status, .ios-card-row + .ios-card-row) { border-color: #ececf0 !important; }
 html[data-theme="light"] .apcard-args { background: #f5f5f7 !important; color: #3a3a3f !important; }
 html[data-theme="light"] :is(.october-sheet-handle) { background: #d1d1d6 !important; }
