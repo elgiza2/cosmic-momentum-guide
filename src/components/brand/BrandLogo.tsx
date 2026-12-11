@@ -1,4 +1,4 @@
-/** @doc BrandLogo — Ceyo icon with a silver shimmer sweep that settles to white. */
+/** @doc BrandLogo — Ceyo fur-ball logo, shown in its own colours. */
 import { useBrandLogo } from "@/hooks/useBrandLogo";
 import { cn } from "@/lib/utils";
 import type { HTMLAttributes, ImgHTMLAttributes } from "react";
