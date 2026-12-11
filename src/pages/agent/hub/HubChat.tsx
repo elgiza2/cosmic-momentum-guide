@@ -1,4 +1,5 @@
 import { ReplyMoreMenu, ReportableCard, ReportTargetScope, useReportContent } from "@/components/chat/ReportContentSheet";
+import { userErrorText } from "@/lib/errors";
 import { consumePhonePrompt, phoneLiveEnd, phoneLiveUpdate, phoneReply, phoneSpeak, takePhoneVoiceReply } from "@/lib/native/assistantBridge";
 import { useSwipeReply } from "@/hooks/useSwipeReply";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -396,7 +397,7 @@ export function HubChat({
   }, [demo, sessionId, s.running]);
   useEffect(() => {
     const err = lastAgent?.error || s.error;
-    if (err && !isUsageExhausted(err)) setToast({ title: ar ? "الوكيل مقدرش يرد" : "No reply received", body: err, tone: "error" });
+    if (err && !isUsageExhausted(err)) setToast({ title: ar ? "الوكيل مقدرش يرد" : "No reply received", body: userErrorText(err, ar ? "حصلت مشكلة ومقدرتش أكمل. ابعتها تاني." : "Something went wrong and I couldn't finish. Please send it again."), tone: "error" });
     else if (isUsageExhausted(err)) setToast(null);
   }, [lastAgent?.error, s.error, ar]);
 
@@ -410,6 +411,7 @@ export function HubChat({
       const count = async () => (await backend.loadIntegrationConnections([item])).accounts.filter((a) => a.app === slug && a.status === "ACTIVE").length;
       const before = await count();
       const result = await backend.startIntegrationConnection(item);
+      if (result.mode === "needs_oauth_app") throw new Error(ar ? `اربط ${item.name} من الإعدادات ← ربط التطبيقات، هيحتاج بيانات تطبيق المطور بتاعك` : `Connect ${item.name} from Settings → Connect apps; it needs your own developer app credentials`);
       await backend.waitForConnectionRefresh(async () => (await count()) > before, result.popup);
       setToast({ title: ar ? `اتربط ${item.name}` : `${item.name} connected`, body: ar ? "الوكيل هيكمل شغله دلوقتي" : "Your bot is continuing" });
       void s.sendInternal(ar ? `اتربط ${item.name}. اتأكد من الحساب وكمّل الطلب الأصلي من النتائج المحفوظة من غير إعادة الخطوات اللي خلصت.` : `Connection completed for ${item.name}. Verify the account and continue the existing task from saved results; do not redo completed actions.`);
