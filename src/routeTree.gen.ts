@@ -12,11 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AdvisorsRouteImport } from './routes/advisors'
 import { Route as ConnectedRouteImport } from './routes/connected'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CookiesRouteImport } from './routes/cookies'
+import { Route as NewsRouteImport } from './routes/news'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResearchRouteImport } from './routes/research'
 import { Route as SecurityRouteImport } from './routes/security'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SubscriptionTermsRouteImport } from './routes/subscription-terms'
@@ -118,6 +121,11 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdvisorsRoute = AdvisorsRouteImport.update({
+  id: '/advisors',
+  path: '/advisors',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConnectedRoute = ConnectedRouteImport.update({
   id: '/connected',
   path: '/connected',
@@ -133,6 +141,11 @@ const CookiesRoute = CookiesRouteImport.update({
   path: '/cookies',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewsRoute = NewsRouteImport.update({
+  id: '/news',
+  path: '/news',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
@@ -141,6 +154,11 @@ const PricingRoute = PricingRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResearchRoute = ResearchRouteImport.update({
+  id: '/research',
+  path: '/research',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SecurityRoute = SecurityRouteImport.update({
@@ -579,11 +597,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
+  '/advisors': typeof AdvisorsRoute
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
+  '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
@@ -674,11 +695,14 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
+  '/advisors': typeof AdvisorsRoute
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
+  '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
@@ -770,11 +794,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
+  '/advisors': typeof AdvisorsRoute
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
+  '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
@@ -867,11 +894,14 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/about'
+    | '/advisors'
     | '/connected'
     | '/contact'
     | '/cookies'
+    | '/news'
     | '/pricing'
     | '/privacy'
+    | '/research'
     | '/security'
     | '/sitemap.xml'
     | '/subscription-terms'
@@ -962,11 +992,14 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/about'
+    | '/advisors'
     | '/connected'
     | '/contact'
     | '/cookies'
+    | '/news'
     | '/pricing'
     | '/privacy'
+    | '/research'
     | '/security'
     | '/sitemap.xml'
     | '/subscription-terms'
@@ -1057,11 +1090,14 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/about'
+    | '/advisors'
     | '/connected'
     | '/contact'
     | '/cookies'
+    | '/news'
     | '/pricing'
     | '/privacy'
+    | '/research'
     | '/security'
     | '/sitemap.xml'
     | '/subscription-terms'
@@ -1153,11 +1189,14 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
   AboutRoute: typeof AboutRoute
+  AdvisorsRoute: typeof AdvisorsRoute
   ConnectedRoute: typeof ConnectedRoute
   ContactRoute: typeof ContactRoute
   CookiesRoute: typeof CookiesRoute
+  NewsRoute: typeof NewsRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
+  ResearchRoute: typeof ResearchRoute
   SecurityRoute: typeof SecurityRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SubscriptionTermsRoute: typeof SubscriptionTermsRoute
@@ -1268,6 +1307,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/advisors': {
+      id: '/advisors'
+      path: '/advisors'
+      fullPath: '/advisors'
+      preLoaderRoute: typeof AdvisorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/connected': {
       id: '/connected'
       path: '/connected'
@@ -1289,6 +1335,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CookiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/news': {
+      id: '/news'
+      path: '/news'
+      fullPath: '/news'
+      preLoaderRoute: typeof NewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pricing': {
       id: '/pricing'
       path: '/pricing'
@@ -1301,6 +1354,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/research': {
+      id: '/research'
+      path: '/research'
+      fullPath: '/research'
+      preLoaderRoute: typeof ResearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/security': {
@@ -1905,11 +1965,14 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
   AboutRoute: AboutRoute,
+  AdvisorsRoute: AdvisorsRoute,
   ConnectedRoute: ConnectedRoute,
   ContactRoute: ContactRoute,
   CookiesRoute: CookiesRoute,
+  NewsRoute: NewsRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
+  ResearchRoute: ResearchRoute,
   SecurityRoute: SecurityRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SubscriptionTermsRoute: SubscriptionTermsRoute,
