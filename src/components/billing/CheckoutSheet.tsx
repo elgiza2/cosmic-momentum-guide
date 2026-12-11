@@ -36,8 +36,8 @@ const money = (amount: number, currency: string) => {
 };
 const digits = (v: string, n: number) => v.replace(/\D/g, "").slice(0, n);
 
-/** `gift`: paid orders create a code, never a purchaser subscription. No trial: the free plan is permanent (50,000 tokens/day, no card). */
-export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onPaid }: { tier: Tier; name: string; interval: BillingInterval; onClose: () => void; gift?: boolean; onPaid?: () => void }) {
+/** `gift`: paid orders create a code, never a purchaser subscription. `trialEndsAt`: the user is converting from the 7-day free Plus trial (started with no card); the existing 50% first-month offer applies on Kashier. */
+export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onPaid, trialEndsAt = null }: { tier: Tier; name: string; interval: BillingInterval; onClose: () => void; gift?: boolean; onPaid?: () => void; trialEndsAt?: string | null }) {
   const usd = priceOf(tier, interval) ?? 0;
   const ar = false;
   const native = playApi();
@@ -179,6 +179,7 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   const kashier = quote?.provider === "kashier";
   const reset = () => { setChosen(false); setState("idle"); setFrame(""); setError(""); setOrderId(""); };
   const errorBox = error ? <p role="alert" className="cbox-error">{userErrorText(error)}</p> : null;
+  const discountNote = (quote?.discountPercent ?? 0) > 0 ? <p className="cbox-note" role="note">{trialEndsAt && quote?.discountPercent === 50 ? `Trial offer: 50% off your first paid month when you subscribe before ${new Date(trialEndsAt).toLocaleDateString()}. ` : ""}{quote?.discountPercent}% off {quote?.discountPercent === 60 ? "your second-month renewal" : "your first paid month"}, applied automatically. This offer lasts one month. Regular price: {money(quote?.fullAmount ?? 0, quote?.currency ?? "EGP")} per month from month three.</p> : null;
   const heading = state === "paid" ? (gift ? "Gift card purchased" : "Payment complete") : state === "waiting" ? (frame ? "Secure payment" : "Confirming payment") : androidBilling ? "Google Play" : method === "wallet" ? "Vodafone Cash" : "Card details";
   const content = state === "paid" ? (
     <div className="cbox-status" role="status"><span className="cbox-success"><Check /></span><h3>{gift ? "Your gift card is ready" : "You're subscribed"}</h3><p>{gift ? `Share the ${name} code below with whoever you choose.` : `Ceyo ${name} is now active.`}</p><Button variant="ghost" className="cbox-cta" onClick={onClose}>Continue</Button></div>
@@ -199,14 +200,14 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
         <Field label={ar ? "تاريخ الانتهاء" : "Expiry"}><input required inputMode="numeric" autoComplete="cc-exp" value={card.exp.replace("/", " / ")} onChange={(e) => { const d = digits(e.target.value, 4); setCard({ ...card, exp: d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d }); }} placeholder="MM / YY" /></Field>
         <Field label="CVV"><input required type="password" inputMode="numeric" autoComplete="cc-csc" value={card.cvv} onChange={(e) => setCard({ ...card, cvv: digits(e.target.value, 4) })} placeholder="•••" /></Field>
       </div>
-      {(quote?.discountPercent ?? 0) > 0 && <p className="cbox-note" role="note">{quote?.discountPercent}% off {quote?.discountPercent === 60 ? "your second-month renewal" : "your first paid month"}, applied automatically. This offer lasts one month. Regular price: {money(quote?.fullAmount ?? 0, quote?.currency ?? "EGP")} per month from month three.</p>}
+      {discountNote}
       {errorBox}<Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `Subscribe · ${total}`}</Button>
       <p className="cbox-security"><ShieldCheck /> Secure payment by Kashier</p>
     </form>
   ) : (
     <form onSubmit={(e) => { e.preventDefault(); void payWallet(); }} className="cbox-form">
       <Field label={ar ? "رقم المحفظة" : "Wallet number"}><input required inputMode="tel" autoComplete="tel-national" aria-label="Vodafone Cash wallet number" value={phone} onChange={(e) => setPhone(digits(e.target.value, 11))} placeholder="01x xxxx xxxx" /></Field>
-      <p className="cbox-note">Approve the payment request on your phone.</p>{errorBox}
+      {discountNote}<p className="cbox-note">Approve the payment request on your phone.</p>{errorBox}
       <Button variant="ghost" type="submit" disabled={busy} className="cbox-cta">{busy ? <Loader2 className="cbox-spin" /> : `Subscribe · ${total}`}</Button>
     </form>
   );
