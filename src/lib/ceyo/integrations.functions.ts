@@ -42,6 +42,31 @@ export const integrationApproval = createServerFn({ method: "POST" })
     if (claimError) throw new Error(claimError.message);
     if (!claimed?.length) return { status: "running" };
     if (!data.approved) return { status: "rejected" };
+    const { isSiteActionSlug, executeApprovedSiteAction } = await import("./actionApproval.server");
+    if (isSiteActionSlug(pending.tool_slug)) {
+      // Browser/http/webhook gate (actionApproval.server): "Always allow" is
+      // per site host, stored server-side like auto_approve_apps.
+      const host = String((pending.arguments as { host?: string } | null)?.host || pending.account_id || "");
+      if (data.always && host.includes(".")) {
+        const { data: u } = await supabaseAdmin.auth.admin.getUserById(userId);
+        const list = new Set<string>(Array.isArray(u.user?.app_metadata?.auto_approve_sites) ? u.user.app_metadata.auto_approve_sites : []);
+        list.add(host);
+        await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { ...(u.user?.app_metadata || {}), auto_approve_sites: [...list] } });
+      }
+      let siteResult;
+      try {
+        siteResult = await executeApprovedSiteAction(userId, pending);
+      } catch (error) {
+        await supabaseAdmin.from("agent_action_requests").update({ status: "failed" }).eq("id", pending.id).eq("user_id", userId);
+        throw error;
+      }
+      const { error: siteWriteError } = await supabaseAdmin.from("agent_action_requests").update({ status: "completed", result: siteResult as never }).eq("id", pending.id).eq("user_id", userId);
+      if (siteWriteError) throw new Error("The action ran, but its receipt could not be saved. Do not repeat the action.");
+      const summary = String((pending.arguments as { summary?: string } | null)?.summary || pending.tool_slug);
+      const { error: siteDeliveryError } = await db.from("messages").upsert({ id: pending.id, user_id: userId, conversation_id: pending.conversation_id, role: "assistant", content: `✓ ${summary}`, metadata: { internal: true, action_id: pending.id, action_result: JSON.stringify(siteResult).slice(0, 4000) } }, { onConflict: "id", ignoreDuplicates: true });
+      if (siteDeliveryError) throw new Error("The action completed, but its chat receipt could not be saved.");
+      return { status: "completed" };
+    }
     if (data.always) {
       // "Always allow" is the user's own choice for this app; stored where only the server can write it.
       const app = (await listAccounts(userId)).find((a: { id: string }) => a.id === pending.account_id)?.app;

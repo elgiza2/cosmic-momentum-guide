@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { nextRoutineRun, nextMinuteRoutineRun, nextAnchoredRun, rederiveRoutineFirstRun } from "./content";
 import { runAgentLoop, type LoopEvent } from "./agentLoop.server";
 import { agentPrompt } from "./prompt";
-import { needsBrowserLogin } from "./taskOutcome";
+import { hasInteractiveHandoff, needsBrowserLogin } from "./taskOutcome";
 import { settleRoutineRun } from "./routineSettlement.server";
 import { workspaceTools } from "./workspaceTools.server";
 
@@ -57,9 +57,11 @@ export async function executeRoutine(db: SupabaseClient, routine: DueRoutine, ru
     emit,
     signal,
     poll,
-    { usageOwner: routine.user_id, botId: conv.bot_id, chatModel: true, maxSteps: 25, extras: tools },
+    { usageOwner: routine.user_id, botId: conv.bot_id, conversationId: conv.id, chatModel: true, maxSteps: 25, extras: tools },
   );
-  const waiting = needsBrowserLogin(transcript);
+  // Approval cards pause a routine like a sign-in handoff: the card is in
+  // the routine conversation transcript for the user to decide in the app.
+  const waiting = needsBrowserLogin(transcript) || hasInteractiveHandoff(transcript);
   await settleRoutineRun(
     { rpc: (name, args) => db.rpc(name, { ...args, p_metadata: args.p_metadata as never }) },
     runId,

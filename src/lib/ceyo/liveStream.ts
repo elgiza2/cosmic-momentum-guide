@@ -8,6 +8,7 @@ export function liveStreamReady(text: string, toolNames: readonly string[] = [],
   const t = text.trimStart();
   if (sawToolCall || t.length < LIVE_PREFIX_CHARS) return false;
   if (/^[{<[]/.test(t)) return false;
+  if ((t.match(/```/g) ?? []).length % 2 === 1) return false; // unclosed ``` fence: wait until it closes
   return !looksLikeFakeToolCall(t, toolNames) && !looksLikeRefusal(t) && !looksLikeTechnicalAsk(t);
 }
 

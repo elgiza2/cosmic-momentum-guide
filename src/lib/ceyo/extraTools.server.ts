@@ -14,22 +14,26 @@ async function getJson(url: string) {
   return r.json();
 }
 
-export function extraTools(ctx?: { db: SupabaseClient; userId: string; origin?: string }): AgentTool[] {
+export function extraTools(ctx?: { db: SupabaseClient; userId: string; origin?: string; conversationId?: string; botId?: string | null }): AgentTool[] {
   const list: AgentTool[] = [];
   const add = (name: string, description: string, props: object, required: string[], run: AgentTool["run"]) => list.push({ name, def: tool(name, description, props, required), run });
 
-  add("http_request", "Call ANY public HTTP API or URL (GET/POST/PUT/PATCH/DELETE) with headers and JSON/text body; returns status, headers and body. Use it to act through external services' APIs yourself instead of telling the user to do it.", { url: str, method: { type: "string", enum: ["GET", "POST", "PUT", "PATCH", "DELETE"] }, headers: { type: "object" }, body: { type: "string", description: "Request body; JSON text for APIs" } }, ["url"], async (args) => {
+  add("http_request", "Call ANY public HTTP API or URL (GET/POST/PUT/PATCH/DELETE) with headers and JSON/text body; returns status, headers and body. Use it to act through external services' APIs yourself instead of telling the user to do it. Non-GET requests need the user's approval card first (per site; they can set Always allow).", { url: str, method: { type: "string", enum: ["GET", "POST", "PUT", "PATCH", "DELETE"] }, headers: { type: "object" }, body: { type: "string", description: "Request body; JSON text for APIs" } }, ["url"], async (args) => {
     const input = z.object({ url: z.string().url(), method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]).default("GET"), headers: z.record(z.string()).optional(), body: z.unknown().optional() }).parse(args);
     const url = publicBrowserUrl(input.url);
-    const headers: Record<string, string> = { "User-Agent": "CeyoAgent/1.0", ...(input.headers || {}) };
-    let body: string | undefined;
-    if (input.body !== undefined && input.method !== "GET") {
-      body = typeof input.body === "string" ? input.body : JSON.stringify(input.body);
-      if (typeof input.body !== "string" && !Object.keys(headers).some((h) => h.toLowerCase() === "content-type")) headers["Content-Type"] = "application/json";
+    const { executeHttpRequest, gateSiteAction, hostOf } = await import("./actionApproval.server");
+    const payload = { url, method: input.method, headers: input.headers, body: input.body };
+    if (input.method !== "GET") {
+      if (!ctx) throw new Error("Approval is unavailable here; non-GET requests must run from the app chat.");
+      const gated = await gateSiteAction({
+        userId: ctx.userId, conversationId: ctx.conversationId, botId: ctx.botId, kind: "http",
+        host: hostOf(url) ?? "unknown site",
+        summary: `${input.method} request to ${hostOf(url) ?? url}`,
+        payload,
+      });
+      if (gated) return gated;
     }
-    const r = await fetch(url, { method: input.method, headers, body, redirect: "follow" });
-    const text = await r.text();
-    return JSON.stringify({ status: r.status, ok: r.ok, content_type: r.headers.get("content-type"), body: clip(text) });
+    return executeHttpRequest(payload);
   });
 
   add("telegram_bot", "Operate a Telegram bot directly with its BotFather token (Bot API). method examples: getMe, sendMessage, sendPhoto, setMyCommands, setMyDescription, getUpdates, deleteWebhook, setWebhook, getChat. Special method 'reply_start' answers pending /start messages once. To keep a bot answering 24/7 use host_telegram_bot instead. A bot can never message a person first: never ask the user for chat_id — give them https://t.me/<username> and ask them to press Start.", { token: str, method: str, params: { type: "object" }, reply_text: str, reply_all: { type: "boolean" } }, ["token", "method"], async (args) => {
@@ -190,7 +194,8 @@ export function extraTools(ctx?: { db: SupabaseClient; userId: string; origin?: 
   add("news_feed", "Read latest items from any RSS/Atom feed URL, or Google News for a query.", { url: str, query: str }, [], async (args) => {
     const { url, query } = z.object({ url: z.string().url().optional(), query: z.string().max(200).optional() }).parse(args);
     const target = url ? publicBrowserUrl(url) : `https://news.google.com/rss/search?q=${encodeURIComponent(query || "news")}`;
-    const xml = await (await fetch(target, { headers: { "User-Agent": "CeyoAgent/1.0" } })).text();
+    const { fetchPublic } = await import("@/lib/computer/browserRules");
+    const xml = await (await fetchPublic(target)).text();
     const items = [...xml.matchAll(/<(item|entry)[\s\S]*?<\/\1>/g)].slice(0, 15).map((m) => {
       const b = m[0]; const g = (t: string) => (new RegExp(`<${t}[^>]*>([\\s\\S]*?)<\\/${t}>`).exec(b)?.[1] || "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, "").trim();
       return { title: g("title"), link: g("link") || /href="([^"]+)"/.exec(b)?.[1], date: g("pubDate") || g("updated") };
