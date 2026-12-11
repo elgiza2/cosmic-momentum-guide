@@ -9,6 +9,7 @@
  */
 
 import { GENUI_PROMPT } from "@/components/chat/genui/prompt";
+import { normalizeProviderMessages } from "@/lib/ceyo/normalizeMessages";
 import {
   getAbliterationKeys,
   markAbliterationFailure,
@@ -121,7 +122,7 @@ async function streamCerebras(
     reasoning_effort: "low",
     temperature: 0.7,
     max_completion_tokens: Math.min(Math.max(Number(payload?.maxTokens) || 8192, 512), 40960),
-    messages: [{ role: "system", content: system }, ...messages],
+    messages: normalizeProviderMessages([{ role: "system", content: system }, ...messages]),
   });
   for (const key of keys) {
     let resp: Response;
@@ -202,7 +203,7 @@ export async function streamChatProxy(
     include_reasoning: payload?.thinking !== false,
     temperature: 0.7,
     max_tokens: Math.min(Math.max(Number(payload?.maxTokens) || 8192, 512), 16384),
-    messages: [{ role: "system", content: system }, ...messages],
+    messages: normalizeProviderMessages([{ role: "system", content: system }, ...messages]),
   });
 
   // Spread load across the pool and fail over to the next key when one is out
