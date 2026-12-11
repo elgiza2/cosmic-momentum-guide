@@ -1,5 +1,5 @@
 import { getProviderKey, getProviderKeyChoice, getProviderKeyById, isKeyFailure, markProviderKeyFailed, markProviderKeyOk } from "@/lib/keys/providerKey.server";
-import { browserAction, publicBrowserUrl, browserSessionLifetime, browserRecovery, withBrowserTimeout, BROWSER_SESSION_MS, canResumeBrowser, keepBrowserOpen, browserNeverConnected } from "./browserRules";
+import { browserAction, publicBrowserUrl, browserSessionLifetime, browserRecovery, withBrowserTimeout, BROWSER_SESSION_MS, canResumeBrowser, keepBrowserOpen, browserNeverConnected, browserMinuteLimit } from "./browserRules";
 import { directBrowser } from "./directBrowser.server";
 import { browserUse, browserUseCanFallback } from "./browserUse.server";
 import { hyperbrowser, hyperbrowserCanFallback, hyperbrowserConnectUrl } from "./hyperbrowser.server";
@@ -10,7 +10,7 @@ const PROVIDER_STATUS: Record<number, string> = {
   401: "API key rejected", 402: "payment required: the Browserbase account has no remaining credit or plan",
   403: "access denied", 429: "rate limited", 503: "provider unavailable",
 };
-type Session = { id: string; keyId?: string; connectUrl: string; key: string; expiresAt: number; liveUrl: () => Promise<string | null>; stop: () => Promise<unknown> };
+type Session = { id: string; keyId?: string; connectUrl: string; key: string; expiresAt: number; provider?: string; liveUrl: () => Promise<string | null>; stop: () => Promise<unknown> };
 const LEASE_MS = 12 * 60_000;
 type SessionPatch = Partial<Record<"session_id" | "session_key_id" | "session_provider" | "session_connect_url" | "session_live_url" | "session_expires_at" | "lease_until", string | null>>;
 export function createBotBrowser(userId: string, botId: string) {
@@ -33,8 +33,45 @@ export function createBotBrowser(userId: string, botId: string) {
   async function forget() {
     await (await mine())({ session_id: null, session_key_id: null, session_provider: null, session_connect_url: null, session_live_url: null, session_expires_at: null });
   }
+  /**
+   * Browser-minute metering: record the session's wall-clock minutes
+   * (start = expiry - session lifetime, end capped at expiry) into
+   * agent_browser_usage. Fail-soft until that table is applied via Lovable
+   * (see ~/workspace/ceyo-browser-metering-lovable-request.md): a missing
+   * table must never break the browser itself.
+   */
+  async function recordUsage(s: { expiresAt: number; provider?: string } | null, endMs = Date.now()) {
+    if (!s || !Number.isFinite(s.expiresAt)) return;
+    const minutes = Math.round(Math.max(0, Math.min(endMs, s.expiresAt) - (s.expiresAt - BROWSER_SESSION_MS)) / 600) / 100;
+    if (minutes < 0.01) return;
+    try {
+      const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+      // Table lands via Lovable; generated types do not know it yet.
+      await (db as any).from("agent_browser_usage").insert({
+        user_id: userId, bot_id: botId, provider: s.provider ?? "unknown", minutes,
+        started_at: new Date(s.expiresAt - BROWSER_SESSION_MS).toISOString(),
+        ended_at: new Date(Math.min(endMs, s.expiresAt)).toISOString(),
+      } as never);
+    } catch { /* metering table not applied yet */ }
+  }
+  /** Monthly cap check before a NEW provider session opens (resumes are already paid for). */
+  async function assertMinuteCap(db: any) {
+    try {
+      const since = new Date(Date.now() - 30 * 24 * 3600_000).toISOString();
+      const { data: rows, error } = await (db as any).from("agent_browser_usage").select("minutes").eq("user_id", userId).gte("started_at", since);
+      if (error || !rows) return; // table not applied yet: metering records once it exists
+      const used = rows.reduce((sum: number, r: { minutes: number }) => sum + (Number(r.minutes) || 0), 0);
+      const { data: profile } = await db.from("profiles").select("plan").eq("id", userId).maybeSingle();
+      const limit = browserMinuteLimit(profile?.plan);
+      if (used >= limit) throw new Error(`Browser minutes for this plan are used up (${Math.round(used)}/${limit} this month). Tell the user in one short line and continue with web_search/read_url instead.`);
+    } catch (error) {
+      if (error instanceof Error && /Browser minutes/.test(error.message)) throw error;
+      // Any metering read failure must not break the browser.
+    }
+  }
   async function dropSession() {
     const old = session; session = null;
+    await recordUsage(old).catch(() => undefined);
     await forget().catch(() => undefined);
     if (old) await withBrowserTimeout(Promise.resolve(old.stop()), 8000).catch(() => undefined);
   }
@@ -64,6 +101,9 @@ export function createBotBrowser(userId: string, botId: string) {
     if (session) return session;
     try { return await openOnce(); }
     catch (first) {
+      // A minute-cap refusal is final and user-facing: never retry it into a
+      // generic "browser unavailable" after burning a second attempt.
+      if (first instanceof Error && /Browser minutes/.test(first.message)) { await releaseLease().catch(() => undefined); throw first; }
       if (!uncertain) await releaseLease().catch(() => undefined);
       if (uncertain) throw first;
       await new Promise((r) => setTimeout(r, 1500));
@@ -96,12 +136,18 @@ export function createBotBrowser(userId: string, botId: string) {
       const id = row.session_id, bu = row.session_provider === "browser_use", hb = row.session_provider === "hyperbrowser", live = row.session_live_url, project = row.project_id;
       const key = (hb ? await getProviderKeyById("hyperbrowser", row.session_key_id ?? "env") : await getProviderKey(bu ? "browser_use" : "browserbase")) ?? "";
       session = {
-        id, key, ...(hb ? { keyId: row.session_key_id ?? "env" } : {}), connectUrl: hb ? hyperbrowserConnectUrl(row.session_connect_url) : row.session_connect_url, expiresAt: Date.parse(row.session_expires_at ?? ""),
+        id, key, provider: row.session_provider, ...(hb ? { keyId: row.session_key_id ?? "env" } : {}), connectUrl: hb ? hyperbrowserConnectUrl(row.session_connect_url) : row.session_connect_url, expiresAt: Date.parse(row.session_expires_at ?? ""),
         liveUrl: async () => (bu || hb ? live : (await api(key, `/sessions/${id}/debug`)).debuggerFullscreenUrl),
         stop: async () => { if (!key) return; if (hb) await hyperbrowser(key).stop(id); else if (bu) await browserUse(key).stop(id); else await api(key, `/sessions/${id}`, { status: "REQUEST_RELEASE", projectId: project }); },
       };
       return session;
     }
+    // An expired saved window is metered before it is replaced, and a new
+    // provider session only opens inside the plan's monthly minute cap.
+    if (row.session_id && row.session_expires_at) {
+      await recordUsage({ expiresAt: Date.parse(row.session_expires_at), provider: row.session_provider ?? undefined }, Date.parse(row.session_expires_at)).catch(() => undefined);
+    }
+    await assertMinuteCap(db);
     const failedHyperKeys: string[] = [];
     for (let attempt = 0; attempt < 10; attempt++) {
       const existingProfiles = row.hyperbrowser_profiles && typeof row.hyperbrowser_profiles === "object" && !Array.isArray(row.hyperbrowser_profiles) ? row.hyperbrowser_profiles : {};
@@ -120,7 +166,7 @@ export function createBotBrowser(userId: string, botId: string) {
           row.hyperbrowser_profiles = profiles;
         }
         const created = await provider.open(profileId);
-        session = { id: created.id, keyId: choice.id, key: hyperKey, connectUrl: created.wsEndpoint, expiresAt: Date.now() + BROWSER_SESSION_MS, liveUrl: async () => created.liveUrl, stop: () => provider.stop(created.id) };
+        session = { id: created.id, keyId: choice.id, key: hyperKey, provider: "hyperbrowser", connectUrl: created.wsEndpoint, expiresAt: Date.now() + BROWSER_SESSION_MS, liveUrl: async () => created.liveUrl, stop: () => provider.stop(created.id) };
         await remember(session, "hyperbrowser", created.liveUrl);
         await markProviderKeyOk("hyperbrowser", hyperKey).catch(() => undefined);
         return session;
@@ -143,7 +189,7 @@ export function createBotBrowser(userId: string, botId: string) {
           if (saved.error || !saved.data) throw new Error("Browser profile could not be saved");
         }
         const created = await provider.open(profileId);
-        session = { id: created.id, key: primaryKey, connectUrl: created.cdpUrl, expiresAt: Date.now() + BROWSER_SESSION_MS, liveUrl: async () => created.liveUrl, stop: () => provider.stop(created.id) };
+        session = { id: created.id, key: primaryKey, provider: "browser_use", connectUrl: created.cdpUrl, expiresAt: Date.now() + BROWSER_SESSION_MS, liveUrl: async () => created.liveUrl, stop: () => provider.stop(created.id) };
         await remember(session, "browser_use", created.liveUrl).catch(() => undefined);
         return session;
       } catch (error) {
@@ -171,7 +217,7 @@ export function createBotBrowser(userId: string, botId: string) {
     const created = await api(key, "/sessions", { ...base, proxies: true }).catch(() => api(key, "/sessions", base));
     if (!created.id || !created.connectUrl) throw new Error("Browser session unavailable");
     session = {
-      id: created.id, connectUrl: created.connectUrl, key, expiresAt: Date.now() + BROWSER_SESSION_MS,
+      id: created.id, connectUrl: created.connectUrl, key, provider: "browserbase", expiresAt: Date.now() + BROWSER_SESSION_MS,
       liveUrl: async () => (await api(key, `/sessions/${created.id}/debug`)).debuggerFullscreenUrl,
       stop: () => api(key, `/sessions/${created.id}`, { status: "REQUEST_RELEASE", projectId }),
     };
@@ -221,7 +267,7 @@ export function createBotBrowser(userId: string, botId: string) {
         const liveUrl = await current.liveUrl();
         if (typeof liveUrl !== "string" || !liveUrl.startsWith("https://")) throw new Error("Browser sign-in view unavailable");
         handoff = true;
-        return JSON.stringify({ type: "ceyo.widget", widget: "browser_handoff", handoff: "ceyo.browser_login", data: { url: liveUrl, site: input.url, reason: input.question }, url: liveUrl, instruction: "A live browser card with an I'm done button is shown to this user. They sign in or solve the check themselves. Stop and wait; never ask for their password or bypass verification. The window stays open about 10 minutes; when they tap I'm done you continue in the same window." });
+        return JSON.stringify({ type: "ceyo.widget", widget: "browser_handoff", handoff: "ceyo.browser_login", data: { url: liveUrl, site: input.url, reason: input.question }, instruction: "A live browser card with an I'm done button is shown to this user. They sign in, enter any one-time code, or solve the check themselves in that window. Stop and wait; never ask for their password or code in chat, and never type codes yourself. The window stays open about 10 minutes; when they tap I'm done you continue in the same window." });
       }
       return JSON.stringify(result);
     },
@@ -231,7 +277,7 @@ export function createBotBrowser(userId: string, botId: string) {
       if (open && !keepBrowserOpen({ handoff, idleMs: Date.now() - lastActionAt, remainingMs: open.expiresAt - Date.now() })) {
         session = null;
         // An unconfirmed stop keeps the saved window, so the next reply reattaches instead of opening a second one on this profile.
-        try { await open.stop(); await forget(); } catch { /* reattach next reply */ }
+        try { await open.stop(); await recordUsage(open).catch(() => undefined); await forget(); } catch { /* reattach next reply */ }
       }
       // The lease always ends with the reply: the next message must never find the browser "busy".
       await releaseLease().catch(() => undefined);

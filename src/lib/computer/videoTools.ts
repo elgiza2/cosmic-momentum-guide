@@ -56,6 +56,8 @@ export async function createFullVideo(computer: Computer, raw: any, save: (input
   const total = scenes.reduce((t: number, s: any) => t + (Number(s.duration) || 3), 0);
   const scale = total < need ? need / total : 1;
   const timed = scenes.map((s: any) => ({ ...s, duration: Math.round((Number(s.duration) || 3) * scale * 10) / 10 }));
-  const captions = (voice.captions as { text: string; start: number; end: number }[]).map((c) => ({ ...c, start: c.start + offset, end: c.end + offset }));
+  // Voiceover captions carry a `words` array (karaoke timings) that the
+  // strict motion caption schema rejects — strip it, keep text/start/end.
+  const captions = (voice.captions as { text: string; start: number; end: number }[]).map((c) => ({ text: c.text, start: c.start + offset, end: c.end + offset }));
   return createMotionVideo(computer, { ...rest, scenes: timed, captions, narration: voice.path, narration_offset: offset, name: name || "video.mp4" }, save);
 }
