@@ -122,11 +122,19 @@ export default function FilePreviewPage() {
           <ChevronLeft size={22} />
         </button>
         <h1 className="min-w-0 flex-1 truncate">{name}</h1>
-        <Button variant="ghost" size="icon" aria-label={ar ? "تنزيل الملف" : "Download file"} title={ar ? "تنزيل الملف" : "Download file"} onClick={() => void download()}>
-          <Download size={17} />
-        </Button>
+        {/* Same 44px glass circle as Back, pushed to the far end so the two
+            actions sit apart with the title centered between them. */}
+        <button
+          type="button"
+          className="cx-circle cx-glass cx-lg ms-auto"
+          aria-label={ar ? "تنزيل الملف" : "Download file"}
+          title={ar ? "تنزيل الملف" : "Download file"}
+          onClick={() => void download()}
+        >
+          <Download size={20} />
+        </button>
       </header>
-      <div className="px-4 pb-8">
+      <div className="px-4 pb-8 pt-2">
         {loading ? (
           <><div className="h-8 animate-pulse bg-muted" /><p className="mt-2 text-sm text-muted-foreground">Loading file…</p></>
         ) : error ? (
