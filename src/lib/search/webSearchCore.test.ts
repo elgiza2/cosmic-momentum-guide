@@ -14,6 +14,7 @@ describe("webSearch time-box", () => {
   it("returns quickly when every provider hangs", async () => {
     vi.stubEnv("SUPABASE_URL", "");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubEnv("NIMBLE_API_KEY", "");
     vi.stubGlobal("fetch", hangingFetch());
     const start = Date.now();
     const result = await webSearch("Ceyo vs site:ceyo.si", 8, 0, { timeoutMs: 50 });
@@ -25,6 +26,7 @@ describe("webSearch time-box", () => {
   it("returns DuckDuckGo results when the keyed path is unavailable", async () => {
     vi.stubEnv("SUPABASE_URL", "");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubEnv("NIMBLE_API_KEY", "");
     vi.stubGlobal("fetch", vi.fn(async (url: unknown) => {
       if (String(url).includes("duckduckgo")) {
         return new Response(

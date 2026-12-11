@@ -1,9 +1,11 @@
 /** @doc Server-only page reader used by the Deep Research agent: pulls the
- *  readable text of a URL (Jina reader first, raw HTML fallback).
+ *  readable text of a URL (Nimble extract first, raw HTML fallback when no
+ *  Nimble key is configured or Nimble fails).
  *  All outbound fetches go through the shared SSRF guard, which resolves DNS
  *  and re-validates every redirect hop. */
 
 import { BROWSER_UA, resolveSafeUrl, safeFetch } from "./ssrfGuard";
+import { nimbleExtract } from "./nimbleCore.server";
 
 export interface ReadUrlResult {
   url: string;
@@ -43,26 +45,12 @@ export async function readUrl(rawUrl: string, maxChars = 9000): Promise<ReadUrlR
   const target = await resolveSafeUrl(url);
   if (!target) return { url, title: "", text: "", error: "invalid or private url" };
 
-  // 1) Jina reader — returns clean Markdown for most pages, no key needed.
-  try {
-    const out = await withTimeout(22_000, async (signal) => {
-      const resp = await fetch(`https://r.jina.ai/${target.url.href}`, {
-        headers: { "User-Agent": BROWSER_UA, Accept: "text/plain" },
-        signal,
-      });
-      if (!resp.ok) throw new Error(`jina HTTP ${resp.status}`);
-      return await resp.text();
-    });
-    const cleaned = out.replace(/\n{3,}/g, "\n\n").trim();
-    if (cleaned.length > 400) {
-      const title = cleaned.match(/^Title:\s*(.+)$/m)?.[1]?.trim() || "";
-      return { url, title, text: cleaned.slice(0, maxChars) };
-    }
-  } catch {
-    /* fall through */
-  }
+  // 1) Nimble extract — clean Markdown with JS rendering. The URL was
+  // SSRF-validated above before it is sent anywhere.
+  const nimble = await nimbleExtract(target.url.href).catch(() => null);
+  if (nimble) return { url, title: nimble.title, text: nimble.text.slice(0, maxChars) };
 
-  // 2) Raw fetch + tag strip, with every redirect hop re-validated.
+  // 2)  // 2) Raw fetch + tag strip, with every redirect hop re-validated.
   try {
     const html = await withTimeout(18_000, async (signal) => {
       const { response } = await safeFetch(target.url.href, {

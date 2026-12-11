@@ -1,5 +1,5 @@
-/** @doc Server-only web search core: You.com search with smart key rotation from the Supabase key pool (provider "y"). */
-import { createClient } from "@supabase/supabase-js";
+/** @doc Server-only web search core: Nimble search (key pool provider "nimble", NIMBLE_API_KEY env fallback) with keyless Brave/DuckDuckGo/Google News fallback when no Nimble key is configured or Nimble fails. */
+import { nimbleSearch } from "./nimbleCore.server";
 
 export interface WebSearchResult {
   title: string;
@@ -12,83 +12,11 @@ export interface WebSearchResponse {
   error?: string;
 }
 
-function serverClient() {
-  const url = process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) throw new Error("Supabase server credentials are not configured");
-  return createClient(url, serviceKey, { auth: { persistSession: false } });
-}
-
-function normalise(payload: any): WebSearchResult[] {
-  const buckets: any[] = [];
-  if (Array.isArray(payload?.results)) buckets.push(...payload.results);
-  if (Array.isArray(payload?.hits)) buckets.push(...payload.hits);
-  if (Array.isArray(payload?.web?.results)) buckets.push(...payload.web.results);
-  if (Array.isArray(payload?.data?.results)) buckets.push(...payload.data.results);
-  if (Array.isArray(payload?.results?.web)) buckets.push(...payload.results.web);
-
-  const out: WebSearchResult[] = [];
-  for (const item of buckets) {
-    const url = item?.url || item?.link || item?.source_url;
-    if (!url) continue;
-    const snippets = Array.isArray(item?.snippets) ? item.snippets.join(" ") : "";
-    const snippet =
-      snippets ||
-      item?.snippet ||
-      item?.description ||
-      item?.text ||
-      item?.content ||
-      "";
-    out.push({
-      title: String(item?.title || item?.name || url).slice(0, 220),
-      url: String(url),
-      snippet: String(snippet).replace(/\s+/g, " ").slice(0, 900),
-    });
-  }
-  // De-duplicate by URL.
-  const seen = new Set<string>();
-  return out.filter((r) => (seen.has(r.url) ? false : (seen.add(r.url), true)));
-}
-
 /** Aborted fetches reject with a DOMException, which is not an Error instance: read its message anyway. */
 function errText(err: unknown): string {
   if (err instanceof Error) return err.message;
   if (typeof err === "object" && err !== null && "message" in err) return String((err as { message: unknown }).message);
   return "search failed";
-}
-
-async function callYou(apiKey: string, query: string, count: number, offset = 0, timeoutMs = 20_000) {
-  const url = new URL("https://api.you.com/v1/search");
-  url.searchParams.set("query", query);
-  url.searchParams.set("count", String(Math.min(Math.max(count, 1), 20)));
-  if (offset > 0) url.searchParams.set("offset", String(offset));
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const resp = await fetch(url.toString(), {
-      headers: { "X-API-Key": apiKey, Accept: "application/json" },
-      signal: controller.signal,
-    });
-    const text = await resp.text();
-    if (!resp.ok) {
-      return { ok: false as const, status: resp.status, error: text.slice(0, 300) };
-    }
-    let json: unknown = null;
-    try {
-      json = JSON.parse(text);
-    } catch {
-      return { ok: false as const, status: 502, error: "invalid json" };
-    }
-    return { ok: true as const, results: normalise(json) };
-  } catch (err) {
-    return {
-      ok: false as const,
-      status: 599,
-      error: errText(err),
-    };
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 function decodeHtml(input: string): string {
@@ -306,67 +234,29 @@ async function keylessSearch(query: string, count: number, offset = 0, timeoutMs
     : { results: [], error: `Web search found nothing in time (${news.error ?? "every search source returned nothing"}). Do not retry the same search; continue with what you already have or open a known page with read_url.` };
 }
 
-/** A Supabase pool RPC with no timeout of its own: race it so a hung pool query cannot stall the whole search. */
-async function rpcTimeout<T>(promise: PromiseLike<T>, ms = 10_000): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("provider key lookup timed out")), ms); });
-  try { return await Promise.race([promise, timeout]); }
-  finally { clearTimeout(timer); }
-}
-
 /**
- * Runs a web search, rotating through the pooled keys. A key that errors is
- * reported (3 strikes → blocked) and the next key is tried automatically.
- * Time-boxed: at most `maxKeyAttempts` keyed tries (default 2), each provider
- * call capped at `timeoutMs` (default 15s), so one search never spins for
- * minutes — it returns what it found, or a clear note to move on.
+ * Runs a web search: Nimble first (pooled keys, rotated on failure), then
+ * the keyless sources when no Nimble key is configured yet or Nimble
+ * errors/returns nothing — so search keeps working before the key lands.
+ * Time-boxed by `timeoutMs` per provider call.
  */
-export async function webSearch(query: string, count = 8, offset = 0, opts: { timeoutMs?: number; maxKeyAttempts?: number } = {}): Promise<WebSearchResponse> {
+export async function webSearch(
+  query: string,
+  count = 8,
+  offset = 0,
+  opts: { timeoutMs?: number; maxKeyAttempts?: number; focus?: string; timeRange?: string } = {},
+): Promise<WebSearchResponse> {
   const trimmed = (query || "").trim();
   if (!trimmed) return { results: [], error: "empty query" };
   const timeoutMs = opts.timeoutMs ?? 15_000;
-  const maxKeyAttempts = opts.maxKeyAttempts ?? 2;
 
-  let supabase: ReturnType<typeof serverClient>;
-  try {
-    supabase = serverClient();
-  } catch {
-    // No server credentials (local/preview runtime): Deep Research still needs
-    // live sources, so fall back to the keyless provider instead of returning
-    // an empty list, which makes the model answer without any evidence.
-    return keylessSearch(trimmed, count, offset, timeoutMs);
-  }
-  let lastError = "no keys configured";
+  const nimble = await nimbleSearch(trimmed, count, offset, {
+    focus: opts.focus,
+    timeRange: opts.timeRange,
+    timeoutMs,
+    maxKeyAttempts: opts.maxKeyAttempts ?? 2,
+  }).catch(() => null);
+  if (nimble?.length) return { results: nimble };
 
-  for (let attempt = 0; attempt < maxKeyAttempts; attempt += 1) {
-    let keyRow: { id: string; api_key: string } | undefined;
-    try {
-      const { data, error } = await rpcTimeout(supabase.rpc("next_provider_key", { p_provider: "y" }));
-      if (error) return keylessSearch(trimmed, count, offset, timeoutMs);
-      keyRow = Array.isArray(data) ? (data[0] as { id: string; api_key: string } | undefined) : undefined;
-    } catch {
-      // Hung pool query: answer from the keyless sources instead of waiting.
-      return keylessSearch(trimmed, count, offset, timeoutMs);
-    }
-    if (!keyRow?.api_key) return keylessSearch(trimmed, count, offset, timeoutMs);
-
-    const result = await callYou(keyRow.api_key, trimmed, count, offset, timeoutMs);
-    if (result.ok && result.results.length) {
-      await rpcTimeout(supabase.rpc("report_provider_key_success", { p_key_id: keyRow.id })).catch(() => undefined);
-      return { results: result.results };
-    }
-    if (result.ok) {
-      await rpcTimeout(supabase.rpc("report_provider_key_success", { p_key_id: keyRow.id })).catch(() => undefined);
-      return keylessSearch(trimmed, count, offset, timeoutMs);
-    }
-    lastError = `HTTP ${result.status}`;
-    await rpcTimeout(supabase.rpc("report_provider_key_failure", {
-      p_key_id: keyRow.id,
-      p_error: `${result.status}: ${result.error}`.slice(0, 300),
-    })).catch(() => undefined);
-  }
-
-  // Every pooled key failed (401/429/5xx): answer from the keyless sources instead of "search unavailable".
-  const fallback = await keylessSearch(trimmed, count, offset, timeoutMs);
-  return fallback.results.length ? fallback : { results: [], error: `Web search found nothing in time (${lastError}). Do not retry the same search; continue with what you already have or open a known page with read_url.` };
+  return keylessSearch(trimmed, count, offset, timeoutMs);
 }
