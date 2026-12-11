@@ -21,6 +21,8 @@ import { compactMessages, createFailureTracker, looksLikeActionRequest, looksLik
 import { fileEditorScript } from "./fileEditor";
 import { catalogTools } from "./catalogTools.server";
 import { searchCatalog } from "./toolCatalog";
+import { getSkill, searchSkills } from "./skills/index";
+import { loadSkillContent } from "./skills/loader";
 import { isInteractiveHandoff } from "./taskOutcome";
 import { userErrorText } from "@/lib/errors";
 import { promiseTimeout } from "./promiseTimeout";
@@ -100,6 +102,8 @@ const TOOL_TIMEOUTS_MS: Record<string, number> = {
   find_integration_tools: 30_000,
   list_connected_accounts: 30_000,
   find_tools: 30_000,
+  find_skills: 30_000,
+  load_skill: 30_000,
   git: 200_000,
   create_video_montage: 300_000,
   create_motion_video: 300_000,
@@ -359,7 +363,7 @@ export function rotateChain(models: string[], shift: number): string[] {
   return [...models.slice(k), ...models.slice(0, k)];
 }
 
-export const ACTION_NUDGE = "You only replied with text, so nothing was actually done. I asked you to DO this. Do it now with your tools (web_search, news_search, read_url, run_code, file_editor, generate_pdf, browser, connected apps, find_tools), check the results, then give me the finished result. Only if the request truly needs no tool at all (pure conversation or an opinion), repeat your answer as it was.";
+export const ACTION_NUDGE = "You only replied with text, so nothing was actually done. I asked you to DO this. Do it now with your tools (web_search, news_search, read_url, run_code, file_editor, generate_pdf, browser, connected apps, find_tools, find_skills, load_skill), check the results, then give me the finished result. Only if the request truly needs no tool at all (pure conversation or an opinion), repeat your answer as it was.";
 
 /** Runs the loop and emits transcript events; returns the final answer text. */
 export async function runAgentLoop(
@@ -430,6 +434,22 @@ export async function runAgentLoop(
       activated.push(t.def);
     }
     return JSON.stringify({ tools: hits.map((h) => ({ name: h.name, description: h.description })), note: hits.length ? "These tools are now available; call them directly." : "No catalogue tool matches; use your other tools." });
+  });
+  // Bundled skill library (353 playbooks): search the catalogue, then load one
+  // playbook's full text. Only the loaded playbook reaches the model, so the
+  // library never bloats the prompt — same on-demand pattern as find_tools.
+  addComputerTool("find_skills", "Search your built-in skill library (353 playbooks: coding, design, video, business, research, Android, data and more) for the specialised workflow a task needs. Describe the task in a few words; returns the best matches with their id and when to use them. Then call load_skill for the best match and follow its steps with your own tools.", { query: { type: "string" } }, ["query"], async (args) => {
+    const hits = searchSkills(String(args?.query ?? ""), 5);
+    return JSON.stringify({ skills: hits.map((h) => ({ id: h.id, name: h.name, description: h.description, category: h.category })), note: hits.length ? "Call load_skill with the best id to read its full steps." : "No skill matches; use your other tools." });
+  });
+  addComputerTool("load_skill", "Read one skill playbook's full steps by its id (from find_skills). Follow those steps with your own Ceyo tools; where the playbook names a tool you do not have, use the closest Ceyo equivalent instead and never claim the named tool exists.", { id: { type: "string" } }, ["id"], async (args) => {
+    const id = String(args?.id ?? "").trim();
+    const entry = getSkill(id);
+    if (!entry) throw new Error(`No skill called "${id}". Call find_skills first to get a valid id.`);
+    const content = await loadSkillContent(id);
+    if (!content) throw new Error(`Skill "${id}" could not be loaded.`);
+    const clipped = content.length > 15000 ? `${content.slice(0, 15000)}\n…[playbook truncated to 15,000 characters; follow the steps above]` : content;
+    return JSON.stringify({ id: entry.id, name: entry.name, playbook: clipped });
   });
   const failures = createFailureTracker();
   // Tool names must be unique (OpenAI-compatible providers reject duplicates); the first registration wins, matching which runner executes.
