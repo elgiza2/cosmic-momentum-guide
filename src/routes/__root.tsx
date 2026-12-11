@@ -17,11 +17,11 @@ import { AndroidSplash } from "@/components/native/AndroidSplash";
 // here: on a slow or interrupted connection it looks like an endless loader.
 const BOOT_STYLE = `
 :root { color-scheme: dark; }
-html, body { background-color: #1c1c1e; margin: 0; }
-#root { min-height: 100dvh; background-color: #1c1c1e; }
+html, body { background-color: #000000; margin: 0; }
+#root { min-height: 100dvh; background-color: #000000; }
 html[data-theme="dark"] { color-scheme: dark; }
-html[data-theme="dark"], html[data-theme="dark"] body { background-color: #1c1c1e; }
-html[data-theme="dark"] #root { background-color: #1c1c1e; }
+html[data-theme="dark"], html[data-theme="dark"] body { background-color: #000000; }
+html[data-theme="dark"] #root { background-color: #000000; }
 html[data-theme="light"] { color-scheme: light; }
 html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { background-color: #fff; }
 `;
@@ -235,7 +235,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Ceyo" },
       { name: "application-name", content: "Ceyo" },
-      { name: "theme-color", content: "#1c1c1e" },
+      { name: "theme-color", content: "#000000" },
       { name: "robots", content: "index, follow, max-image-preview:large" },
       { name: "format-detection", content: "telephone=no" },
       { title: "Ceyo — Your Personal Bots and Group Chats" },
