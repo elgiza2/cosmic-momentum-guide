@@ -231,11 +231,9 @@ html.light .brand-word {
   animation: none !important;
 }
 
-/* Brand icon: dark mode brightens the mark toward white, which makes it
-   invisible on the light canvas. Render it as dark ink instead and drop the
-   shimmer overlay entirely. */
+/* Brand icon: the lavender fur-ball mark reads on light canvas as-is. */
 html.light .brand-logo-img {
-  filter: grayscale(100%) brightness(0.35) contrast(1.15) !important;
+  filter: none !important;
   animation: none !important;
 }
 html.light .brand-logo-shine {

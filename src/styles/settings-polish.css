@@ -67,6 +67,20 @@ html[data-theme="dark"] .agent-hub.ceyo-page { --st-bg: #1c1c1e; }
 .agent-hub.ceyo-page .ceyo-me .ceyo-row-label strong { font-size: 17px; font-weight: 500; }
 .agent-hub.ceyo-page .ceyo-avatar { width: 44px; height: 44px; background: var(--st-card-2); font-size: 17px; }
 
+/* Main Settings list only (user request): rows a touch smaller, one even
+   rhythm between groups. Sub-screens keep the roomier sizes above. */
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-scroll { padding-top: 4px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-group { margin: 0 0 18px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-group h2 { margin: 0 4px 6px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-row { min-height: 48px; gap: 12px; padding: 10px 16px; font-size: 15px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-row-label strong { font-size: 15px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-row-label small { margin-top: 2px; font-size: 12.5px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-row-value { font-size: 14px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-me { padding: 12px 16px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-me .ceyo-row-label strong { font-size: 16px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-avatar { width: 40px; height: 40px; font-size: 16px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-legal-note { margin: -8px 4px 18px; }
+
 /* Explanations under a group */
 .agent-hub.ceyo-page .ceyo-note, .agent-hub.ceyo-page .ceyo-sub-note, .agent-hub.ceyo-page .ceyo-legal-note { margin: -14px 4px 24px; color: var(--st-faint); font-size: 13px; line-height: 1.5; text-align: start; }
 

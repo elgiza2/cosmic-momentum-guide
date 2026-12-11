@@ -37,14 +37,51 @@
 
 /* ---------- Orb creature ---------- */
 :root { --ag-eye: oklch(0.98 0.005 250); --ag-orb-highlight: oklch(0.99 0.008 220); --ag-orb-shade: oklch(0.54 0.018 220 / .28); }
-.ag-orb { position: relative; width: var(--s, 40px); height: var(--s, 40px); flex: none; }
+.ag-orb {
+  position: relative; width: var(--s, 40px); height: var(--s, 40px); flex: none;
+  /* Fur tint follows the bot's own colour; hub looks override these from --look-fill. */
+  --ag-fur-dark: color-mix(in oklab, var(--ag-c2) 55%, black);
+  --ag-fur-light: color-mix(in oklab, var(--ag-c3) 35%, white);
+  --ag-fur-opacity: .82;
+  --ag-fur-image: url("/brand/fur-texture.webp");
+  --ag-fur-blend: overlay;
+}
 .ag-orb__body {
   position: absolute; inset: 0;
   background: radial-gradient(circle at 30% 22%, color-mix(in oklab, var(--ag-orb-highlight) 55%, transparent), transparent 42%),
               linear-gradient(150deg, var(--ag-c1), var(--ag-c2) 55%, var(--ag-c3));
   border-radius: 50%;
-  box-shadow: inset 0 -6px 14px color-mix(in oklab, var(--ag-c3) 60%, black 20%), 0 8px 22px -10px var(--ag-c2);
+  /* Plush volume: soft lit rim (the fluffy edge), shaded underside, faint halo. */
+  box-shadow:
+    inset 0 0 calc(var(--s, 40px) * .1) color-mix(in oklab, var(--ag-fur-light) 55%, transparent),
+    inset 0 calc(var(--s, 40px) * -.12) calc(var(--s, 40px) * .24) color-mix(in oklab, var(--ag-fur-dark) 35%, transparent),
+    0 0 calc(var(--s, 40px) * .07) color-mix(in oklab, var(--ag-c2) 40%, transparent),
+    0 8px 22px -10px var(--ag-c2);
   animation: ag-morph 7s ease-in-out infinite, ag-float 4.5s ease-in-out infinite;
+}
+/* Real plush fur, owner order 2026-12-11 ("real fur, no cheeks"): a static
+   photographic fur texture (public/brand/fur-texture.webp, luminance-
+   normalised to mid-grey) blended over the body, so the actual strands show
+   while every bot keeps its own colour, shape, eyes, states and motions.
+   The tile is larger than the orb, so no repeat seam ever lands inside it;
+   strand scale follows --s (soft at 24px list size, clear plush at 180px
+   call size). ::before is only spherical shading (lit top, shaded rim)
+   over the fur; eyes are later siblings, always on top. No animated
+   filters — one cached image. */
+.ag-orb__body::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none;
+  opacity: var(--ag-fur-opacity, .82);
+  mix-blend-mode: var(--ag-fur-blend, overlay);
+  background-image: var(--ag-fur-image);
+  background-size: calc(var(--s, 40px) * 2.2) calc(var(--s, 40px) * 2.2);
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.ag-orb__body::before {
+  content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 30%, rgb(255 255 255 / .16), transparent 55%),
+    radial-gradient(circle at 50% 42%, transparent 58%, rgb(0 0 0 / .14) 88%, rgb(0 0 0 / .26) 100%);
 }
 .ag-orb__eyes {
   position: absolute; left: 50%; top: 46%; display: flex; gap: calc(var(--s, 40px) * .14);

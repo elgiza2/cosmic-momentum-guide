@@ -391,9 +391,25 @@
 .hub-search-overlay .hub-search-filters button{border:0;background:transparent;color:#cfcfcf;font-size:15px}
 .hub-search-overlay .hub-search-filters button[data-active="true"]{background:#fff;color:#000}
 /* Grok looks */
-.hub-bot-avatar[data-look] .ag-orb__body{background:var(--look-fill)!important;clip-path:var(--look-clip)!important;border-radius:var(--look-radius)!important;box-shadow:none!important}
+.hub-bot-avatar[data-look] .ag-orb__body{background:var(--look-fill)!important;clip-path:var(--look-clip)!important;border-radius:var(--look-radius)!important;box-shadow:inset 0 0 calc(var(--s,40px)*.1) color-mix(in oklab,var(--ag-fur-light) 60%,transparent),inset 0 calc(var(--s,40px)*-.12) calc(var(--s,40px)*.24) color-mix(in oklab,var(--ag-fur-dark) 32%,transparent),0 0 calc(var(--s,40px)*.06) color-mix(in oklab,var(--look-fill) 45%,transparent)!important}
 .hub-bot-avatar[data-look] .ag-orb__halo{display:none}
 .hub-bot-avatar[data-look] { --ag-eye:#151515; }
+/* Fur tint from the bot's solid look colour, so every bot keeps its colour. */
+.hub-bot-avatar[data-look] .ag-orb{
+  --ag-fur-dark:color-mix(in oklab, var(--look-fill) 55%, black);
+  --ag-fur-light:color-mix(in oklab, var(--look-fill) 35%, white);
+  --ag-fur-opacity:.82;
+}
+/* Primary white bot: light lavender-tinted fur texture multiplied over white,
+   so real strands read softly without dirtying it. Overlay blending is
+   invisible on pure white, hence the light asset + multiply. */
+.hub-bot-avatar.hub-primary-orb .ag-orb{
+  --ag-fur-dark:#a393b3;
+  --ag-fur-light:#ffffff;
+  --ag-fur-opacity:.72;
+  --ag-fur-image:url("/brand/fur-texture-light.webp");
+  --ag-fur-blend:multiply;
+}
 /* search header exactly like reference */
 .hub-search-overlay .hub-search-filters{background:transparent!important;border:0!important;box-shadow:none!important;gap:8px;padding:calc(env(safe-area-inset-top) + 18px) 18px 10px}
 .hub-search-overlay .hub-search-filters button{border:0!important;background:#262628;color:#fff;font-size:13.5px;font-weight:500;padding:7px 13px}
