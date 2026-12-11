@@ -68,7 +68,7 @@ export function ReportButton({ target }: { target?: ReportTarget }) {
 }
 const NOTICE_KEY = "ceyo-ai-notice-dismissed";
 const NOTICE_EVENT = "ceyo-ai-notice-dismissed";
-const noticeDismissed = () => { try { return localStorage.getItem(NOTICE_KEY) === "1"; } catch { return false; } };
+export const noticeDismissed = () => { try { return localStorage.getItem(NOTICE_KEY) === "1"; } catch { return false; } };
 /** Called when the user sends a message: the notice has done its job and never comes back. */
 export function dismissAIContentNotice() {
   try { localStorage.setItem(NOTICE_KEY, "1"); } catch { /* storage unavailable: it only hides for this session */ }
