@@ -21,7 +21,7 @@ export function numberMentioned(text: string, e164: string) {
   return tail.length === 8 && digits.includes(tail);
 }
 
-const NEGATED = /(?:don't|do not|stop|cancel|no more|never)\s+(?:call|ring|phone|dial)|(?:مت|ما\s*ت|مات|بلاش\s*ت?)(?:رن|تصل|كلم)|(?:وقف|بطل|الغ[يى])[^.!؟\n]{0,25}(?:رن|مكالم|اتصال)/i;
+const NEGATED = /(?:don't|do not|stop|cancel|no more|never)\s+(?:call|ring|phone|dial)|(?:مت|ما\s*ت|مات|بلاش|لا)\s*ت?(?:رن|تصل|كلم)|(?:وقف|بطل|الغ[يى])[^.!؟\n]{0,25}(?:رن|مكالم|اتصال)/i;
 const ASKS = /\b(?:call|phone|ring|dial)\b|اتصل|اتّصل|تتصل|يتصل|كلم|كلّم|تكلم|رن\s|رنّ|مكالم/i;
 
 /** A phone call is authorized only by an explicit request in the latest user message. */
