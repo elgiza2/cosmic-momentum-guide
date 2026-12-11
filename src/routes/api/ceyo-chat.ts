@@ -197,7 +197,10 @@ export const Route = createFileRoute("/api/ceyo-chat")({ server: { handlers: {
         await endProgress();
         // Always leave a final reply that says what went wrong (a user-pressed stop leaves nothing to explain).
         const userStopped = runSignal.aborted && !timedOut;
-        const reason = timedOut ? "The task hit the time limit (about 45 minutes) before finishing." : error instanceof Error && /[a-z]{4}/i.test(error.message) && !/^(fetch failed|network|terminated)/i.test(error.message) ? `The task stopped with an error: ${error.message.slice(0, 300)}` : "The task stopped before finishing (connection or service error).";
+        // Raw provider/technical errors never reach the user; only known plain messages pass.
+        if (error instanceof Error) console.error("[ceyo-chat] reply failed:", error.message.slice(0, 300));
+        const plain = error instanceof Error && /^(I\'m a bit overloaded|The connection dropped|Something went wrong and I couldn\'t finish|No answer was completed)/.test(error.message) ? error.message : null;
+        const reason = timedOut ? "The task hit the time limit (about 45 minutes) before finishing." : plain ?? "Something went wrong and I couldn\'t finish.";
         const note = `${reason} Progress is saved — say "continue" and I'll pick up where I stopped.`;
         if (userStopped && !events.some(e => e.type === "agent.message" || e.type === "agent.tool_result")) await db.from("messages").delete().eq("id", rid).eq("user_id", userId);
         else {
