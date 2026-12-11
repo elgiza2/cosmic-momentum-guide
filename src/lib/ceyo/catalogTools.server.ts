@@ -14,14 +14,18 @@ async function getText(url: string, headers: Record<string, string> = {}) {
 }
 const getJson = async (url: string, headers: Record<string, string> = {}) => JSON.parse(await getText(url, { Accept: "application/json", ...headers }));
 
-export function catalogTools(): CatalogTool[] {
+export function catalogTools(ctx?: { userId?: string; conversationId?: string; botId?: string | null }): CatalogTool[] {
   const list: CatalogTool[] = [];
   const add = (name: string, category: string, keywords: string[], description: string, props: object, required: string[], run: AgentTool["run"]) =>
     list.push({ name, def: tool(name, description, props, required), run, entry: { name, category, keywords, description } });
 
   add("read_url", "web", ["read", "article", "page", "pdf", "link", "url", "website", "docs", "اقرأ", "رابط", "مقال", "صفحة"], "Read any public web page, article or online PDF as clean Markdown text (no ads/menus).", { url: str }, ["url"], async (args) => {
     const { url } = z.object({ url: z.string().url() }).parse(args);
-    return clip(await getText(`https://r.jina.ai/${publicBrowserUrl(url)}`, { Accept: "text/plain" }));
+    publicBrowserUrl(url);
+    const { readUrl } = await import("@/lib/search/readUrlCore");
+    const page = await readUrl(url, 15000);
+    if (!page.text) throw new Error(page.error || "Page returned no readable text");
+    return clip(page.title ? `# ${page.title}\n\n${page.text}` : page.text);
   });
   add("github_repo", "code", ["github", "repo", "repository", "code", "issues", "releases", "readme", "مستودع", "جيتهب"], "Inspect a public GitHub repository: info, readme, files at a path, issues or releases.", { repo: { type: "string", description: "owner/name" }, view: { type: "string", enum: ["info", "readme", "files", "issues", "releases"] }, path: str }, ["repo"], async (args) => {
     const i = z.object({ repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/), view: z.enum(["info", "readme", "files", "issues", "releases"]).default("info"), path: z.string().max(300).default("") }).parse(args);
@@ -55,6 +59,50 @@ export function catalogTools(): CatalogTool[] {
     const xml = await getText(`https://export.arxiv.org/api/query?max_results=8&search_query=all:${encodeURIComponent(query)}`);
     return JSON.stringify([...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((m) => { const g = (t: string) => (new RegExp(`<${t}[^>]*>([\\s\\S]*?)<\\/${t}>`).exec(m[1] ?? "")?.[1] || "").replace(/\s+/g, " ").trim(); return { title: g("title"), published: g("published"), summary: g("summary").slice(0, 500), url: g("id") }; }));
   });
+  add("deep_research", "research", ["research", "deep", "report", "investigate", "analysis", "thorough", "بحث", "تقرير", "تحقيق", "عميق", "دراسة"], "Run a thorough sourced research report on a topic: live web research with citations, delivered as one long report. Takes a few minutes; use it for questions that need a real report, not a quick answer. Default depth is the lightest (pro); heavier depths write longer reports and may hit the 5-minute tool limit.", { query: str, depth: { type: "string", enum: ["pro", "ultra", "ultra2x", "ultra4x", "ultra8x"], description: "pro is the lightest and fastest; ultra and above are longer" } }, ["query"], async (args) => {
+    const input = z.object({ query: z.string().min(3).max(2000), depth: z.enum(["pro", "ultra", "ultra2x", "ultra4x", "ultra8x"]).default("pro") }).parse(args);
+    // Runs on the existing Deep Research endpoint (same abliteration-backed
+    // transport as the Deep Research UI), not on the Cerebras/CoArena pool:
+    // no new provider. A persisted background job cannot start from here —
+    // the catalogue has no user/conversation context — so this is a bounded
+    // direct run inside the loop's 5-minute tool budget instead.
+    const { streamDeepResearch } = await import("@/lib/research/deepResearchCore");
+    const res = await streamDeepResearch({ query: input.query, depth: input.depth });
+    if (!res.ok || !res.body) {
+      const j = (await res.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(j?.error || `Deep Research failed (${res.status})`);
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    let report = "";
+    const sources = new Map<string, string>();
+    let capped = false;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i: number;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (!data || data === "[DONE]") continue;
+        let ev: any;
+        try { ev = JSON.parse(data); } catch { continue; }
+        if (ev.type === "response.failed") throw new Error(String(ev.error?.message || "Deep Research failed."));
+        if (ev.type === "response.output_text.delta" && typeof ev.delta === "string") report += ev.delta;
+        const ann = ev.annotation;
+        if (ev.type === "response.output_text.annotation.added" && ann?.url && !sources.has(ann.url)) sources.set(String(ann.url), String(ann.title || ann.url));
+        if (report.length > 100_000) { capped = true; break; }
+      }
+      if (capped) { void reader.cancel().catch(() => {}); break; }
+    }
+    if (!report.trim()) throw new Error("Deep Research returned no report.");
+    const list = [...sources.entries()].map(([url, title]) => `- [${title}](${url})`).join("\n");
+    return clip(`${report.trim()}${list ? `\n\nSources:\n${list}` : ""}`, 30000);
+  });
   add("hacker_news", "web", ["hacker", "news", "tech", "startup", "trending", "أخبار"], "Search Hacker News stories (tech news and discussions).", { query: str }, ["query"], async (args) => {
     const { query } = z.object({ query: z.string().min(1).max(200) }).parse(args);
     const j: any = await getJson(`https://hn.algolia.com/api/v1/search?hitsPerPage=10&tags=story&query=${encodeURIComponent(query)}`);
@@ -68,10 +116,19 @@ export function catalogTools(): CatalogTool[] {
     if (status !== 200) throw new Error("The diagram code has a syntax error; fix it and try again");
     return JSON.stringify({ image_url: url, instruction: "Show it as a markdown image." });
   });
-  add("dispatch_webhook", "automation", ["webhook", "discord", "slack", "n8n", "make", "zapier", "notify", "automation", "إشعار"], "Send a JSON payload to a public webhook URL the user gave (Discord, Slack, n8n, Make, Zapier).", { url: str, payload: { type: "object" } }, ["url", "payload"], async (args) => {
+  add("dispatch_webhook", "automation", ["webhook", "discord", "slack", "n8n", "make", "zapier", "notify", "automation", "إشعار"], "Send a JSON payload to a public webhook URL the user gave (Discord, Slack, n8n, Make, Zapier). Needs the user's approval card first (per site; they can set Always allow).", { url: str, payload: { type: "object" } }, ["url", "payload"], async (args) => {
     const i = z.object({ url: z.string().url(), payload: z.record(z.unknown()) }).parse(args);
-    const r = await fetch(publicBrowserUrl(i.url), { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "CeyoAgent/1.0" }, body: JSON.stringify(i.payload) });
-    return JSON.stringify({ status: r.status, ok: r.ok, body: clip(await r.text(), 2000) });
+    const url = publicBrowserUrl(i.url);
+    const { executeWebhook, gateSiteAction, hostOf } = await import("./actionApproval.server");
+    if (!ctx?.userId) throw new Error("Approval is unavailable here; webhooks must run from the app chat.");
+    const gated = await gateSiteAction({
+      userId: ctx.userId, conversationId: ctx.conversationId, botId: ctx.botId, kind: "webhook",
+      host: hostOf(url) ?? "unknown site",
+      summary: `Send a webhook to ${hostOf(url) ?? url}`,
+      payload: { url, payload: i.payload },
+    });
+    if (gated) return gated;
+    return executeWebhook({ url, payload: i.payload });
   });
   add("dictionary", "language", ["dictionary", "define", "meaning", "word", "synonym", "pronunciation", "معنى", "قاموس"], "English dictionary: definitions, examples, synonyms and pronunciation.", { word: str }, ["word"], async (args) => {
     const { word } = z.object({ word: z.string().min(1).max(60) }).parse(args);

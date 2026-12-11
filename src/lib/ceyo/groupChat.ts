@@ -43,5 +43,5 @@ export function orderedStreams<E>(count: number, emit: (event: E) => void) {
 /** Removes speaker markers or a leading "MyName:" label the model may copy from the labelled history. */
 export function cleanMemberAnswer(answer: string, name: string) {
   const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return answer.replace(/\[\[speaker:[^\]]*\]\]/g, "").trim().replace(new RegExp(`^\\**${esc}\\**\\s*[:：]\\s*`, "i"), "").trim();
+  return answer.replace(/\[\[speaker:[^\]]*\]\]/g, "").trim().replace(new RegExp(`^\\**${esc}\\**\\s*[:：]\\s*\\**`, "i"), "").trim();
 }

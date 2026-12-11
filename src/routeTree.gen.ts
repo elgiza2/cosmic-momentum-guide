@@ -12,11 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AdvisorsRouteImport } from './routes/advisors'
 import { Route as ConnectedRouteImport } from './routes/connected'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CookiesRouteImport } from './routes/cookies'
+import { Route as NewsRouteImport } from './routes/news'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResearchRouteImport } from './routes/research'
 import { Route as SecurityRouteImport } from './routes/security'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SubscriptionTermsRouteImport } from './routes/subscription-terms'
@@ -35,6 +38,7 @@ import { Route as ApiDeepResearchRouteImport } from './routes/api/deep-research'
 import { Route as ApiDevAdminRouteImport } from './routes/api/dev-admin'
 import { Route as ApiDevAgentRouteImport } from './routes/api/dev-agent'
 import { Route as ApiDeviceSessionRouteImport } from './routes/api/device-session'
+import { Route as ApiLivekitCallRouteImport } from './routes/api/livekit-call'
 import { Route as ApiLongRunRouteImport } from './routes/api/long-run'
 import { Route as ApiManusAdminRouteImport } from './routes/api/manus-admin'
 import { Route as ApiMarketNewsRouteImport } from './routes/api/market-news'
@@ -44,11 +48,13 @@ import { Route as ApiPhoneRouteImport } from './routes/api/phone'
 import { Route as ApiQuickToolRouteImport } from './routes/api/quick-tool'
 import { Route as ApiReadUrlRouteImport } from './routes/api/read-url'
 import { Route as ApiRenderPdfRouteImport } from './routes/api/render-pdf'
+import { Route as ApiTradeableAssetsRouteImport } from './routes/api/tradeable-assets'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiVideoCallRouteImport } from './routes/api/video-call'
 import { Route as ApiVoiceRouteImport } from './routes/api/voice'
-import { Route as ApiVoiceCallRouteImport } from './routes/api/voice-call'
 import { Route as ApiVoiceTranscribeRouteImport } from './routes/api/voice-transcribe'
+import { Route as ApiWalletRouteImport } from './routes/api/wallet'
+import { Route as ApiWalletActionRouteImport } from './routes/api/wallet-action'
 import { Route as ApiWebSearchRouteImport } from './routes/api/web-search'
 import { Route as ArIndexRouteImport } from './routes/ar.index'
 import { Route as ArCountryRouteImport } from './routes/ar.$country'
@@ -115,6 +121,11 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdvisorsRoute = AdvisorsRouteImport.update({
+  id: '/advisors',
+  path: '/advisors',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConnectedRoute = ConnectedRouteImport.update({
   id: '/connected',
   path: '/connected',
@@ -130,6 +141,11 @@ const CookiesRoute = CookiesRouteImport.update({
   path: '/cookies',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewsRoute = NewsRouteImport.update({
+  id: '/news',
+  path: '/news',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
@@ -138,6 +154,11 @@ const PricingRoute = PricingRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResearchRoute = ResearchRouteImport.update({
+  id: '/research',
+  path: '/research',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SecurityRoute = SecurityRouteImport.update({
@@ -230,6 +251,11 @@ const ApiDeviceSessionRoute = ApiDeviceSessionRouteImport.update({
   path: '/api/device-session',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLivekitCallRoute = ApiLivekitCallRouteImport.update({
+  id: '/api/livekit-call',
+  path: '/api/livekit-call',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLongRunRoute = ApiLongRunRouteImport.update({
   id: '/api/long-run',
   path: '/api/long-run',
@@ -275,6 +301,11 @@ const ApiRenderPdfRoute = ApiRenderPdfRouteImport.update({
   path: '/api/render-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTradeableAssetsRoute = ApiTradeableAssetsRouteImport.update({
+  id: '/api/tradeable-assets',
+  path: '/api/tradeable-assets',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
   id: '/api/transcribe',
   path: '/api/transcribe',
@@ -290,14 +321,19 @@ const ApiVoiceRoute = ApiVoiceRouteImport.update({
   path: '/api/voice',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiVoiceCallRoute = ApiVoiceCallRouteImport.update({
-  id: '/api/voice-call',
-  path: '/api/voice-call',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiVoiceTranscribeRoute = ApiVoiceTranscribeRouteImport.update({
   id: '/api/voice-transcribe',
   path: '/api/voice-transcribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWalletRoute = ApiWalletRouteImport.update({
+  id: '/api/wallet',
+  path: '/api/wallet',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWalletActionRoute = ApiWalletActionRouteImport.update({
+  id: '/api/wallet-action',
+  path: '/api/wallet-action',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiWebSearchRoute = ApiWebSearchRouteImport.update({
@@ -561,11 +597,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
+  '/advisors': typeof AdvisorsRoute
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
+  '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
@@ -584,6 +623,7 @@ export interface FileRoutesByFullPath {
   '/api/dev-admin': typeof ApiDevAdminRoute
   '/api/dev-agent': typeof ApiDevAgentRoute
   '/api/device-session': typeof ApiDeviceSessionRoute
+  '/api/livekit-call': typeof ApiLivekitCallRoute
   '/api/long-run': typeof ApiLongRunRoute
   '/api/manus-admin': typeof ApiManusAdminRoute
   '/api/market-news': typeof ApiMarketNewsRoute
@@ -593,11 +633,13 @@ export interface FileRoutesByFullPath {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
+  '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
   '/api/voice': typeof ApiVoiceRoute
-  '/api/voice-call': typeof ApiVoiceCallRoute
   '/api/voice-transcribe': typeof ApiVoiceTranscribeRoute
+  '/api/wallet': typeof ApiWalletRoute
+  '/api/wallet-action': typeof ApiWalletActionRoute
   '/api/web-search': typeof ApiWebSearchRoute
   '/ar/$country': typeof ArCountryRoute
   '/auth/native-return': typeof AuthNativeReturnRoute
@@ -653,11 +695,14 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
+  '/advisors': typeof AdvisorsRoute
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
+  '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
@@ -676,6 +721,7 @@ export interface FileRoutesByTo {
   '/api/dev-admin': typeof ApiDevAdminRoute
   '/api/dev-agent': typeof ApiDevAgentRoute
   '/api/device-session': typeof ApiDeviceSessionRoute
+  '/api/livekit-call': typeof ApiLivekitCallRoute
   '/api/long-run': typeof ApiLongRunRoute
   '/api/manus-admin': typeof ApiManusAdminRoute
   '/api/market-news': typeof ApiMarketNewsRoute
@@ -685,11 +731,13 @@ export interface FileRoutesByTo {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
+  '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
   '/api/voice': typeof ApiVoiceRoute
-  '/api/voice-call': typeof ApiVoiceCallRoute
   '/api/voice-transcribe': typeof ApiVoiceTranscribeRoute
+  '/api/wallet': typeof ApiWalletRoute
+  '/api/wallet-action': typeof ApiWalletActionRoute
   '/api/web-search': typeof ApiWebSearchRoute
   '/ar/$country': typeof ArCountryRoute
   '/auth/native-return': typeof AuthNativeReturnRoute
@@ -746,11 +794,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/about': typeof AboutRoute
+  '/advisors': typeof AdvisorsRoute
   '/connected': typeof ConnectedRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
+  '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/research': typeof ResearchRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/subscription-terms': typeof SubscriptionTermsRoute
@@ -769,6 +820,7 @@ export interface FileRoutesById {
   '/api/dev-admin': typeof ApiDevAdminRoute
   '/api/dev-agent': typeof ApiDevAgentRoute
   '/api/device-session': typeof ApiDeviceSessionRoute
+  '/api/livekit-call': typeof ApiLivekitCallRoute
   '/api/long-run': typeof ApiLongRunRoute
   '/api/manus-admin': typeof ApiManusAdminRoute
   '/api/market-news': typeof ApiMarketNewsRoute
@@ -778,11 +830,13 @@ export interface FileRoutesById {
   '/api/quick-tool': typeof ApiQuickToolRoute
   '/api/read-url': typeof ApiReadUrlRoute
   '/api/render-pdf': typeof ApiRenderPdfRoute
+  '/api/tradeable-assets': typeof ApiTradeableAssetsRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/video-call': typeof ApiVideoCallRoute
   '/api/voice': typeof ApiVoiceRoute
-  '/api/voice-call': typeof ApiVoiceCallRoute
   '/api/voice-transcribe': typeof ApiVoiceTranscribeRoute
+  '/api/wallet': typeof ApiWalletRoute
+  '/api/wallet-action': typeof ApiWalletActionRoute
   '/api/web-search': typeof ApiWebSearchRoute
   '/ar/$country': typeof ArCountryRoute
   '/auth/native-return': typeof AuthNativeReturnRoute
@@ -840,11 +894,14 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/about'
+    | '/advisors'
     | '/connected'
     | '/contact'
     | '/cookies'
+    | '/news'
     | '/pricing'
     | '/privacy'
+    | '/research'
     | '/security'
     | '/sitemap.xml'
     | '/subscription-terms'
@@ -863,6 +920,7 @@ export interface FileRouteTypes {
     | '/api/dev-admin'
     | '/api/dev-agent'
     | '/api/device-session'
+    | '/api/livekit-call'
     | '/api/long-run'
     | '/api/manus-admin'
     | '/api/market-news'
@@ -872,11 +930,13 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
+    | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
     | '/api/voice'
-    | '/api/voice-call'
     | '/api/voice-transcribe'
+    | '/api/wallet'
+    | '/api/wallet-action'
     | '/api/web-search'
     | '/ar/$country'
     | '/auth/native-return'
@@ -932,11 +992,14 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/about'
+    | '/advisors'
     | '/connected'
     | '/contact'
     | '/cookies'
+    | '/news'
     | '/pricing'
     | '/privacy'
+    | '/research'
     | '/security'
     | '/sitemap.xml'
     | '/subscription-terms'
@@ -955,6 +1018,7 @@ export interface FileRouteTypes {
     | '/api/dev-admin'
     | '/api/dev-agent'
     | '/api/device-session'
+    | '/api/livekit-call'
     | '/api/long-run'
     | '/api/manus-admin'
     | '/api/market-news'
@@ -964,11 +1028,13 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
+    | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
     | '/api/voice'
-    | '/api/voice-call'
     | '/api/voice-transcribe'
+    | '/api/wallet'
+    | '/api/wallet-action'
     | '/api/web-search'
     | '/ar/$country'
     | '/auth/native-return'
@@ -1024,11 +1090,14 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/about'
+    | '/advisors'
     | '/connected'
     | '/contact'
     | '/cookies'
+    | '/news'
     | '/pricing'
     | '/privacy'
+    | '/research'
     | '/security'
     | '/sitemap.xml'
     | '/subscription-terms'
@@ -1047,6 +1116,7 @@ export interface FileRouteTypes {
     | '/api/dev-admin'
     | '/api/dev-agent'
     | '/api/device-session'
+    | '/api/livekit-call'
     | '/api/long-run'
     | '/api/manus-admin'
     | '/api/market-news'
@@ -1056,11 +1126,13 @@ export interface FileRouteTypes {
     | '/api/quick-tool'
     | '/api/read-url'
     | '/api/render-pdf'
+    | '/api/tradeable-assets'
     | '/api/transcribe'
     | '/api/video-call'
     | '/api/voice'
-    | '/api/voice-call'
     | '/api/voice-transcribe'
+    | '/api/wallet'
+    | '/api/wallet-action'
     | '/api/web-search'
     | '/ar/$country'
     | '/auth/native-return'
@@ -1117,11 +1189,14 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
   AboutRoute: typeof AboutRoute
+  AdvisorsRoute: typeof AdvisorsRoute
   ConnectedRoute: typeof ConnectedRoute
   ContactRoute: typeof ContactRoute
   CookiesRoute: typeof CookiesRoute
+  NewsRoute: typeof NewsRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
+  ResearchRoute: typeof ResearchRoute
   SecurityRoute: typeof SecurityRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SubscriptionTermsRoute: typeof SubscriptionTermsRoute
@@ -1140,6 +1215,7 @@ export interface RootRouteChildren {
   ApiDevAdminRoute: typeof ApiDevAdminRoute
   ApiDevAgentRoute: typeof ApiDevAgentRoute
   ApiDeviceSessionRoute: typeof ApiDeviceSessionRoute
+  ApiLivekitCallRoute: typeof ApiLivekitCallRoute
   ApiLongRunRoute: typeof ApiLongRunRoute
   ApiManusAdminRoute: typeof ApiManusAdminRoute
   ApiMarketNewsRoute: typeof ApiMarketNewsRoute
@@ -1149,11 +1225,13 @@ export interface RootRouteChildren {
   ApiQuickToolRoute: typeof ApiQuickToolRoute
   ApiReadUrlRoute: typeof ApiReadUrlRoute
   ApiRenderPdfRoute: typeof ApiRenderPdfRoute
+  ApiTradeableAssetsRoute: typeof ApiTradeableAssetsRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiVideoCallRoute: typeof ApiVideoCallRoute
   ApiVoiceRoute: typeof ApiVoiceRoute
-  ApiVoiceCallRoute: typeof ApiVoiceCallRoute
   ApiVoiceTranscribeRoute: typeof ApiVoiceTranscribeRoute
+  ApiWalletRoute: typeof ApiWalletRoute
+  ApiWalletActionRoute: typeof ApiWalletActionRoute
   ApiWebSearchRoute: typeof ApiWebSearchRoute
   ArCountryRoute: typeof ArCountryRoute
   AuthNativeReturnRoute: typeof AuthNativeReturnRoute
@@ -1229,6 +1307,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/advisors': {
+      id: '/advisors'
+      path: '/advisors'
+      fullPath: '/advisors'
+      preLoaderRoute: typeof AdvisorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/connected': {
       id: '/connected'
       path: '/connected'
@@ -1250,6 +1335,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CookiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/news': {
+      id: '/news'
+      path: '/news'
+      fullPath: '/news'
+      preLoaderRoute: typeof NewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pricing': {
       id: '/pricing'
       path: '/pricing'
@@ -1262,6 +1354,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/research': {
+      id: '/research'
+      path: '/research'
+      fullPath: '/research'
+      preLoaderRoute: typeof ResearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/security': {
@@ -1390,6 +1489,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDeviceSessionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/livekit-call': {
+      id: '/api/livekit-call'
+      path: '/api/livekit-call'
+      fullPath: '/api/livekit-call'
+      preLoaderRoute: typeof ApiLivekitCallRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/long-run': {
       id: '/api/long-run'
       path: '/api/long-run'
@@ -1453,6 +1559,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRenderPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/tradeable-assets': {
+      id: '/api/tradeable-assets'
+      path: '/api/tradeable-assets'
+      fullPath: '/api/tradeable-assets'
+      preLoaderRoute: typeof ApiTradeableAssetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/transcribe': {
       id: '/api/transcribe'
       path: '/api/transcribe'
@@ -1474,18 +1587,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiVoiceRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/voice-call': {
-      id: '/api/voice-call'
-      path: '/api/voice-call'
-      fullPath: '/api/voice-call'
-      preLoaderRoute: typeof ApiVoiceCallRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/voice-transcribe': {
       id: '/api/voice-transcribe'
       path: '/api/voice-transcribe'
       fullPath: '/api/voice-transcribe'
       preLoaderRoute: typeof ApiVoiceTranscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/wallet': {
+      id: '/api/wallet'
+      path: '/api/wallet'
+      fullPath: '/api/wallet'
+      preLoaderRoute: typeof ApiWalletRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/wallet-action': {
+      id: '/api/wallet-action'
+      path: '/api/wallet-action'
+      fullPath: '/api/wallet-action'
+      preLoaderRoute: typeof ApiWalletActionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/web-search': {
@@ -1845,11 +1965,14 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
   AboutRoute: AboutRoute,
+  AdvisorsRoute: AdvisorsRoute,
   ConnectedRoute: ConnectedRoute,
   ContactRoute: ContactRoute,
   CookiesRoute: CookiesRoute,
+  NewsRoute: NewsRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
+  ResearchRoute: ResearchRoute,
   SecurityRoute: SecurityRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SubscriptionTermsRoute: SubscriptionTermsRoute,
@@ -1868,6 +1991,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDevAdminRoute: ApiDevAdminRoute,
   ApiDevAgentRoute: ApiDevAgentRoute,
   ApiDeviceSessionRoute: ApiDeviceSessionRoute,
+  ApiLivekitCallRoute: ApiLivekitCallRoute,
   ApiLongRunRoute: ApiLongRunRoute,
   ApiManusAdminRoute: ApiManusAdminRoute,
   ApiMarketNewsRoute: ApiMarketNewsRoute,
@@ -1877,11 +2001,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiQuickToolRoute: ApiQuickToolRoute,
   ApiReadUrlRoute: ApiReadUrlRoute,
   ApiRenderPdfRoute: ApiRenderPdfRoute,
+  ApiTradeableAssetsRoute: ApiTradeableAssetsRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiVideoCallRoute: ApiVideoCallRoute,
   ApiVoiceRoute: ApiVoiceRoute,
-  ApiVoiceCallRoute: ApiVoiceCallRoute,
   ApiVoiceTranscribeRoute: ApiVoiceTranscribeRoute,
+  ApiWalletRoute: ApiWalletRoute,
+  ApiWalletActionRoute: ApiWalletActionRoute,
   ApiWebSearchRoute: ApiWebSearchRoute,
   ArCountryRoute: ArCountryRoute,
   AuthNativeReturnRoute: AuthNativeReturnRoute,

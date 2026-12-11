@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import type { AgentColor, AgentInfo, SessionInfo } from "@/lib/agentsky/client";
 import type { AgentGroup, VoiceSettings } from "./hubStorage";
+import { peopleApi, personLabel, type PersonInfo, type ThreadSummary } from "@/lib/people/peopleApi";
 import { DEFAULT_VOICE } from "./hubStorage";
 import { BOT_COLORS, BOT_SHAPES, agentColorFor, lookFor, type BotLook } from "./botLooks";
 import {
@@ -83,7 +84,7 @@ export function AgentForm({
   onSubmit: (value: AgentFormValue) => void;
   onCancel: () => void;
 }) {
-  const start = initial ? lookFor(initial) : { shape: "circle", hex: "#ffffff" };
+  const start = initial ? lookFor(initial) : { shape: "cloud", hex: "#ffffff" };
   const [name, setName] = useState(initial?.name || "");
   const [shape, setShape] = useState(start.shape);
   const [hex, setHex] = useState(start.hex);
@@ -341,7 +342,7 @@ function GroupAvatarPage({ lang, group, agents, onBack }: { lang: HubLang; group
   );
 }
 
-const filters = ["All", "Messages", "Bots", "Group Chats", "Files", "Routines"] as const;
+const filters = ["All", "Messages", "Bots", "People", "Group Chats", "Files", "Routines"] as const;
 type SearchFilter = (typeof filters)[number];
 
 export function SearchOverlay({
@@ -353,6 +354,7 @@ export function SearchOverlay({
   onBot,
   onGroup,
   onSession,
+  onPeople,
 }: {
   lang: HubLang;
   agents: AgentInfo[];
@@ -362,6 +364,7 @@ export function SearchOverlay({
   onBot: (id: string) => void;
   onGroup: (id: string) => void;
   onSession: (session: SessionInfo) => void;
+  onPeople?: (threadId: string) => void;
 }) {
   const ar = false;
   const [query, setQuery] = useState("");
@@ -373,8 +376,19 @@ export function SearchOverlay({
   // first; body matches follow with an excerpt of the matched message.
   const [messageMatches, setMessageMatches] = useState<{ session: SessionInfo; snippet: string }[]>([]);
   const [fileMatches, setFileMatches] = useState<{ id: string; name: string; artifact?: boolean }[]>([]);
+  // People contacts and people-thread messages are searchable too (previously
+  // only bots/groups/sessions were, so a contact name or a group-chat message
+  // never matched).
+  const [peopleMatches, setPeopleMatches] = useState<PersonInfo[]>([]);
+  const [peopleMessageMatches, setPeopleMessageMatches] = useState<{ thread: ThreadSummary; snippet: string }[]>([]);
   useEffect(() => {
-    if (!q) { setMessageMatches([]); setFileMatches([]); return; }
+    // Clear stale results the moment the query changes: the list must never
+    // keep showing the previous query's matches while the new search runs.
+    setMessageMatches([]);
+    setFileMatches([]);
+    setPeopleMatches([]);
+    setPeopleMessageMatches([]);
+    if (!q) return;
     let cancelled = false;
     const timer = setTimeout(() => {
       void (async () => {
@@ -384,10 +398,13 @@ export function SearchOverlay({
           const db = supabase as any;
           const escaped = q.replace(/[%_\\]/g, (c) => `\\${c}`);
           const pattern = `%${escaped}%`;
-          const [msgRes, docRes, artRes] = await Promise.all([
+          const [msgRes, docRes, artRes, people, peopleMsgs, threads] = await Promise.all([
             db.from("messages").select("conversation_id,content,created_at").eq("user_id", user.id).ilike("content", pattern).order("created_at", { ascending: false }).limit(50),
             db.from("agent_documents").select("id,name").ilike("name", pattern).order("created_at", { ascending: false }).limit(8),
             db.from("agent_artifacts").select("id,name").ilike("name", pattern).order("created_at", { ascending: false }).limit(8),
+            peopleApi.search(q).catch(() => [] as PersonInfo[]),
+            db.from("people_messages").select("thread_id,content,created_at").ilike("content", pattern).order("created_at", { ascending: false }).limit(20),
+            peopleApi.threads().catch(() => [] as ThreadSummary[]),
           ]);
           if (cancelled) return;
           const snippetFor = (content: string) => {
@@ -411,12 +428,29 @@ export function SearchOverlay({
             ...bodyOnly,
           ]);
           setFileMatches([...(docRes.data || []), ...(artRes.data || []).map((r: { id: string; name: string }) => ({ ...r, artifact: true }))].slice(0, 8));
-        } catch { /* search must never break the overlay; keep previous results */ }
+          setPeopleMatches(people || []);
+          const threadById = new Map((threads || []).map((t) => [t.id, t]));
+          const byThread = new Map<string, string>();
+          for (const row of peopleMsgs.data || []) {
+            if (!byThread.has(row.thread_id)) byThread.set(row.thread_id, snippetFor(row.content));
+          }
+          setPeopleMessageMatches([...byThread.entries()]
+            .filter(([id]) => threadById.has(id))
+            .map(([id, snippet]) => ({ thread: threadById.get(id) as ThreadSummary, snippet })));
+        } catch {
+          // A failed search shows an empty state, never the previous query's results.
+          if (!cancelled) { setMessageMatches([]); setFileMatches([]); setPeopleMatches([]); setPeopleMessageMatches([]); }
+        }
       })();
     }, 300);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [q, sessions]);
-  const shownMessages = q ? messageMatches : sessions.map((s) => ({ session: s, snippet: "" }));
+  // One row per session even if the workspace list holds the same id twice.
+  const shownMessages = useMemo(() => {
+    const list = q ? messageMatches : sessions.map((s) => ({ session: s, snippet: "" }));
+    const seen = new Set<string>();
+    return list.filter(({ session }) => { if (seen.has(session.id)) return false; seen.add(session.id); return true; });
+  }, [q, messageMatches, sessions]);
   const downloadFile = async (file: { id: string; name: string; artifact?: boolean }) => {
     try {
       let blob: Blob;
@@ -434,14 +468,15 @@ export function SearchOverlay({
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch { toast.error("Could not download this file."); }
   };
-  const localizedFilter = (value: SearchFilter) => ar ? ({ All: "الكل", Messages: "الرسائل", Bots: "البوتات", "Group Chats": "الجروبات", Files: "الملفات", Routines: "الروتينات" }[value]) : value;
+  const localizedFilter = (value: SearchFilter) => ar ? ({ All: "الكل", Messages: "الرسائل", Bots: "البوتات", People: "الأشخاص", "Group Chats": "الجروبات", Files: "الملفات", Routines: "الروتينات" }[value]) : value;
   // B7: empty state is per filter — a filter with no matches says so even
   // when another filter has results (previously one global noResults).
   const visibleEmpty = Boolean(q) && (
-    (filter === "All" && !matchingAgents.length && !matchingGroups.length && !shownMessages.length && !fileMatches.length) ||
+    (filter === "All" && !matchingAgents.length && !matchingGroups.length && !shownMessages.length && !fileMatches.length && !peopleMatches.length && !peopleMessageMatches.length) ||
     (filter === "Bots" && !matchingAgents.length) ||
+    (filter === "People" && !peopleMatches.length) ||
     (filter === "Group Chats" && !matchingGroups.length) ||
-    (filter === "Messages" && !shownMessages.length)
+    (filter === "Messages" && !shownMessages.length && !peopleMessageMatches.length)
   );
 
   return (
@@ -458,6 +493,12 @@ export function SearchOverlay({
         ))}
         {(filter === "All" || filter === "Messages") && shownMessages.map(({ session, snippet }) => (
           <button type="button" className="hub-search-row" key={session.id} onClick={() => onSession(session)}><span className="hub-search-file-icon"><MessageSquareText size={20} /></span><span><strong>{session.title}</strong><small>{snippet || agents.find((agent) => agent.id === session.agentId)?.name || (groups.find((group) => group.coordinatorId === session.agentId)?.name ?? "")}</small></span><em>{ar ? "رسالة" : "Message"}</em></button>
+        ))}
+        {(filter === "All" || filter === "People") && peopleMatches.map((person) => (
+          <button type="button" className="hub-search-row" key={person.id} onClick={() => void (async () => { try { const id = await peopleApi.openDirect(person.username || ""); onPeople?.(id); } catch { toast.error(ar ? "تعذّر فتح المحادثة" : "Could not open this chat."); } })()}><span className="hub-search-file-icon">{person.avatarUrl ? <img src={person.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} /> : (person.displayName || person.username || "?").charAt(0).toUpperCase()}</span><span><strong>{personLabel(person)}</strong><small>{person.username ? `@${person.username}` : ar ? "شخص" : "Person"}</small></span><em>{ar ? "شخص" : "Person"}</em></button>
+        ))}
+        {(filter === "All" || filter === "Messages") && peopleMessageMatches.map(({ thread, snippet }) => (
+          <button type="button" className="hub-search-row" key={`people-msg-${thread.id}`} onClick={() => onPeople?.(thread.id)}><span className="hub-search-file-icon"><MessageSquareText size={20} /></span><span><strong>{thread.name || thread.members.map((m) => personLabel(m)).join(", ") || (ar ? "محادثة" : "Chat")}</strong><small>{snippet}</small></span><em>{ar ? "رسالة" : "Message"}</em></button>
         ))}
         {filter === "All" && fileMatches.map((file) => (
           <button type="button" className="hub-search-row" key={file.id} onClick={() => void downloadFile(file)}><span className="hub-search-file-icon"><FileText size={20} /></span><span><strong>{file.name}</strong><small>{ar ? "ملف — اضغط للتنزيل" : "File — tap to download"}</small></span><em>{ar ? "ملف" : "File"}</em></button>

@@ -4,7 +4,7 @@
  *  switches to another key automatically. Env vars are the last fallback. */
 import { createClient } from "@supabase/supabase-js";
 
-export type KeyProvider = "apify" | "cerebras" | "browserbase" | "browser_use" | "hyperbrowser" | "composio" | "anam" | "cartesia" | "deepgram" | "telnyx" | "kashier_merchant_id" | "kashier_api_key" | "e2b" | "pexels" | "pixabay";
+export type KeyProvider = "apify" | "cerebras" | "browserbase" | "browser_use" | "hyperbrowser" | "composio" | "anam" | "telnyx" | "kashier_merchant_id" | "kashier_api_key" | "e2b" | "pexels" | "pixabay" | "nimble";
 
 const ENV: Record<KeyProvider, string> = {
   apify: "APIFY_API_KEY",
@@ -14,14 +14,13 @@ const ENV: Record<KeyProvider, string> = {
   hyperbrowser: "HYPERBROWSER_API_KEY",
   composio: "COMPOSIO_API_KEY",
   anam: "ANAM_API_KEY",
-  cartesia: "CARTESIA_API_KEY",
-  deepgram: "DEEPGRAM_API_KEY",
   telnyx: "TELNYX_API_KEY",
   kashier_merchant_id: "KASHIER_MERCHANT_ID",
   kashier_api_key: "KASHIER_API_KEY",
   e2b: "E2B_API_KEY",
   pexels: "PEXELS_API_KEY",
   pixabay: "PIXABAY_API_KEY",
+  nimble: "NIMBLE_API_KEY",
 };
 
 function adminDb() {

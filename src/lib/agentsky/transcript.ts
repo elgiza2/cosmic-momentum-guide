@@ -61,6 +61,65 @@ export function cleanText(s: string): string {
     .trim();
 }
 
+/** Deterministic id for an inline choice card, so a streamed/reloaded turn keeps
+ *  the same card instead of remounting it on every rebuild. */
+function inlineChoiceId(question: string, options: string[]): string {
+  const s = `${question}|${options.join("|")}`;
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return `inline-choice-${(h >>> 0).toString(36)}`;
+}
+
+/** A model sometimes writes a choice as raw JSON in its reply text
+ *  (`{"kind":"choice","options":[{"label":"Pizza 🍕"},…]}`) instead of calling
+ *  the ask_user tool. Pull that JSON out of the text and turn it into a real
+ *  tappable question card, so the user never sees raw JSON. An incomplete JSON
+ *  (still streaming) is left in place for the next pass. */
+export function extractInlineChoiceCards(text: string): { text: string; cards: Extract<Card, { kind: "question" }>[] } {
+  const cards: Extract<Card, { kind: "question" }>[] = [];
+  let out = text || "";
+  let searchFrom = 0;
+  for (;;) {
+    const m = /"kind"\s*:\s*"(choice|question)"/.exec(out.slice(searchFrom));
+    if (!m) break;
+    const kindIdx = searchFrom + m.index;
+    // Find the opening brace of the object holding this marker.
+    let open = -1;
+    for (let i = kindIdx - 1; i >= 0; i--) {
+      const ch = out[i];
+      if (ch === "}") break;
+      if (ch === "{") { open = i; break; }
+    }
+    if (open < 0) { searchFrom = kindIdx + m[0].length; continue; }
+    // Find the matching close brace, respecting string literals.
+    let depth = 0, inStr = false, esc = false, close = -1;
+    for (let i = open; i < out.length; i++) {
+      const ch = out[i];
+      if (inStr) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
+      if (ch === '"') inStr = true;
+      else if (ch === "{") depth++;
+      else if (ch === "}") { depth--; if (depth === 0) { close = i; break; } }
+    }
+    if (close < 0) break; // incomplete JSON (still streaming) — leave it for the next pass
+    let parsed: any = null;
+    try { parsed = JSON.parse(out.slice(open, close + 1)); } catch { parsed = null; }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) { searchFrom = close + 1; continue; }
+    const optsRaw = Array.isArray(parsed.options) ? parsed.options : Array.isArray(parsed.choices) ? parsed.choices : [];
+    const options = optsRaw.map((o: any) => typeof o === "string" ? o : String(o?.label ?? o?.name ?? o?.title ?? "")).filter(Boolean).slice(0, 8);
+    const question = firstText(parsed.question, parsed.title, parsed.label, parsed.text);
+    if (!options.length) { searchFrom = close + 1; continue; }
+    // Swallow a surrounding ```json fence so no stray fence markers remain.
+    let start = open, end = close + 1;
+    const fenceBefore = /```(?:json)?\s*$/.exec(out.slice(0, start));
+    const fenceAfter = /^\s*```/.exec(out.slice(end));
+    if (fenceBefore && fenceAfter) { start = fenceBefore.index; end = end + fenceAfter[0].length; }
+    cards.push({ kind: "question", id: inlineChoiceId(question, options), question, options, allowFreeText: parsed.allow_free_text !== false, answered: false });
+    out = (out.slice(0, start) + out.slice(end)).replace(/\n{3,}/g, "\n\n").trim();
+    searchFrom = 0;
+  }
+  return { text: out, cards };
+}
+
 function userText(content: any[] | undefined): { text: string; images: string[] } {
   const text: string[] = [];
   const images: string[] = [];
@@ -352,7 +411,13 @@ export function buildTranscript(events: RawEvent[], lang: Lang, running: boolean
   const flushText = () => {
     if (cur) {
       cur.messages = textStreams.map((s) => cleanText(textByStream.get(s) || "")).filter(Boolean);
-      cur.text = cleanText(cur.messages.join("\n\n"));
+      const raw = cleanText(cur.messages.join("\n\n"));
+      // A choice the model wrote as raw JSON becomes a tappable card, not text.
+      const { text, cards } = extractInlineChoiceCards(raw);
+      cur.text = text;
+      for (const card of cards) {
+        if (!cur.cards.some((c) => c.kind === "question" && c.id === card.id)) cur.cards.push(card);
+      }
     }
   };
   const agent = (): AgentTurn => {

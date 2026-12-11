@@ -1,8 +1,9 @@
-/** Replace only the internal provider quota notice; never conceal a failed operation. */
+/** Replace only the internal LiveKit quota notice; never conceal a failed operation. */
+export const LIVEKIT_QUOTA_MESSAGE = "LiveKit voice quota reached. Try again later.";
 export function voiceErrorMessage(message: unknown): string {
   if (typeof message !== "string" || !message.trim()) return "Voice service unavailable";
-  if (message.trim() === "Cartesia credit or request limit reached. Check your Cartesia account.") {
-    return "Voice is unavailable right now. Please try later.";
+  if (message.trim() === "LiveKit voice quota reached. Check your LiveKit account.") {
+    return LIVEKIT_QUOTA_MESSAGE;
   }
   return message;
 }

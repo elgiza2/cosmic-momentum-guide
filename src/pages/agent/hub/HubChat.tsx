@@ -1,4 +1,4 @@
-import { ReplyMoreMenu, ReportableCard, ReportTargetScope, AIContentNotice, dismissAIContentNotice, useReportContent } from "@/components/chat/ReportContentSheet";
+import { ReplyMoreMenu, ReportableCard, ReportTargetScope, useReportContent } from "@/components/chat/ReportContentSheet";
 import { consumePhonePrompt, phoneLiveEnd, phoneLiveUpdate, phoneReply, phoneSpeak, takePhoneVoiceReply } from "@/lib/native/assistantBridge";
 import { useSwipeReply } from "@/hooks/useSwipeReply";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -46,6 +46,7 @@ import { calls } from "@/lib/calls/callStore";
 import { HoldToRecord } from "./HoldToRecord";
 import { VoiceMessage } from "./VoiceControls";
 import { FilePreview } from "./FilePreview";
+import { MediaLightbox } from "@/components/agent/MediaLightbox";
 import { MediaCreator } from "./MediaCreator";
 import "@/styles/chat-previews.css";
 import { prefersVoiceReply, type AgentVoiceSettings, type RecordingOrigin } from "@/lib/audio/agentVoice";
@@ -61,6 +62,7 @@ import { readReactions, writeReactions, REACTIONS } from "./chatPrefs";
 import { AttachMenu } from "./AttachMenu";
 import { IntegrationApprovalCard } from "@/components/agent/IntegrationApprovalCard";
 import { WalletApprovalCard } from "@/components/agent/WalletApprovalCard";
+import { WalletBalanceCard } from "@/components/agent/WalletBalanceCard";
 import { SocialResultsCard } from "@/components/agent/SocialResultsCard";
 import { BrowserHandoffCard } from "@/components/agent/BrowserHandoffCard";
 import { readTextAttachment } from "@/lib/ceyo/content";
@@ -233,10 +235,9 @@ export function Composer({
         {text.trim() || files.length ? (
           <Button variant="ghost" size="icon" type="button" className="cx-circle cx-send" aria-label="Send" disabled={uploading} onClick={() => void submit()}><ArrowUp size={18} /></Button>
         ) : onCall && !listening ? (
-          <Button variant="ghost" size="icon" type="button" className="cx-circle cx-send cx-call" aria-label={ar ? "مكالمة صوتية" : "Voice call"} title={ar ? "مكالمة صوتية" : "Voice call"} onClick={onCall}><AudioLines size={19} strokeWidth={2.2} /></Button>
+          <Button variant="ghost" size="icon" type="button" className="cx-circle cx-send" aria-label={ar ? "مكالمة صوتية" : "Voice call"} title={ar ? "مكالمة صوتية" : "Voice call"} onClick={onCall}><AudioLines size={19} strokeWidth={2.2} /></Button>
         ) : null}
       </div>
-      <AIContentNotice />
     </div>
   );
 }
@@ -295,6 +296,7 @@ export function HubChat({
   const [selectable, setSelectable] = useState<string | null>(null);
   const [reactions, setReactions] = useState<Record<string, string>>({});
   const [pinOverrides, setPinOverrides] = useState<Record<string, boolean>>({});
+  const [userImageLightbox, setUserImageLightbox] = useState<{ url: string; name: string } | null>(null);
   const [swipe, setSwipe] = useState(0);
   const swipeStart = useRef<{ x: number; y: number; active: boolean } | null>(null);
   const press = useRef<number | null>(null);
@@ -673,7 +675,7 @@ export function HubChat({
                   {b.role === "user" ? (
                     <div className="cx-row cx-row-user" {...swipeReply(b.text)}>
                       <div data-no-translate className="cx-bubble cx-bubble-user" data-hit={hit} data-select={selectable === b.key} dir="auto" {...handlers}>
-                        {b.partIndex === 0 && Array.isArray(b.turn.images) && b.turn.images.length > 0 && <span className="cx-user-images">{b.turn.images.map((src: string, k: number) => <img key={k} src={src} alt="" />)}</span>}
+                        {b.partIndex === 0 && Array.isArray(b.turn.images) && b.turn.images.length > 0 && <span className="cx-user-images">{b.turn.images.map((src: string, k: number) => <button key={k} type="button" className="cx-user-image-btn" aria-label={ar ? "عرض الصورة بالحجم الكامل" : "View image full size"} onClick={() => setUserImageLightbox({ url: src, name: ar ? "صورة" : "Image" })}><img src={src} alt="" /></button>)}</span>}
                         {b.turn.voiceOrigin === "recording" && b.turn.recordingId ? <VoiceMessage own text={b.text} recordingId={b.turn.recordingId} agentId={agent.id} agentIds={agents.map((a) => a.id)} settings={voiceSettings} ar={ar} /> : b.text.startsWith("> ") ? (() => { const [quote, ...rest] = b.text.split("\n\n"); return <><span className="cx-quote">{quote.slice(2)}</span><Highlight text={rest.join("\n\n")} q={q} /></>; })() : <CollapsibleText text={b.text} ar={ar}><Highlight text={b.text} q={q} /></CollapsibleText>}
                         {reaction && <em className="cx-reaction">{reaction}</em>}
                       </div>
@@ -716,10 +718,11 @@ export function HubChat({
                           if (card.kind === "widget") {
                             const d = (card.data || {}) as Record<string, any>;
                             if (card.name === "connect_app") return <ConnectAppsCard key={card.id} apps={readConnectApps(d)} title={d.title || d.question} ar={ar} onAuthorize={(app) => void connectInline(app)} />;
+                            if (card.name === "wallet_balance") return <WalletBalanceCard key={card.id} data={d} ar={ar} />;
                             if (card.name === "social_results") return <SocialResultsCard key={card.id} data={d} ar={ar} />;
                             if (card.name === "browser_handoff") return <BrowserHandoffCard key={card.id} id={card.id} data={d} onDone={(msg) => { void s.sendInternal(msg); }} />;
                             if (card.name === "wallet_approval") return <WalletApprovalCard key={card.id} data={d} />;
-                            if (card.name === "integration_approval") return <IntegrationApprovalCard key={card.id} data={d} ar={ar} onDone={() => window.dispatchEvent(new Event("ceyo-action-completed"))} onApproved={(msg) => { void s.sendInternal(msg); }} />;
+                            if (card.name === "integration_approval" || card.name === "action_approval") return <IntegrationApprovalCard key={card.id} data={d} ar={ar} onDone={() => window.dispatchEvent(new Event("ceyo-action-completed"))} onApproved={(msg) => { void s.sendInternal(msg); }} />;
                             if (card.name === "secret" || card.name === "api_key") return <SecretCard key={card.id} name={String(d.name || d.title || "API key")} ar={ar} onOpen={() => nav("/settings/vault")} />;
                             if (card.name === "question" || card.name === "option_picker") {
                               const opts = (Array.isArray(d.options) ? d.options : Array.isArray(d.choices) ? d.choices : []).map((o: any) => typeof o === "string" ? o : String(o?.label ?? o?.name ?? o?.title ?? "")).filter(Boolean);
@@ -781,12 +784,12 @@ export function HubChat({
           queue={s.queue}
           replyTo={replyTo}
           onCancelReply={() => setReplyTo(null)}
-          onSend={(text, origin, images) => { dismissAIContentNotice(); followLatest(); setSelectable(null); if (!sessionId && !demo) void startConversation(text, origin, images); else s.send(text, images || [], origin); }}
+          onSend={(text, origin, images) => { followLatest(); setSelectable(null); if (!sessionId && !demo) void startConversation(text, origin, images); else s.send(text, images || [], origin); }}
           onStop={s.stop}
           onUnqueue={s.unqueue}
           onConnect={() => nav("/settings/apps")}
           above={!empty && <LatestButton scroller={scroller} sentinel={bottomSentinel} ar={ar} onJump={() => { pinnedRef.current = true; scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }} />}
-          onCall={group ? undefined : () => () => { unlockCallAudio(); setMenuOpen(false); calls.start({ kind: "voice", agent, agentIds: agents.map((a) => a.id), conversationId: sessionId }); try { navigator.vibrate?.(15); } catch {} }}
+          onCall={group ? undefined : () => { unlockCallAudio(); setMenuOpen(false); calls.start({ kind: "voice", agent, agentIds: agents.map((a) => a.id), conversationId: sessionId }); try { navigator.vibrate?.(15); } catch {} }}
           members={group ? agents.filter((a) => group.memberIds.includes(a.id)) : undefined}
         />
       )}
@@ -814,6 +817,16 @@ export function HubChat({
             </div>
           </div>
         </>
+      )}
+
+      {userImageLightbox && (
+        <MediaLightbox
+          open
+          onClose={() => setUserImageLightbox(null)}
+          name={userImageLightbox.name}
+          url={userImageLightbox.url}
+          mime="image/"
+        />
       )}
     </section>
   );

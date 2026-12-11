@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { ChatLink, FILE_LINK } from "./ChatLink";
+import { MediaLightbox } from "@/components/agent/MediaLightbox";
 import { splitVisualAnswer } from "./visualAnswer";
 import { normalizeMathDelimiters } from "./mathAnswer";
 import "katex/dist/katex.min.css";
@@ -15,11 +16,14 @@ const VisualWidget = lazy(() => import("./VisualWidget"));
 /** An image the model pasted into its reply. A bot file path (/home/user/x.png)
  *  is resolved through the owner's saved artifacts — a raw <img> with that
  *  path would 404 and show a broken icon while the file card for the same
- *  file works. Web images get an error fallback instead of a broken icon. */
+ *  file works. Web images get an error fallback instead of a broken icon.
+ *  Tapping any shown image opens it in the MediaLightbox popup — images
+ *  never expand inline in the chat. */
 function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [lightbox, setLightbox] = useState<{ url: string; mime: string } | null>(null);
   const decoded = src ? (() => { try { return decodeURI(src); } catch { return src; } })() : "";
   const isFile = !!decoded && FILE_LINK.test(decoded);
   useEffect(() => {
@@ -49,18 +53,28 @@ function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
       setFailed(true);
     }
   };
+  const name = alt || "Image";
+  const imageButton = (url: string, mime: string) => (
+    <>
+      <button type="button" className="block cursor-pointer" aria-label={`View ${name} full size`} onClick={() => setLightbox({ url, mime })}>
+        <img src={url} alt={alt || ""} loading="lazy" className="cx-md-image" onError={() => setFailed(true)} />
+      </button>
+      {lightbox && <MediaLightbox open onClose={() => setLightbox(null)} name={name} url={lightbox.url} mime={lightbox.mime} />}
+    </>
+  );
   if (isFile) {
-    if (blobUrl) return <img src={blobUrl} alt={alt || ""} loading="lazy" className="cx-md-image" />;
+    if (blobUrl) return imageButton(blobUrl, "image/");
     if (failed) return <span className="cx-md-image-fallback"><span dir="auto">{alt || "Image"}</span><button type="button" onClick={() => void downloadFile()}>Download</button></span>;
     return <span role="status">{busy ? (alt || "Loading image…") : (alt || "")}</span>;
   }
   if (src && /^data:image\//i.test(src)) {
     if (failed) return <span dir="auto">{alt || "Image"}</span>;
-    return <img src={src} alt={alt || ""} loading="lazy" className="cx-md-image" onError={() => setFailed(true)} />;
+    const mime = /^data:(image\/[a-zA-Z0-9.+-]+)/i.exec(src)?.[1] || "image/";
+    return imageButton(src, mime);
   }
   if (!src || !/^https?:/i.test(src)) return <span dir="auto">{alt || ""}</span>;
   if (failed) return <span className="cx-md-image-fallback"><span dir="auto">{alt || "Image"}</span><a href={src} target="_blank" rel="noopener noreferrer">Open image</a></span>;
-  return <img src={src} alt={alt || ""} loading="lazy" className="cx-md-image" onError={() => setFailed(true)} />;
+  return imageButton(src, "image/");
 }
 
 function FormattedAnswerContent({ text, onSend, decorate }: { text: string; onSend?: (text: string) => void; decorate?: (children: ReactNode) => ReactNode }) {

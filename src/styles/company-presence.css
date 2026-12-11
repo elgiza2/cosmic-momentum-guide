@@ -1,0 +1,97 @@
+/* Company pages: light paper editorial with a torn-sky hero.
+   Original design — serif display, hairlines, square corners, blue accent. */
+.ceyo-presence{
+  --cp-ink:#171a21; --cp-muted:#6d7280; --cp-line:#e4e1d8; --cp-paper:#fdfcf9;
+  --cp-blue:#2470d8; --cp-blue-dark:#1b5cb4;
+  background:#e9e6de; color:var(--cp-ink); min-height:100dvh;
+  font-family:"DM Sans","Helvetica Neue",Arial,sans-serif; font-size:16px; line-height:1.55;
+}
+.ceyo-presence > *{max-width:1340px;margin-left:auto;margin-right:auto;background:var(--cp-paper)}
+.cp-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:14px clamp(18px,4vw,44px);border-bottom:1px solid var(--cp-line);
+  position:sticky;top:0;z-index:6;background:rgba(253,252,249,.92);backdrop-filter:blur(14px)}
+.cp-brand{display:flex;align-items:center;gap:10px;color:var(--cp-ink);text-decoration:none;
+  font-family:"Instrument Serif",Georgia,serif;font-size:27px;letter-spacing:.01em}
+.cp-brand img{border-radius:50%}
+.cp-nav{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.cp-nav a{color:var(--cp-muted);text-decoration:none;font-size:14px;font-weight:500;padding:9px 12px}
+.cp-nav a:hover{color:var(--cp-ink)}
+.cp-nav a[aria-current=page]{color:var(--cp-ink);box-shadow:inset 0 -2px 0 var(--cp-blue)}
+.cp-nav .cp-cta{background:var(--cp-blue);color:#fff!important;padding:11px 20px;margin-left:10px}
+.cp-nav .cp-cta:hover{background:var(--cp-blue-dark)}
+
+/* Torn-sky hero */
+.cp-hero{position:relative;padding:10px 10px 0}
+.cp-sky{position:relative;height:clamp(340px,44vw,560px);overflow:hidden;cursor:crosshair;
+  background:#7db8ef url("/brand/sky-hero-small.webp") center/cover no-repeat;touch-action:pan-y}
+.cp-sky-under{position:absolute;inset:0;display:grid;place-items:center;
+  background:radial-gradient(120% 130% at 50% 42%,#2c5ea8 0%,#173a6e 55%,#0d2447 100%)}
+.cp-sky-fur{width:min(46vmin,340px);height:auto;border-radius:50%;
+  filter:drop-shadow(0 24px 44px rgba(4,18,44,.5));transform:translateY(4%)}
+.cp-sky-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cp-sky-hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);margin:0;
+  color:#fff;font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+  text-shadow:0 1px 10px rgba(10,40,90,.65);transition:opacity .6s;pointer-events:none;white-space:nowrap}
+.cp-sky-touched .cp-sky-hint{opacity:0}
+.cp-hero-text{position:absolute;left:clamp(26px,5vw,64px);bottom:clamp(30px,6vw,72px);max-width:min(620px,86vw);
+  pointer-events:none}
+.cp-kicker{letter-spacing:.24em;font-size:11px;font-weight:600;color:#fff;margin:0 0 14px;
+  text-shadow:0 1px 12px rgba(10,40,90,.7)}
+.cp-hero-text h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;
+  font-size:clamp(40px,6.2vw,76px);line-height:.98;letter-spacing:-.015em;color:#fff;margin:0;
+  text-shadow:0 2px 26px rgba(10,40,90,.55)}
+
+.cp-main{padding:clamp(44px,7vw,84px) clamp(20px,5vw,64px) 30px}
+.cp-lede{font-family:"Instrument Serif",Georgia,serif;font-size:clamp(21px,2.8vw,29px);
+  line-height:1.42;color:#333947;max-width:44ch;margin:0 0 54px}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(258px,1fr));gap:0;margin:0 0 60px;
+  border-top:1px solid var(--cp-line);border-left:1px solid var(--cp-line)}
+.cp-card{background:#fff;border-right:1px solid var(--cp-line);border-bottom:1px solid var(--cp-line);
+  padding:30px 28px;line-height:1.72;color:#454b59;font-size:15px}
+.cp-card h3{font-family:"Instrument Serif",Georgia,serif;font-weight:400;color:var(--cp-ink);
+  font-size:24px;margin:0 0 10px}
+.cp-card p{margin:0}
+.cp-card a,.cp-section a,.cp-paper a,.cp-note a{color:var(--cp-blue);text-decoration:underline;text-underline-offset:4px}
+.cp-section{margin:0 0 60px}
+.cp-section h2,.cp-paper h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;
+  font-size:clamp(28px,3.8vw,42px);letter-spacing:-.01em;margin:0 0 22px;color:var(--cp-ink)}
+.cp-founder{display:flex;gap:30px;flex-wrap:wrap;background:#fff;border:1px solid var(--cp-line);
+  padding:34px;line-height:1.78;color:#454b59}
+.cp-founder img{border-radius:50%}
+.cp-founder h3{font-family:"Instrument Serif",Georgia,serif;font-weight:400;color:var(--cp-ink);font-size:29px;margin:0}
+.cp-role{color:var(--cp-muted);margin:4px 0 14px;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.cp-list{line-height:1.95;color:#454b59;padding-left:20px;font-size:16px}
+.cp-list strong{color:var(--cp-ink)}
+.cp-paper{max-width:780px;line-height:1.88;color:#333947;font-size:16.5px}
+.cp-paper h2{margin-top:48px}
+.cp-paper-meta{color:var(--cp-muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.cp-cite{background:#f4f1ea;border:1px solid var(--cp-line);padding:20px;overflow-x:auto;
+  font-size:13px;line-height:1.65;color:var(--cp-ink)}
+.cp-seat-tag{letter-spacing:.2em;font-size:11px;font-weight:600;color:var(--cp-blue);margin:0 0 12px}
+.cp-news{display:grid;gap:0;margin:0 0 34px;border-top:1px solid var(--cp-line)}
+.cp-news .cp-card{border-left:1px solid var(--cp-line)}
+.cp-date{color:var(--cp-muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px}
+.cp-note{color:var(--cp-muted);font-size:14px;line-height:1.7}
+.cp-band{margin:76px 0 26px;text-align:center;color:#fff;padding:clamp(44px,7vw,76px) 24px;
+  background:linear-gradient(180deg,#2c7fe0,#1b5cb4)}
+.cp-band h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;
+  font-size:clamp(32px,4.8vw,52px);margin:0 0 14px}
+.cp-band p{color:rgba(255,255,255,.86);line-height:1.7;max-width:56ch;margin:0 auto 30px}
+.cp-cta-big{display:inline-block;background:#fff;color:var(--cp-blue-dark);text-decoration:none;
+  font-weight:600;font-size:16px;padding:15px 32px}
+.cp-cta-big:hover{background:#eef4fd}
+.cp-join .cp-cta-big{background:var(--cp-blue);color:#fff}
+.cp-join .cp-cta-big:hover{background:var(--cp-blue-dark)}
+.cp-footer{display:flex;flex-wrap:wrap;gap:10px 26px;padding:28px clamp(20px,5vw,64px) 46px;
+  border-top:1px solid var(--cp-line);font-size:13px;color:var(--cp-muted)}
+.cp-footer a{color:#454b59;text-decoration:none}
+.cp-footer a:hover{color:var(--cp-blue);text-decoration:underline}
+@media (max-width:640px){
+  .cp-nav a{padding:8px 8px;font-size:13px}
+  .cp-nav .cp-cta{margin-left:4px;padding:10px 14px}
+  .cp-sky{height:clamp(300px,86vw,420px)}
+  .cp-founder{padding:26px 22px}
+}
+@media (prefers-reduced-motion:reduce){
+  .cp-sky-hint{transition:none}
+}

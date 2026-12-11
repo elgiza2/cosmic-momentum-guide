@@ -1,6 +1,6 @@
 /* Ceyo agent home — quiet, character-first messenger surfaces. */
 .agent-hub {
-  --hub-bg: #000;
+  --hub-bg: #000000;
   --hub-surface: oklch(0.205 0.007 260);
   --hub-surface-raised: oklch(0.245 0.008 260);
   --hub-surface-soft: oklch(0.185 0.006 260);
@@ -326,7 +326,7 @@
 
 /* Grok-bot home: pure black, flat list, big characters */
 .agent-hub {
-  --hub-bg: oklch(0 0 0);
+  --hub-bg: #000000;
   --hub-surface: oklch(0.2 0 0);
   --hub-surface-raised: oklch(0.25 0 0);
   --hub-surface-soft: oklch(0.14 0 0);
@@ -391,9 +391,25 @@
 .hub-search-overlay .hub-search-filters button{border:0;background:transparent;color:#cfcfcf;font-size:15px}
 .hub-search-overlay .hub-search-filters button[data-active="true"]{background:#fff;color:#000}
 /* Grok looks */
-.hub-bot-avatar[data-look] .ag-orb__body{background:var(--look-fill)!important;clip-path:var(--look-clip)!important;border-radius:var(--look-radius)!important;box-shadow:none!important}
+.hub-bot-avatar[data-look] .ag-orb__body{background:var(--look-fill)!important;clip-path:var(--look-clip)!important;border-radius:var(--look-radius)!important;box-shadow:inset 0 0 calc(var(--s,40px)*.1) color-mix(in oklab,var(--ag-fur-light) 60%,transparent),inset 0 calc(var(--s,40px)*-.12) calc(var(--s,40px)*.24) color-mix(in oklab,var(--ag-fur-dark) 32%,transparent),0 0 calc(var(--s,40px)*.06) color-mix(in oklab,var(--look-fill) 45%,transparent)!important}
 .hub-bot-avatar[data-look] .ag-orb__halo{display:none}
 .hub-bot-avatar[data-look] { --ag-eye:#151515; }
+/* Fur tint from the bot's solid look colour, so every bot keeps its colour. */
+.hub-bot-avatar[data-look] .ag-orb{
+  --ag-fur-dark:color-mix(in oklab, var(--look-fill) 55%, black);
+  --ag-fur-light:color-mix(in oklab, var(--look-fill) 35%, white);
+  --ag-fur-opacity:.82;
+}
+/* Primary white bot: light lavender-tinted fur texture multiplied over white,
+   so real strands read softly without dirtying it. Overlay blending is
+   invisible on pure white, hence the light asset + multiply. */
+.hub-bot-avatar.hub-primary-orb .ag-orb{
+  --ag-fur-dark:#a393b3;
+  --ag-fur-light:#ffffff;
+  --ag-fur-opacity:.72;
+  --ag-fur-image:url("/brand/fur-texture-light.webp");
+  --ag-fur-blend:multiply;
+}
 /* search header exactly like reference */
 .hub-search-overlay .hub-search-filters{background:transparent!important;border:0!important;box-shadow:none!important;gap:8px;padding:calc(env(safe-area-inset-top) + 18px) 18px 10px}
 .hub-search-overlay .hub-search-filters button{border:0!important;background:#262628;color:#fff;font-size:13.5px;font-weight:500;padding:7px 13px}
@@ -465,16 +481,15 @@ html[data-theme="light"] .agent-hub {
 .hub-apps-menu .hub-menu-glyph[data-tone="pink"]{color:#ff5fa8!important}
 .hub-menu-glyph[data-tone="violet"]{background:linear-gradient(160deg,#b79bff,#6d3df5)}
 .hub-apps-menu .hub-menu-glyph[data-tone="violet"]{color:#a888ff!important}
+.hub-menu-glyph[data-tone="amber"]{background:linear-gradient(160deg,#ffd166,#f59e0b)}
+.hub-apps-menu .hub-menu-glyph[data-tone="amber"]{color:#fbbf24!important}
 
-/* B11: People stays visible in bot-profile/chat views. On phones the home
-   list is hidden once content opens, so the persistent copy below the main
-   content area shows the People section there instead. On desktop it stays
-   hidden because the home list already shows People. */
-.hub-people-persistent { display: none; }
 @media (max-width: 860px) {
   .agent-hub[data-content-open="true"] { display: flex; flex-direction: column; }
   .agent-hub[data-content-open="true"] .hub-content { flex: 1 1 auto; min-height: 0; height: auto; }
-  .agent-hub[data-content-open="true"] .hub-content .hub-chat,
+  .agent-hub[data-content-open="true"] .hub-content .cx-chat,
   .agent-hub[data-content-open="true"] .hub-content .cx-sub { height: 100%; }
-  .agent-hub[data-content-open="true"] .hub-people-persistent { display: block; flex: none; height: 232px; overflow-y: auto; border-top: 1px solid var(--hub-line-strong); background: var(--hub-bg); }
+  /* Bot/group profile pages are short: force the panel to fill the viewport
+     so the bottom of the screen never shows the pure-black body behind it. */
+  .agent-hub[data-content-open="true"] .hub-content .cx-sub { min-height: 100dvh; }
 }

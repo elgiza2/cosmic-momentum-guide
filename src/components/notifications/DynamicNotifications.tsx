@@ -258,7 +258,9 @@ const NOTIF_CSS = `
     width: min(calc(100vw - 32px), 440px);
     border-radius: 26px;
     padding: 16px 18px;
-    background: var(--settings-surface, oklch(1 0 0 / 0.55));
+    /* Neutral popover surface (not the warm settings glass) so the toast
+       matches the neutral app chrome over any screen, chat included. */
+    background: hsl(var(--popover, 0 0% 14%) / 0.55);
     backdrop-filter: var(--settings-frost, blur(24px) saturate(1.3));
     -webkit-backdrop-filter: var(--settings-frost, blur(24px) saturate(1.3));
     border: 1px solid var(--settings-line, oklch(0.4 0.01 255 / 0.09));

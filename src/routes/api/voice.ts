@@ -8,19 +8,35 @@ async function handle(request: Request) {
   if (request.method === "POST") {
     try { await checkUsageAvailable(auth.db); } catch (error) { return usageFailure(error); }
   }
-  const key = await (await import("@/lib/keys/providerKey.server")).getProviderKey("cartesia");
-  if (!key) return Response.json({ error: "Cartesia is not connected" }, { status: 503 });
+
+  if (request.method === "GET") {
+    // No provider call: curated voices + the caller's own stored bot voices.
+    const { buildVoiceCatalogue, storedVoicesFromLooks } = await import("@/lib/livekit/catalogue");
+    const { data } = await auth.db.from("bots").select("look").eq("owner_id", auth.userId).limit(200);
+    const voices = buildVoiceCatalogue(storedVoicesFromLooks((data || []).map((b: { look?: unknown }) => b.look)));
+    return Response.json({ voices }, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  const { speechInput } = await import("@/lib/audio/voiceSchema");
+  const body: unknown = await request.json().catch(() => null);
+  if (!speechInput.safeParse(body).success) return Response.json({ error: "Invalid speech request" }, { status: 400 });
+  const { text, voiceId, language } = speechInput.parse(body);
+  try { await chargeUsage(auth.userId, `speech:${crypto.randomUUID()}`); } catch (error) { return usageFailure(error); }
+
+  const { requireLivekitCredentials, LIVEKIT_NOT_CONFIGURED } = await import("@/lib/livekit/credentials.server");
+  let creds;
   try {
-    const { voiceCatalogue, generateSpeech } = await import("@/lib/audio/cartesia.server");
-    const body: unknown = request.method === "POST" ? await request.json().catch(() => null) : null;
-    if (request.method === "POST") {
-      const { speechInput } = await import("@/lib/audio/voiceSchema");
-      if (!speechInput.safeParse(body).success) return Response.json({ error: "Invalid speech request" }, { status: 400 });
-      try { await chargeUsage(auth.userId, `speech:${crypto.randomUUID()}`); } catch (error) { return usageFailure(error); }
-    }
-    return request.method === "GET" ? await voiceCatalogue(key, request.signal)
-      : await generateSpeech(key, body, request.signal);
+    creds = requireLivekitCredentials();
   } catch {
+    return Response.json({ error: LIVEKIT_NOT_CONFIGURED }, { status: 503 });
+  }
+  try {
+    const { synthesizeSpeech } = await import("@/lib/livekit/speech.server");
+    const { wav } = await synthesizeSpeech(creds, { text, voiceId, language });
+    return new Response(wav as unknown as BodyInit, { headers: { "Content-Type": "audio/wav", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("not configured")) return Response.json({ error: LIVEKIT_NOT_CONFIGURED }, { status: 503 });
     return Response.json({ error: "Voice service unavailable. Please try again." }, { status: 502 });
   }
 }

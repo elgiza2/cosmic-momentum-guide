@@ -3,10 +3,10 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { getSessio
 import { getSpeech, getVoices } from "./voiceClient";
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
 it("quota failures still reject synthesis rather than returning audio", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "Cartesia credit or request limit reached. Check your Cartesia account." }, { status: 402 })));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "LiveKit voice quota reached. Check your LiveKit account." }, { status: 402 })));
   await expect(getSpeech("test", "test-voice", "en")).rejects.toBeInstanceOf(Error);
 });
 it("quota failures still reject voice catalogue loading", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "Cartesia credit or request limit reached. Check your Cartesia account." }, { status: 429 })));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "LiveKit voice quota reached. Check your LiveKit account." }, { status: 429 })));
   await expect(getVoices()).rejects.toBeInstanceOf(Error);
 });

@@ -21,9 +21,9 @@ export async function createVideoMontage(computer: Computer, raw: unknown, save:
   return JSON.stringify({ ...artifact, duration: metadata.duration, width: metadata.width, height: metadata.height, has_audio: metadata.has_audio, instruction: `Video saved privately; the chat displays its file card. ${metadata.has_audio ? "Supplied audio mixed." : "This video is silent."} Source-clip audio is removed; narration/music must be supplied explicitly. No image/video generation model used.` });
 }
 
-/** Professional narration: generated with Cartesia, placed on the task computer for the renderers. */
-export async function createVoiceover(computer: Computer, raw: unknown, key: string | null) {
-  const v = await synthesizeVoiceover(raw, key);
+/** Professional narration: generated with LiveKit Inference TTS, placed on the task computer for the renderers. */
+export async function createVoiceover(computer: Computer, raw: unknown) {
+  const v = await synthesizeVoiceover(raw);
   const path = `/home/user/${v.input.name}`;
   await computer.writeFile(path, v.wav, "audio/wav");
   const captions = groupWords(v.words.map((w) => ({ word: w.text, start: w.start, end: w.end })), 5);
@@ -47,15 +47,17 @@ export async function createMotionVideo(computer: Computer, raw: unknown, save: 
 }
 
 /** One-call promo: narration first, then motion scenes timed to it, rendered and delivered together. */
-export async function createFullVideo(computer: Computer, raw: any, key: string | null, save: (input: { path: string; name: string; mime: string }) => Promise<string>) {
+export async function createFullVideo(computer: Computer, raw: any, save: (input: { path: string; name: string; mime: string }) => Promise<string>) {
   const { script, language, gender, accent, speed, emotion, scenes, name, ...rest } = raw ?? {};
   if (!script || !Array.isArray(scenes) || !scenes.length) throw new Error("Write the spoken script and the scenes, then call again.");
-  const voice = JSON.parse(await createVoiceover(computer, { text: script, language: language || "en", gender, accent, speed, emotion, name: "full_voice.wav" }, key));
+  const voice = JSON.parse(await createVoiceover(computer, { text: script, language: language || "en", gender, accent, speed, emotion, name: "full_voice.wav" }));
   const offset = 0.3;
   const need = voice.duration + offset + 1;
   const total = scenes.reduce((t: number, s: any) => t + (Number(s.duration) || 3), 0);
   const scale = total < need ? need / total : 1;
   const timed = scenes.map((s: any) => ({ ...s, duration: Math.round((Number(s.duration) || 3) * scale * 10) / 10 }));
-  const captions = (voice.captions as { text: string; start: number; end: number }[]).map((c) => ({ ...c, start: c.start + offset, end: c.end + offset }));
+  // Voiceover captions carry a `words` array (karaoke timings) that the
+  // strict motion caption schema rejects — strip it, keep text/start/end.
+  const captions = (voice.captions as { text: string; start: number; end: number }[]).map((c) => ({ text: c.text, start: c.start + offset, end: c.end + offset }));
   return createMotionVideo(computer, { ...rest, scenes: timed, captions, narration: voice.path, narration_offset: offset, name: name || "video.mp4" }, save);
 }

@@ -11,9 +11,20 @@ function browserHandoff(result: string): boolean {
 /** Pause only after a successful interactive result, never after a failed tool. */
 export function isInteractiveHandoff(toolName: string, status: string, result: string): boolean {
   if (status !== "ok") return false;
-  if (toolName === "browser") return browserHandoff(result);
+  if (toolName === "browser") return browserHandoff(result) || approvalCard(result);
   if (toolName === "ask_user" || toolName === "connect_app") return true;
+  if (toolName === "http_request" || toolName === "dispatch_webhook") return approvalCard(result);
   return toolName === "request_integration_action" && !/"executed"\s*:\s*true/.test(result);
+}
+
+/** A site-action approval card (browser/http/webhook gate) pauses the turn. */
+function approvalCard(result: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(result);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false;
+    const value = parsed as Record<string, unknown>;
+    return value.type === "ceyo.widget" && value.widget === "action_approval";
+  } catch { return false; }
 }
 
 function resultPart(event: Record<string, unknown>) {

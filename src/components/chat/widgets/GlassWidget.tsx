@@ -2,14 +2,14 @@
  *
  *  Every widget is built from these four parts, so a new widget is only a body:
  *  a frosted card, a head (logo + title + badge), a body, and an action bar.
- *  The surface comes from the settings-glass tokens, so chat cards and the
- *  settings pages share exactly the same glass.
+ *  The surface comes from the neutral hub tokens, so chat cards match the
+ *  soft-black chat; the warm settings glass stays on Settings/Profile pages only.
  */
 import type { ReactNode } from "react";
 
 const SURFACE =
   "relative overflow-hidden rounded-[22px] border border-white/15 " +
-  "bg-[var(--settings-surface)] backdrop-blur-[22px] saturate-150 " +
+  "bg-[var(--hub-surface)] backdrop-blur-[22px] saturate-150 " +
   "shadow-[0_8px_30px_rgba(0,0,0,0.18)]";
 
 export function GlassWidget({ children, className = "" }: { children: ReactNode; className?: string }) {

@@ -2,6 +2,22 @@
  * Settings, phone and bot editor — one consistent visual system, loaded after the
  * legacy settings styles. Everything is scoped to these screens.
  */
+/* Settings + Profile pages are #1c1c1e in dark mode (user request): the dark
+   soft black, matching the old home colour. This beats the hard-coded
+   #1c1c1e .ceyo-page rule in ceyo.css; light mode keeps its white
+   rule in ceyo-light.css. */
+html[data-theme="dark"] .agent-hub.ceyo-page.ceyo-settings { background: #1c1c1e !important; }
+/* Settings cards use a neutral dark surface slightly lighter than the page,
+   so the screen reads as one uniform dark instead of dark page + invisible
+   cards. No brown anywhere. */
+html[data-theme="dark"] .agent-hub.ceyo-page.ceyo-settings {
+  --st-card: #26262a;
+  --st-card-2: #2e2e31;
+}
+/* Dark theme: the settings shell (connect apps, bot create, vault,
+   referrals, library, docs) uses #1c1c1e, not the pure-black hub
+   background. Light theme keeps its own --st-bg from ceyo-light.css. */
+html[data-theme="dark"] .agent-hub.ceyo-page { --st-bg: #1c1c1e; }
 .agent-hub.ceyo-page, .gx-apps, .gx-create {
   --st-bg: var(--hub-bg, #000);
   --st-card: var(--hub-surface, #232325);
@@ -50,6 +66,20 @@
 .agent-hub.ceyo-page .ceyo-me { padding: 14px 16px; }
 .agent-hub.ceyo-page .ceyo-me .ceyo-row-label strong { font-size: 17px; font-weight: 500; }
 .agent-hub.ceyo-page .ceyo-avatar { width: 44px; height: 44px; background: var(--st-card-2); font-size: 17px; }
+
+/* Main Settings list only (user request): rows a touch smaller, one even
+   rhythm between groups. Sub-screens keep the roomier sizes above. */
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-scroll { padding-top: 4px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-group { margin: 0 0 18px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-group h2 { margin: 0 4px 6px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-row { min-height: 48px; gap: 12px; padding: 10px 16px; font-size: 15px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-row-label strong { font-size: 15px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-row-label small { margin-top: 2px; font-size: 12.5px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-row-value { font-size: 14px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-me { padding: 12px 16px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-me .ceyo-row-label strong { font-size: 16px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-avatar { width: 40px; height: 40px; font-size: 16px; }
+.agent-hub.ceyo-page.ceyo-settings-main .ceyo-legal-note { margin: -8px 4px 18px; }
 
 /* Explanations under a group */
 .agent-hub.ceyo-page .ceyo-note, .agent-hub.ceyo-page .ceyo-sub-note, .agent-hub.ceyo-page .ceyo-legal-note { margin: -14px 4px 24px; color: var(--st-faint); font-size: 13px; line-height: 1.5; text-align: start; }
@@ -194,7 +224,7 @@ html:root .agent-hub.ceyo-vault .ceyo-vault-menu { inset-inline-end:0;inset-inli
 .ceyo-account-photo { position: relative; width: 96px; height: 96px; padding: 0; border: 1px solid var(--st-line, rgba(255,255,255,.1)); border-radius: 50%; background: var(--st-card, #2a2a2c); color: inherit; cursor: pointer; }
 .ceyo-account-photo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .ceyo-account-photo > span { display: grid; place-items: center; height: 100%; font-size: 36px; font-weight: 600; }
-.ceyo-account-photo i { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid var(--ceyo-page-bg, #1e1e1e); border-radius: 50%; background: var(--cv-ink, #f5f5f5); color: var(--cv-pricing, #111); }
+.ceyo-account-photo i { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid var(--ceyo-page-bg, #1c1c1e); border-radius: 50%; background: var(--cv-ink, #f5f5f5); color: var(--cv-pricing, #111); }
 .ceyo-account-photo:disabled { opacity: .6; }
 .ceyo-account-edit { display: flex; flex-direction: column; gap: 12px; padding: 4px 2px; }
 .ceyo-account-field { display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 16px; border: 1px solid var(--st-line, rgba(255,255,255,.1)); border-radius: 16px; background: var(--st-card, #2a2a2c); color: var(--cv-muted, #9a9a9a); font-size: 17px; }
@@ -343,6 +373,9 @@ html:root .ceyo-ref-card-art .gift-card-value strong { font-size:36px;letter-spa
 .ceyo-ref-quiet-stats span { color:var(--st-muted);font-size:13px;line-height:1.5; }
 /* Connected accounts: identity, service and state stay aligned. */
 html:root .gx-account-detail { top:0;border-radius:0;background:var(--hub-bg);color:var(--hub-ink);padding:calc(max(12px,env(safe-area-inset-top)) + 64px) 20px max(24px,env(safe-area-inset-bottom));overflow-y:auto; }
+/* Dark theme: the connected-account detail sheet is a settings screen, so it
+   uses #1c1c1e like the rest of Settings (light theme keeps var(--hub-bg)). */
+html[data-theme="dark"] .gx-account-detail { background: #1c1c1e; }
 html:root .gx-account-detail .gx-detail { margin:0;padding:0;gap:8px; }
 html:root .gx-account-detail .gx-detail p { text-align:center;color:var(--hub-muted);font-size:14px;line-height:1.6;max-width:440px;align-self:center; }
 html:root .gx-account-detail .gx-detail-cta { margin-top:24px;padding:0; }

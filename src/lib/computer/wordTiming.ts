@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Computer } from "./e2b.server";
 
 const input = z.object({ source: z.string().url().refine((u) => u.startsWith("https://"), "Public HTTPS audio/video URL required"), max_words_per_caption: z.number().int().min(1).max(12).default(5) }).strict();
 type Word = { word: string; punctuated_word?: string; start: number; end: number };
@@ -19,14 +20,31 @@ export function groupWords(words: Word[], max: number) {
   return out;
 }
 
-/** Real per-word timings from Deepgram (multilingual), never estimated. */
-export async function transcribeWords(raw: unknown, key: string | null) {
+// LiveKit Inference STT runs in-process on PCM, so there is no URL-listen path:
+// the task computer downloads the file and decodes it to 16 kHz mono WAV with
+// ffmpeg, then the base64 WAV round-trips back here. That caps audio at ~60 s.
+const MAX_WAV_BYTES = 60 * 16000 * 2 + 44;
+
+/** Real per-word timings from LiveKit Inference STT (multilingual), never estimated. */
+export async function transcribeWords(raw: unknown, computer: Computer) {
   const a = input.parse(raw);
-  if (!key) throw new Error("Speech timing is not configured (Deepgram key missing).");
-  const r = await fetch("https://api.deepgram.com/v1/listen?model=nova-3&language=multi&smart_format=true&punctuate=true", { method: "POST", headers: { Authorization: `Token ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ url: a.source }), signal: AbortSignal.timeout(120000) });
-  if (!r.ok) throw new Error(`Speech timing failed (${r.status}).`);
-  const d = await r.json() as { results?: { channels?: { detected_language?: string; alternatives?: { transcript?: string; words?: Word[] }[] }[] } };
-  const ch = d.results?.channels?.[0];
-  const words = ch?.alternatives?.[0]?.words ?? [];
-  return JSON.stringify({ language: ch?.detected_language ?? null, transcript: ch?.alternatives?.[0]?.transcript ?? "", captions: groupWords(words, a.max_words_per_caption), instruction: "These are measured timings relative to the start of this file. Shift by the scene start if the audio starts later, then pass captions to create_video_montage with caption_style karaoke and the same file as narration." });
+  const { getLivekitCredentials } = await import("@/lib/livekit/credentials.server");
+  const creds = getLivekitCredentials();
+  if (!creds) throw new Error("Speech timing is not configured (LiveKit key missing).");
+  const script = [
+    "import base64, subprocess, urllib.request",
+    `urllib.request.urlretrieve(${JSON.stringify(a.source)}, "/home/user/_timing_src")`,
+    `subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", "/home/user/_timing_src", "-ac", "1", "-ar", "16000", "-sample_fmt", "s16", "/home/user/_timing.wav"], check=True)`,
+    `print(base64.b64encode(open("/home/user/_timing.wav", "rb").read()).decode())`,
+  ].join("\n");
+  const result = await computer.run(script, "python", 120000);
+  if (!result.ok) throw new Error(`Speech timing failed: ${result.output.slice(-300)}`);
+  const b64 = result.output.trim().split("\n").filter(Boolean).pop() || "";
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  if (!bytes.byteLength || bytes.byteLength > MAX_WAV_BYTES) throw new Error("Audio is longer than 60 seconds; use a shorter clip.");
+  const { decodeWav, transcribePcm } = await import("@/lib/livekit/speech.server");
+  const parsed = decodeWav(bytes);
+  const { text, words } = await transcribePcm(creds, parsed);
+  const detected = undefined;
+  return JSON.stringify({ language: detected ?? null, transcript: text, captions: groupWords(words.map((w) => ({ word: w.text, start: w.start, end: w.end })), a.max_words_per_caption), instruction: "These are measured timings relative to the start of this file. Shift by the scene start if the audio starts later, then pass captions to create_video_montage with caption_style karaoke and the same file as narration." });
 }

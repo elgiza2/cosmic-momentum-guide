@@ -10,6 +10,27 @@ export async function subscriptionDiscount(userId: string, interval: string): Pr
   return data;
 }
 
+/** Start the one lifetime 7-day free Plus trial. The service-only RPC checks
+ * eligibility atomically and grants Plus without any card, payment order or
+ * Kashier call; the card is only ever entered when the user later subscribes. */
+export async function startTrial(userId: string) {
+  const { data, error } = await db().rpc("start_pro_trial", { p_user: userId });
+  if (error) throw new Error(error.message || "The free trial could not be started");
+  const row = Array.isArray(data) ? data[0] : data;
+  const trialEndsAt = typeof row?.trial_ends_at === "string" ? row.trial_ends_at : typeof row?.trialEndsAt === "string" ? row.trialEndsAt : typeof row === "string" ? row : null;
+  if (!trialEndsAt) throw new Error("The free trial could not be started");
+  return { ok: true as const, plan: "plus" as const, trialEndsAt };
+}
+
+/** Cancel the active free trial immediately; the account returns to free and
+ * the one lifetime trial stays consumed. No charge is possible: no card exists. */
+export async function cancelTrial(userId: string) {
+  const { data, error } = await db().rpc("cancel_my_trial", { p_user: userId });
+  if (error) throw new Error(error.message || "The free trial could not be cancelled");
+  if (data === false) throw new Error("No active free trial to cancel");
+  return { ok: true as const, plan: "free" as const };
+}
+
 export class PaymentsUnavailable extends Error {}
 const db = () => supabaseAdmin as any;
 

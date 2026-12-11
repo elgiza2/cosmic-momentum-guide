@@ -541,7 +541,7 @@ html:not(.dark) .ambient-bg__blob { opacity: 0.10; }
   animation-name: ai-shimmer-rtl;
 }
 
-/* Brand logo: silver start → metallic light sweep → white finish */
+/* Brand logo: lavender fur-ball mark, shown in its own colours (no recolour filter). */
 .brand-logo-wrap {
   position: relative;
   display: inline-flex;
@@ -549,17 +549,10 @@ html:not(.dark) .ambient-bg__blob { opacity: 0.10; }
   justify-content: center;
 }
 .brand-logo-shine {
-  position: absolute;
-  inset: 0;
-  filter: grayscale(100%) brightness(3.2) contrast(1.1);
-  pointer-events: none;
-  opacity: 0;
-  clip-path: polygon(-45% 0, -8% 0, -28% 100%, -65% 100%);
-  animation: logo-shimmer-sweep 2.25s cubic-bezier(0.45, 0, 0.2, 1) 0.25s 1 forwards;
+  display: none;
 }
 .brand-logo-img {
-  filter: grayscale(100%) brightness(1.25) contrast(1.12);
-  animation: logo-silver-to-white 2.25s cubic-bezier(0.4, 0, 0.2, 1) 0.25s 1 forwards;
+  filter: none;
 }
 @keyframes logo-shimmer-sweep {
   0% {
@@ -616,7 +609,7 @@ html:not(.dark) .ambient-bg__blob { opacity: 0.10; }
   }
   .brand-logo-shine { display: none; }
   .brand-logo-img {
-    filter: grayscale(100%) brightness(2.7) contrast(1.05);
+    filter: none;
   }
   .brand-word { background-position: 0 0; }
 }

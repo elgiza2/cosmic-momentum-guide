@@ -1,20 +1,44 @@
 import { afterEach, expect, it, vi } from "vitest";
-const key = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/keys/providerKey.server", () => ({ getProviderKey: key }));
+vi.mock("@/lib/livekit/credentials.server", () => ({
+  getLivekitCredentials: () => ({ url: "wss://test.livekit.cloud", apiKey: "test-key", apiSecret: "test-secret" }),
+  LIVEKIT_NOT_CONFIGURED: "LiveKit voice is not connected",
+}));
+import { encodeWav } from "@/lib/livekit/speech.server";
 import { transcribeAudio } from "./transcribeCore";
-afterEach(() => { vi.unstubAllGlobals(); key.mockReset(); });
-it("uses direct Deepgram without a Lovable credential", async () => {
-  key.mockResolvedValue("public-provider-fixture");
-  const fetcher = vi.fn().mockResolvedValue(Response.json({ results: { channels: [{ alternatives: [{ transcript: "ازيك" }] }] } }));
-  vi.stubGlobal("fetch", fetcher);
-  const result = await transcribeAudio(new Blob(["voice"], { type: "audio/webm" }), { language: "en" });
-  expect(new URL(fetcher.mock.calls[0][0]).hostname).toBe("api.deepgram.com");
-  expect(new URL(fetcher.mock.calls[0][0]).searchParams.get("language")).toBe("multi");
+
+afterEach(() => { vi.unstubAllGlobals(); });
+
+const wavBlob = () => {
+  const pcm = new Int16Array(16000); // 1s of silence at 16 kHz
+  return new Blob([encodeWav(pcm, 16000) as unknown as BlobPart], { type: "audio/wav" });
+};
+
+it("transcribes a WAV recording through LiveKit Inference STT", async () => {
+  const deps = {
+    createStt: () => ({
+      stream: () => ({
+        pushFrame() {},
+        flush() {},
+        endInput() {},
+        async close() {},
+        async *[Symbol.asyncIterator]() {
+          yield { alternatives: [{ text: "ازيك", words: [] }] };
+        },
+      }),
+    }),
+  };
+  const result = await transcribeAudio(wavBlob(), { language: "en" }, deps as never);
+  expect(result.status).toBe(200);
   expect(result.body.text).toBe("ازيك");
 });
-it("does not fall back to Lovable when the provider is missing", async () => {
-  key.mockResolvedValue(null);
-  const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
-  expect((await transcribeAudio(new Blob(["voice"]))).status).toBe(503);
-  expect(fetcher).not.toHaveBeenCalled();
+
+it("rejects non-WAV recordings", async () => {
+  const result = await transcribeAudio(new Blob(["voice"], { type: "audio/webm" }), {}, {} as never);
+  expect(result.status).toBe(400);
+  expect(result.body.error).toMatch(/WAV/);
+});
+
+it("rejects empty audio", async () => {
+  const result = await transcribeAudio(new Blob([]), {}, {} as never);
+  expect(result.status).toBe(400);
 });

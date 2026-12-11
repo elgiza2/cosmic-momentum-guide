@@ -4,9 +4,9 @@ export function isPendingCall(status: string) { return pendingCallStatuses.inclu
 /** A one-off request is authorized by the current user message, never conversation history. */
 export function requestsCall(text: string) {
   text = text.replace(/[\u064B-\u065F\u0670]/g, "");
-  if (/(?:don't|do not|never|stop|cancel)\s+(?:wake|call|ring)|(?:مت|ما\s*ت|مات)(?:صح[يى]ني|صحي|قومني|نبهني)|(?:الغ[يى]|بلاش|وقف)[^.!؟\n]{0,25}(?:صحيان|صحيني|قومني|تنبيه|استيقاظ|wake)/i.test(text)) return false;
-  if (/(?:don't|do not|stop|cancel|no more)\s+(?:call|ring)|(?:مت|ما\s*ت|مات)(?:رن|تصل)|(?:وقف|بطل|الغ[يى])[^.!؟\n]{0,25}(?:رن|مكالم|اتصال)/i.test(text)) return false;
-  return /\bwake\s+me(?:\s+up)?\b|صح[يى]ني|قومني|نبهني\s*بمكالم[ةه]|\b(?:call|ring|phone)\s+me\b|\bvideo\s*call\b|فيديو\s*كول|(?:رن|اتصل|اعمل|كلمني)\s*(?:فيديو|مكالم|كول|صوت)|(?:مكالمة|مكالمه)\s*(?:فيديو|صوت)|(?:رن|اتصل|كلمني|تكلمني)\s*(?:علي[اّ]|عليّ|عليا|بيا|بي|لي)|(?:فكرني|ذكرني|remind\s+me)[\s\S]*(?:مكالم|اتصال|رن|\bcall\b)/i.test(text);
+  if (/(?:don't|do not|never|stop|cancel)\s+(?:wake|call|ring)|(?:مت|ما\s*ت|مات|لا|بلاش)\s*(?:ت?صح[يى]ني|صحي|قومني|نبهني)|(?:الغ[يى]|بلاش|وقف)[^.!؟\n]{0,25}(?:صحيان|صحيني|قومني|تنبيه|استيقاظ|wake)/i.test(text)) return false;
+  if (/(?:don't|do not|stop|cancel|no more)\s+(?:call|ring)|(?:مت|ما\s*ت|مات|لا|بلاش)\s*(?:ت?(?:رن|تصل|كلم(?:ني)?))|(?:وقف|بطل|الغ[يى])[^.!؟\n]{0,25}(?:رن|مكالم|اتصال)/i.test(text)) return false;
+  return /\bwake\s+me(?:\s+up)?\b|صح[يى]ني|قومني|نبهني\s*بمكالم[ةه]|\b(?:call|ring|phone)\s+me\b|\bvideo\s*call\b|فيديو\s*كول|(?:رن|اتصل|اعمل|كلمني)\s*(?:فيديو|مكالم|كول|صوت)|(?:مكالمة|مكالمه)\s*(?:فيديو|صوت)|(?:رن|اتصل|كلمني|تكلمني)\s*(?:علي[اّ]|عليّ|عليا|بيا|بي|لي)|كلمني(?=$|[\s.!؟,،])|(?:فكرني|ذكرني|remind\s+me)[\s\S]*(?:مكالم|اتصال|رن|\bcall\b)/i.test(text);
 }
 
 export async function callRequestId(conversationId: string, messageId: string) {

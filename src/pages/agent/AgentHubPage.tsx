@@ -1,5 +1,5 @@
 import { getCachedUser } from "@/lib/cachedUser";
-import { SquaresFour as PhSquaresFour, Crown as PhCrown, Gift as PhGift, Ticket as PhTicket } from "@phosphor-icons/react";
+import { SquaresFour as PhSquaresFour, Crown as PhCrown, Gift as PhGift, Ticket as PhTicket, Books as PhBooks } from "@phosphor-icons/react";
 import { useMyProfile } from "@/lib/profile/myProfile";
 import { askConfirm, askText } from "@/components/common/CeyoConfirm";
 import { toast } from "sonner";
@@ -222,7 +222,17 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
     setParams(next, { replace });
   }, [setParams]);
 
-  const goHome = useCallback(() => go({}, false), [go]);
+  const goHome = useCallback(() => {
+    // Leaving a chat means you have seen it: stamp it read. Otherwise a
+    // session created after the chat was opened (its createdAt is later than
+    // the seen stamp from openChat) shows a blue unread dot on the home list
+    // — e.g. a just-created bot you just chatted with.
+    if (chatTarget) {
+      const key = itemKey(chatTarget.kind, chatTarget.id);
+      updateLocal((current) => ({ ...current, unread: current.unread.filter((k) => k !== key), seen: { ...current.seen, [key]: new Date().toISOString() } }));
+    }
+    go({}, false);
+  }, [go, chatTarget, updateLocal]);
 
   // A chat that no longer exists (deleted bot/group, stale link) drops back to the home list.
   useEffect(() => {
@@ -446,6 +456,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
           {appsOpen && <div className="hub-backdrop" onPointerDown={() => setAppsOpen(false)} />}
           {appsOpen && (
             <div className="hub-menu hub-apps-menu" role="menu">
+              <button type="button" role="menuitem" onClick={() => { setAppsOpen(false); nav("/library"); }}><span className="hub-menu-glyph" data-tone="amber"><PhBooks size={17} weight="fill" /></span><span className="hub-menu-label">{ar ? "المكتبة" : "Library"}</span></button>
               <button type="button" role="menuitem" onClick={() => { setAppsOpen(false); nav("/settings/apps"); }}><span className="hub-menu-glyph" data-tone="blue"><PhSquaresFour size={17} weight="fill" /></span><span className="hub-menu-label">{ar ? "التكاملات" : "Integrations"}</span></button>
               {!demo && (
                 <>
@@ -509,11 +520,7 @@ export default function AgentHubPage({ demo = false }: { demo?: boolean }) {
       <SEOHead path="/" title={ar ? "Ceyo — بوتاتك وجروباتك" : "Ceyo — Your bots and groups"} description={ar ? "اتكلم مع Ceyo واعمل بوتات وجروبات ذكية لكل شغلك." : "Chat with Ceyo and create personal bots and coordinated groups for your work."} />
       {listContent}
       <main className="hub-content">{content || <section className="ceyo-desktop-welcome"><div aria-hidden="true">{primary && <BotAvatar agent={primary} size={104} state="idle" />}</div><h1>{primary ? `Hello, ${primary.name}` : "Ceyo"}</h1>{primary && <Button variant="neutral" className="ceyo-desktop-start" onClick={() => openChat("bot", primary.id)}>Start chatting</Button>}<Button variant="ghost" onClick={() => go({ new: "bot" })}><Plus size={18} />New bot</Button></section>}</main>
-      {/* B11: People stays visible once a bot/chat opens — the home list is
-          hidden on phones in that state, so this copy renders alongside the
-          main content area instead of only inside the home view. */}
-      {!demo && <div className="hub-people-persistent"><PeopleSection lang={lang} agents={ws.agents} active={params.get("people")} onOpen={(id) => go({ people: id })} /></div>}
-      {searchOpen && <SearchOverlay lang={lang} agents={orderedAgents} groups={local.groups} sessions={ws.sessions} onClose={() => setSearchOpen(false)} onBot={(id) => openChat("bot", id)} onGroup={(id) => openChat("group", id)} onSession={(session) => { const group = local.groups.find((item) => item.coordinatorId === session.agentId); openChat(group ? "group" : "bot", group?.id || session.agentId, false, session.id); }} />}
+      {searchOpen && <SearchOverlay lang={lang} agents={orderedAgents} groups={local.groups} sessions={ws.sessions} onClose={() => setSearchOpen(false)} onBot={(id) => openChat("bot", id)} onGroup={(id) => openChat("group", id)} onSession={(session) => { const group = local.groups.find((item) => item.coordinatorId === session.agentId); openChat(group ? "group" : "bot", group?.id || session.agentId, false, session.id); }} onPeople={(id) => go({ people: id })} />}
     </div>
   );
 }

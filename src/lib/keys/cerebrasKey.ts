@@ -39,7 +39,6 @@ export const FREE_PROVIDERS = [
   { name: "gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", env: "GEMINI_API_KEY", models: ["gemini-3.8-flash", "gemini-flash-latest"] },
   { name: "groq", url: "https://api.groq.com/openai/v1/chat/completions", env: "GROQ_API_KEY", models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"] },
   { name: "openrouter", url: "https://openrouter.ai/api/v1/chat/completions", env: "OPENROUTER_API_KEY", models: ["openrouter/free"] },
-  { name: "nebius", url: "https://api.tokenfactory.nebius.com/v1/chat/completions", env: "NEBIUS_API_KEY", models: ["deepseek-ai/DeepSeek-V4.1-Flash-1017", "openai/gpt-oss-120b"] },
   { name: "mistral", url: "https://api.mistral.ai/v1/chat/completions", env: "MISTRAL_API_KEY", models: ["mistral-medium-latest", "mistral-small-latest"] },
   { name: "github", url: "https://models.github.ai/inference/chat/completions", env: "GITHUB_MODELS_TOKEN", models: ["openai/gpt-4.1", "openai/gpt-4.1-mini"] },
 ] as const;
@@ -129,16 +128,16 @@ async function getCoarenaKeys(supabase: SupabaseClient | null): Promise<Cerebras
 /** Every usable key: CoArena first, then the free providers, then Cerebras least-recently-used first. */
 export async function getCerebrasKeys(): Promise<CerebrasKey[]> {
   const supabase = adminClient();
-  const coarena = await getCoarenaKeys(supabase);
+  const coarena = await getCoarenaKeys(supabase).catch(() => []);
   const free = await getFreeProviderKeys(supabase).catch(() => []);
-  return [...coarena, ...free, ...(await getCerebrasOnlyKeys(supabase))];
+  return [...coarena, ...free, ...(await getCerebrasOnlyKeys(supabase).catch(() => []))];
 }
 
 /** Cerebras-only keys (no CoArena): the independent backup used when the primary model returns nothing. */
 export async function getCerebrasFallbackKeys(): Promise<CerebrasKey[]> {
   const supabase = adminClient();
   const free = await getFreeProviderKeys(supabase).catch(() => []);
-  return [...free, ...(await getCerebrasOnlyKeys(supabase))];
+  return [...free, ...(await getCerebrasOnlyKeys(supabase).catch(() => []))];
 }
 
 async function getCerebrasOnlyKeys(supabase: SupabaseClient | null): Promise<CerebrasKey[]> {

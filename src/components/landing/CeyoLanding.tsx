@@ -30,7 +30,7 @@ document.addEventListener("click", function (e) {
 export default function CeyoLanding() {
   const frame = useRef<HTMLIFrameElement>(null);
   const [lang, setLang] = useState<LandingLang>(() =>
-    detectLandingLang(localStorage.getItem(LANG_KEY), new URLSearchParams(location.search).get("lang"), "en"),
+    detectLandingLang(localStorage.getItem(LANG_KEY), new URLSearchParams(location.search).get("lang"), navigator.language),
   );
 
   const html = useMemo(() => {

@@ -1,4 +1,4 @@
-export type SchedulerTasks = Record<"results" | "jobs" | "phone" | "x" | "cards", () => Promise<unknown>>;
+export type SchedulerTasks = Record<"results" | "jobs" | "phone" | "x" | "cards", () => Promise<unknown>> & Partial<Record<"trials", () => Promise<unknown>>>;
 
 /** Run independent services once; never replay a partially successful tick. */
 export async function runSchedulerTasks(tasks: SchedulerTasks) {

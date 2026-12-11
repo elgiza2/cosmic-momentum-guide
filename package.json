@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "agent:livekit": "bun src/lib/livekit/agent-worker.ts start"
   },
   "overrides": {
     "rolldown": "1.2.1",
@@ -27,6 +28,7 @@
     "@capacitor/browser": "^8",
     "@capacitor/core": "^8.6.0",
     "@clerk/clerk-react": "^5.61.3",
+    "@livekit/agents": "^1.11.1",
     "@lovable.dev/ai-gateway": "^0.1.11",
     "@lovable.dev/email-js": "0.7.0",
     "@lovable.dev/webhooks-js": "0.0.3",
@@ -76,7 +78,6 @@
     "@ton/core": "^0.63.1",
     "@ton/crypto": "^3.3.0",
     "@ton/ton": "^16.3.0",
-    "@vapi-ai/web": "^3.1.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -87,6 +88,8 @@
     "input-otp": "^1.4.2",
     "jose": "^6.2.12",
     "katex": "^0.19.1",
+    "livekit-client": "^2.26.3",
+    "livekit-server-sdk": "^2.20.1",
     "lucide-react": "^0.575.0",
     "mathjs": "^15.2.0",
     "micro-key-producer": "^0.10.2",

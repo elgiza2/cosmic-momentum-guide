@@ -48,4 +48,36 @@ describe("single active agent turn", () => {
     expect(turns.filter((t) => t.type === "agent" && t.running)).toHaveLength(1);
     expect(turns.filter((t) => t.type === "agent").flatMap((t) => t.type === "agent" ? t.steps.filter((s) => s.status === "active") : [])).toHaveLength(1);
   });
+  it("turns a choice the model wrote as raw JSON into a tappable question card", () => {
+    const turns = buildTranscript([
+      { id: "answer", type: "agent.message", parts: [{ type: "text", text: 'What do you want for lunch? {"kind":"choice","question":"What do you want for lunch?","options":[{"label":"Pizza 🍕"},{"label":"Salad 🥗"}]}', stream_id: "answer" }] },
+    ], "en", false);
+    const turn = turns.find((t) => t.type === "agent");
+    expect(turn?.type === "agent" ? turn.text : "").toBe("What do you want for lunch?");
+    expect(turn?.type === "agent" ? turn.cards : []).toContainEqual(expect.objectContaining({ kind: "question", question: "What do you want for lunch?", options: ["Pizza 🍕", "Salad 🥗"] }));
+  });
+  it("turns a fenced choice JSON into a card and leaves no fence behind", () => {
+    const turns = buildTranscript([
+      { id: "answer", type: "agent.message", parts: [{ type: "text", text: 'Pick one:\n```json\n{"kind":"question","question":"Tea or coffee?","options":["Tea","Coffee"]}\n```', stream_id: "answer" }] },
+    ], "en", false);
+    const turn = turns.find((t) => t.type === "agent");
+    expect(turn?.type === "agent" ? turn.text : "").toBe("Pick one:");
+    expect(turn?.type === "agent" ? turn.cards : []).toContainEqual(expect.objectContaining({ kind: "question", question: "Tea or coffee?", options: ["Tea", "Coffee"] }));
+  });
+  it("leaves an incomplete choice JSON as text until it finishes streaming", () => {
+    const turns = buildTranscript([
+      { id: "answer", type: "agent.message", parts: [{ type: "text", text: '{"kind":"choice","options":[{"label":"Pizza"', stream_id: "answer" }] },
+    ], "en", false);
+    const turn = turns.find((t) => t.type === "agent");
+    expect(turn?.type === "agent" ? turn.cards : []).toHaveLength(0);
+    expect(turn?.type === "agent" ? turn.text : "").toContain('"kind":"choice"');
+  });
+  it("does not turn ordinary JSON without a choice kind into a card", () => {
+    const turns = buildTranscript([
+      { id: "answer", type: "agent.message", parts: [{ type: "text", text: 'Here is the config: {"name":"demo","value":42}', stream_id: "answer" }] },
+    ], "en", false);
+    const turn = turns.find((t) => t.type === "agent");
+    expect(turn?.type === "agent" ? turn.cards : []).toHaveLength(0);
+    expect(turn?.type === "agent" ? turn.text : "").toContain('"name":"demo"');
+  });
 });

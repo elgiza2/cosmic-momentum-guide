@@ -8,11 +8,18 @@ export const PLAN_PRICES: Record<Tier, Partial<Record<BillingInterval, number>>>
   ultra: { monthly: 120, yearly: 999 },
 };
 
-/** Daily token allowance per plan, renewing every UTC day. No free trial: the free
- * tier is permanent (50,000 tokens/day, one bot, no card), and paid plans raise the
- * daily cap instead of unlocking a trial. The database RPCs still enforce the old
- * trial model and must be updated by the operator (Lovable) for enforced caps to
- * change; this map is the app-side source of truth for gating fallbacks and display. */
+/** 7-day free Plus trial, web-only in v1, with no card linking at any point during
+ * the trial. Full Plus limits apply; converting uses the existing first-month
+ * promotion below (50% off $20 = $10 on Kashier), never a second discount. */
+export const TRIAL_DAYS = 7;
+export const TRIAL_TIER: Tier = "plus";
+export const TRIAL_DISCOUNT_PERCENT = 50;
+
+/** Daily token allowance per plan, renewing every UTC day. The free tier is
+ * permanent (50,000 tokens/day, one bot, no card); eligible new users may also
+ * start the 7-day Plus trial above. The database RPCs enforce the caps and must
+ * be updated by the operator (Lovable) with the confirmed limits; this map is the
+ * app-side source of truth for gating fallbacks and display. */
 export const PLAN_DAILY_TOKEN_LIMITS: Record<"free" | Tier, number> = {
   free: 50_000,
   plus: 250_000,

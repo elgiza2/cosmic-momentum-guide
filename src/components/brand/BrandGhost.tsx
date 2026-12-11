@@ -1,6 +1,6 @@
 import "@/styles/brand-ghost.css";
 
-/** Ceyo's ghost mark in the version that stays visible on the current theme (dark or light). */
+/** Ceyo's fur-ball logo mark (same image on dark and light themes). */
 export function BrandGhost({ size = 40, className = "" }: { size?: number; className?: string }) {
   const src = size > 96 ? 512 : 192;
   return (

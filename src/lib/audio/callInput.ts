@@ -1,4 +1,4 @@
-/** Cartesia final events are text deltas, including partial words and whitespace. */
+/** LiveKit turn events are text deltas, including partial words and whitespace. */
 export function transcriptText(deltas: string[]) { return deltas.join("").trim(); }
 
 /** Carry fractional samples across microphone callbacks instead of dropping each block's tail. */

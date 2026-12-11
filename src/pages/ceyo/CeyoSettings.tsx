@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/legacyClient";
 import { useUsage } from "@/hooks/useUsage";
+import { trackMetaEvent } from "@/lib/analytics/metaPixel";
 import { clearPageStates, PAGE_STATE_PREFIX } from "@/lib/pageStateCache";
 import { getStoredTheme, setTheme, type ThemeMode } from "@/lib/theme";
 import { backToPrevious } from "@/hooks/useSmartBack";
@@ -40,7 +41,9 @@ import { blockedMessage, usageMessageText } from "@/lib/ceyo/usage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPlayApp } from "@/lib/native/playBilling";
 import { formatLocalPrice } from "@/lib/payments/localPrices";
-import { PLAN_DAILY_TOKEN_LIMITS, priceOf } from "@/lib/payments/plans";
+import { PLAN_DAILY_TOKEN_LIMITS, priceOf, TRIAL_DAYS } from "@/lib/payments/plans";
+import { CREDITS_CHANGED_EVENT } from "@/hooks/useCredits";
+import { invalidateEffectivePlan } from "@/lib/effectivePlan";
 import "@/styles/gift-cards.css";
 import { Desktop as PhDesktop, UsersThree as PhUsersThree, Globe as PhGlobe, Plugs as PhPlugs, PhoneCall as PhPhoneCall, MoonStars as PhMoonStars, CaretLeft as PhCaretLeft, Lightning as PhLightning } from "@phosphor-icons/react";
 import { readSetting, saveSetting } from "./settingsStorage";
@@ -56,7 +59,7 @@ type Nav = (to: string) => void;
 
 function Shell({ title, back, children, action, className = "" }: { title: string; back: () => void; children: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div key={title} className={`agent-hub ceyo-page ${className}`}>
+    <div key={title} className={`agent-hub ceyo-page ceyo-settings ${className}`}>
       <div className="ceyo-top app-floating-controls" aria-label="Page actions">
         <Button variant="ghost" size="icon" type="button" className="gx-round" aria-label={title === "Settings" ? "Close" : "Back"} onClick={back}>
           {title === "Settings" ? <X size={20} /> : <ChevronLeft size={20} />}
@@ -218,7 +221,7 @@ function Main({ nav }: { nav: Nav }) {
   };
 
   return (
-    <Shell title="Settings" back={() => backToPrevious(() => nav("/"))}>
+    <Shell title="Settings" className="ceyo-settings-main" back={() => backToPrevious(() => nav("/"))}>
       <Group>
         <MeCard onClick={() => nav("/settings/account")} />
         <Row label="Usage" value={usage.isPending ? "…" : usage.isError ? "Unavailable" : usage.data?.isPaid ? "Subscribed" : "Free plan"} onClick={() => nav("/settings/usage")} />
@@ -466,12 +469,29 @@ function Plans({ nav }: { nav: Nav }) {
   // Card billing display is web-only; the Android app uses Google Play.
   const web = !isPlayApp() && !(typeof window !== "undefined" && (window as unknown as { MegsyAndroid?: unknown }).MegsyAndroid);
   const cardBilling = useCardBilling();
-  const autoCharge = web && cardBilling.data && (cardBilling.data.status === "active" || cardBilling.data.status === "charging") ? cardBilling.data : null;
+  const autoCharge = web && !usage.trialActive && cardBilling.data && (cardBilling.data.status === "active" || cardBilling.data.status === "charging") ? cardBilling.data : null;
   const cancelAutoCharge = async () => {
     const { error } = await supabase.rpc("cancel_my_card_billing");
     if (error) { toast.error("Could not cancel. Please try again."); return; }
     toast.success("Automatic charge cancelled");
     void queryClient.invalidateQueries({ queryKey: ["card-billing"] });
+  };
+  const [trialBusy, setTrialBusy] = useState(false);
+  const trialAction = async (action: "start_trial" | "cancel_trial") => {
+    setTrialBusy(true);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const res = await fetch("/api/billing", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ action, platform: "web" }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "The free trial could not be updated");
+      invalidateEffectivePlan();
+      window.dispatchEvent(new Event(CREDITS_CHANGED_EVENT));
+      void queryClient.invalidateQueries({ queryKey: ["agent-usage"] });
+      void queryClient.invalidateQueries({ queryKey: ["card-billing"] });
+      if (action === "start_trial") trackMetaEvent("StartTrial", { dedupeKey: data.session?.user?.id || "trial", contentName: "Plus 7-day free trial", once: true });
+      toast.success(action === "start_trial" ? "Your 7-day free Plus trial has started" : "Free trial cancelled");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "The free trial could not be updated"); }
+    finally { setTrialBusy(false); }
   };
   const [tab, setTab] = useState(0);
   const [slide, setSlide] = useState<"next" | "prev">("next");
@@ -521,6 +541,22 @@ function Plans({ nav }: { nav: Nav }) {
           <span className="paywall-tabs-pill" aria-hidden />
           {PLANS.map((x, i) => <button type="button" key={x.id} role="tab" aria-selected={i === tab} aria-controls="subscription-details" onClick={() => chooseTab(i)}>{x.name}</button>)}
         </div>
+        {web && (usage.trialActive || usage.trialEligible) && (
+          <section className="paywall-card" role="status" aria-label={ar ? "التجربة المجانية" : "Free trial"}>
+            <div className="paywall-card-body">
+              {usage.trialActive ? <>
+                <p className="paywall-tagline">{ar ? `تجربة Plus المجانية شغالة — فاضل ${usage.trialDaysLeft ?? 0} يوم` : `Your free Plus trial is active — ${usage.trialDaysLeft ?? 0} days left`}</p>
+                <p className="paywall-fine">{ar ? `بتخلص ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString("ar") : ""}. اشترك قبلها وخد خصم ٥٠٪ على أول شهر (10 دولار بدل 20)، أو ارجع للباقة المجانية من غير أي خصم — مفيش كارت مربوط.` : `Ends ${usage.trialEndsAt ? new Date(usage.trialEndsAt).toLocaleDateString() : ""}. Subscribe before then for 50% off your first month ($10 instead of $20), or return to the free plan with no charge — no card is linked.`}</p>
+                <button type="button" className="paywall-cta" disabled={trialBusy} onClick={() => { chooseTab(0); setWantYearly(false); setPaying(true); }}><span>{ar ? "اشترك دلوقتي — خصم ٥٠٪" : "Subscribe now — 50% off"}</span></button>
+                <p className="paywall-fine"><button type="button" className="paywall-link" disabled={trialBusy} onClick={() => void trialAction("cancel_trial")}>{ar ? "إلغاء التجربة" : "Cancel trial"}</button></p>
+              </> : <>
+                <p className="paywall-tagline">{ar ? `جرّب Plus مجانًا ${TRIAL_DAYS} أيام — من غير كارت` : `Try Plus free for ${TRIAL_DAYS} days — no card required`}</p>
+                <p className="paywall-fine">{ar ? "حدود Plus كاملة أثناء التجربة. لو اشتركت قبل ما تخلص هتاخد خصم ٥٠٪ على أول شهر (10 دولار بدل 20)، ولو لا هترجع للباقة المجانية من غير أي خصم." : "Full Plus limits during the trial. Subscribe before it ends for 50% off your first month ($10 instead of $20), or return to the free plan with no charge."}</p>
+                <button type="button" className="paywall-cta" disabled={trialBusy} onClick={() => void trialAction("start_trial")}><span>{ar ? "ابدأ التجربة المجانية" : "Start free trial"}</span></button>
+              </>}
+            </div>
+          </section>
+        )}
         <section
           id="subscription-details" className="paywall-card" role="tabpanel" aria-label={p.name}
           onPointerDown={(e) => { swipeX.current = e.clientX; }}
@@ -567,7 +603,7 @@ function Plans({ nav }: { nav: Nav }) {
           </nav>
         </footer>
       </div>
-      {paying && <Suspense fallback={null}><CheckoutSheet tier={p.id} name={p.name} interval={interval} onClose={() => setPaying(false)} /></Suspense>}
+      {paying && <Suspense fallback={null}><CheckoutSheet tier={p.id} name={p.name} interval={interval} trialEndsAt={usage.trialActive ? usage.trialEndsAt : null} onClose={() => setPaying(false)} /></Suspense>}
     </div>
   );
 }

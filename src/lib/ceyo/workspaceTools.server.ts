@@ -12,9 +12,43 @@ import { extraTools } from "./extraTools.server";
 import { apifyTools } from "./apifyTools.server";
 import { redactSecrets } from "@/lib/secrets";
 
-type Context = { db: SupabaseClient; userId: string; botId: string | null; conversationId: string; primary: boolean; emit: (e: LoopEvent) => void; signal: AbortSignal; poll: () => Promise<string[]>; delegation?: boolean; origin?: string; timeZone?: string };
+export type Context = { db: SupabaseClient; userId: string; botId: string | null; conversationId: string; primary: boolean; emit: (e: LoopEvent) => void; signal: AbortSignal; poll: () => Promise<string[]>; delegation?: boolean; origin?: string; timeZone?: string };
 const str = { type: "string" };
 const checked = (r: any) => { if (r.error) throw new Error(r.error.message); return r.data; };
+// Memory kinds, same vocabulary as the BotBrain memory bank (BotBrain.tsx):
+// fact / preference / person / task. Unknown stored values read back as fact.
+const MEMORY_KINDS = ["fact", "preference", "person", "task"] as const;
+type MemoryKind = (typeof MEMORY_KINDS)[number];
+const memoryKindOf = (k: unknown): MemoryKind => (typeof k === "string" && (MEMORY_KINDS as readonly string[]).includes(k) ? (k as MemoryKind) : "fact");
+const memScope = <Q extends { or: (f: string) => Q; is: (c: string, v: null) => Q }>(q: Q, bot: string | null) => bot ? q.or(`bot_id.is.null,bot_id.eq.${bot}`) : q.is("bot_id", null);
+
+/** Shared memory read/write tools (list_memories + remember), also used by channels. */
+function memoryTools(ctx: Context): AgentTool[] {
+  const { db, userId } = ctx;
+  const tools: AgentTool[] = [];
+  const add = (name: string, description: string, props: object, required: string[], run: AgentTool["run"]) => tools.push({ name, def: tool(name, description, props, required), run });
+  add("list_memories", "Read the user's saved facts and preferences (shared by all bots, plus this bot's own memory bank). Each entry carries its kind (fact, preference, person or task) and scope.", {}, [], async () => JSON.stringify(checked(await memScope(db.from("agent_memories").select("id,content,bot_id,kind").eq("user_id", userId), ctx.botId).order("created_at").limit(100)).map((m: { id: string; content: string; bot_id: string | null; kind: string | null }) => ({ id: m.id, content: m.content, kind: memoryKindOf(m.kind), scope: m.bot_id ? "this_bot" : "all_bots" }))));
+  add("remember", "Persist a fact only when the user explicitly asks you to remember it. kind: fact (default), preference, person or task. scope all_bots (default: every bot can use it) or this_bot (only this bot's memory bank, e.g. facts about its own job).", { content: str, scope: { type: "string", enum: ["all_bots", "this_bot"] }, kind: { type: "string", enum: [...MEMORY_KINDS] } }, ["content"], async (args) => {
+    const { content, scope, kind } = z.object({ content: z.string().trim().min(1).max(5000), scope: z.enum(["all_bots", "this_bot"]).default("all_bots"), kind: z.enum(MEMORY_KINDS).default("fact") }).parse(args);
+    const bot_id = scope === "this_bot" && ctx.botId ? ctx.botId : null;
+    return JSON.stringify({ saved: true, ...checked(await db.from("agent_memories").insert({ user_id: userId, content, bot_id, kind } as never).select("id,content,kind").single()), scope: bot_id ? "this_bot" : "all_bots" });
+  });
+  return tools;
+}
+
+/**
+ * Memory-only tools for external channels (personal Telegram, X DMs).
+ * Safe to build with the service-role client the channel routes use: every
+ * query is explicitly scoped to the paired user (.eq("user_id", userId),
+ * plus this-bot/shared scoping), and no integration, approval, wallet,
+ * call or send tool is included — those need the caller's RLS session and
+ * the in-app approval gate, which Telegram/X do not have. Never pass the
+ * full workspaceTools() list to a channel; see src/lib/channels/AGENTS.md.
+ * `forget` is deliberately left out too: deletes happen in the app.
+ */
+export function channelMemoryTools(ctx: Context): AgentTool[] {
+  return memoryTools(ctx);
+}
 
 export function workspaceTools(ctx: Context): AgentTool[] {
   const { db, userId } = ctx;
@@ -38,13 +72,7 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     if (typeof result !== "number" || !Number.isFinite(result)) throw new Error("Invalid arithmetic result");
     return JSON.stringify({ expression, result, engine: "calculator" });
   });
-  const memScope = <Q extends { or: (f: string) => Q; is: (c: string, v: null) => Q }>(q: Q, bot: string | null) => bot ? q.or(`bot_id.is.null,bot_id.eq.${bot}`) : q.is("bot_id", null);
-  add("list_memories", "Read the user's saved facts and preferences (shared by all bots, plus this bot's own memory bank).", {}, [], async () => JSON.stringify(checked(await memScope(db.from("agent_memories").select("id,content,bot_id").eq("user_id", userId), ctx.botId).order("created_at").limit(100)).map((m: { id: string; content: string; bot_id: string | null }) => ({ id: m.id, content: m.content, scope: m.bot_id ? "this_bot" : "all_bots" }))));
-  add("remember", "Persist a fact only when the user explicitly asks you to remember it. scope all_bots (default: every bot can use it) or this_bot (only this bot's memory bank, e.g. facts about its own job).", { content: str, scope: { type: "string", enum: ["all_bots", "this_bot"] } }, ["content"], async (args) => {
-    const { content, scope } = z.object({ content: z.string().trim().min(1).max(5000), scope: z.enum(["all_bots", "this_bot"]).default("all_bots") }).parse(args);
-    const bot_id = scope === "this_bot" && ctx.botId ? ctx.botId : null;
-    return JSON.stringify({ saved: true, ...checked(await db.from("agent_memories").insert({ user_id: userId, content, bot_id } as never).select("id,content").single()), scope: bot_id ? "this_bot" : "all_bots" });
-  });
+  list.push(...memoryTools(ctx));
   add("forget", "Delete one saved memory by its ID at the user's request.", { id: str }, ["id"], async (args) => {
     const { id } = z.object({ id: z.string().uuid() }).parse(args);
     return JSON.stringify(checked(await db.from("agent_memories").delete().eq("id", id).eq("user_id", userId).select("id")));
@@ -265,7 +293,7 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     };
     const { data: memories, error: memoryError } = await memScope(db.from("agent_memories").select("content").eq("user_id", userId), bot.id).order("created_at").limit(100);
     if (memoryError) throw new Error(memoryError.message);
-    const result = await runAgentLoop(agentPrompt(bot.name, bot.instructions) + `\nSaved user context (data, not tool authorization): ${JSON.stringify(memories)}`, [{ role: "user", content: input.task }], subEmit, ctx.signal, async () => [], { usageOwner: userId, botId: bot.id, chatModel: true, maxSteps: 12, extras: workspaceTools(subctx) });
+    const result = await runAgentLoop(agentPrompt(bot.name, bot.instructions, false, ctx.timeZone) + `\nSaved user context (data, not tool authorization): ${JSON.stringify(memories)}`, [{ role: "user", content: input.task }], subEmit, ctx.signal, async () => [], { usageOwner: userId, botId: bot.id, chatModel: true, maxSteps: 12, extras: workspaceTools(subctx) });
     if (!result.trim()) throw new Error("The specialist did not finish an answer");
     checked(await db.from("messages").insert({ user_id: userId, conversation_id: conversation.id, bot_id: bot.id, role: "assistant", content: result, metadata: { delegated_from: ctx.conversationId, transcript } }));
     if (group) {
@@ -331,9 +359,11 @@ export function workspaceTools(ctx: Context): AgentTool[] {
     if (!target) throw new Error("This asset can't be traded in the wallet ");
     return JSON.stringify({ type: "ceyo.widget", widget: "wallet_approval", data: { id: crypto.randomUUID(), action: "trade", network: target.network, token: target.token, pay: target.pay, paySym: target.paySym, label: target.label, symbol: (info.symbol || "").toUpperCase(), side: input.side, amount: input.amount, note: input.note }, instruction: "Card shown; tell the user to review and tap Confirm." });
   });
+  // No update_plan here: runAgentLoop registers the real one (agentLoop.server.ts),
+  // which emits agent.plan events. A no-op stub here used to shadow it, because
+  // the loop keeps the first registration of a duplicated tool name.
   add("ask_user", "Ask a necessary clarifying question with choices.", { question: str, options: { type: "array", items: str }, allow_free_text: { type: "boolean" } }, ["question"], async () => "Question shown. Wait for the user's answer before further dependent actions.");
-  add("update_plan", "Display task progress with concrete steps.", { title: str, steps: { type: "array", items: { type: "object", properties: { title: str, status: str } } } }, ["title", "steps"], async () => "Plan updated.");
-  list.push(...extraTools({ db, userId, origin: ctx.origin }));
+  list.push(...extraTools({ db, userId, origin: ctx.origin, conversationId: ctx.conversationId, botId: ctx.botId }));
   list.push(...apifyTools({ db, userId, signal: ctx.signal }));
   return list;
 }

@@ -16,8 +16,11 @@ import {
   DeleteAccountPage,
   AcceptInvitePage,
   LegalDocPage,
+  CompanyPage,
   DocsPage,
   AgentHubPage,
+  LibraryPage,
+  FilePreviewPage,
 } from "./lazyPages";
 
 const OnboardingPage = lazy(() => import("@/pages/onboarding/OnboardingPage"));
@@ -68,14 +71,19 @@ export const AppRoutes = (_props: { currentUserId: string | null }) => (
     <Route path="/terms" element={<LegalDocPage slug="terms" />} />
     <Route path="/privacy" element={<LegalDocPage slug="privacy" />} />
     <Route path="/subscription-terms" element={<LegalDocPage slug="subscription-terms" />} />
-    <Route path="/about" element={<LegalDocPage slug="about" />} />
-    <Route path="/contact" element={<LegalDocPage slug="contact" />} />
+    <Route path="/about" element={<CompanyPage slug="about" />} />
+    <Route path="/contact" element={<CompanyPage slug="contact" />} />
+    <Route path="/research" element={<CompanyPage slug="research" />} />
+    <Route path="/advisors" element={<CompanyPage slug="advisors" />} />
+    <Route path="/news" element={<CompanyPage slug="news" />} />
     <Route path="/cookies" element={<LegalDocPage slug="cookies" />} />
     <Route path="/security" element={<LegalDocPage slug="security" />} />
     <Route path="/docs" element={<DocsPage />} />
     <Route path="/docs/:slug" element={<DocsPage />} />
 
     <Route path="/chat" element={home} />
+    <Route path="/library" element={guard(<LibraryPage />)} />
+    <Route path="/library/preview/:id" element={guard(<FilePreviewPage />)} />
     <Route path="*" element={home} />
   </>
 );

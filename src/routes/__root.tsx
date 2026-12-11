@@ -13,18 +13,24 @@ import "../styles/app.css";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AndroidSplash } from "@/components/native/AndroidSplash";
 
-// First-paint colours match the stored theme. Do not render a fake app frame
-// here: on a slow or interrupted connection it looks like an endless loader.
+// First-paint colours match the stored theme. The boot splash is just the
+// fur-ball logo centred on pure black, no text; it fades out as soon as the
+// app paints and never blocks input.
 const BOOT_STYLE = `
 :root { color-scheme: dark; }
-html, body { background-color: #000; margin: 0; }
-#root { min-height: 100dvh; background-color: #000; }
+html, body { background-color: #000000; margin: 0; }
+#root { min-height: 100dvh; background-color: #000000; }
 html[data-theme="dark"] { color-scheme: dark; }
-html[data-theme="dark"], html[data-theme="dark"] body { background-color: #000; }
-html[data-theme="dark"] #root { background-color: #000; }
+html[data-theme="dark"], html[data-theme="dark"] body { background-color: #000000; }
+html[data-theme="dark"] #root { background-color: #000000; }
 html[data-theme="light"] { color-scheme: light; }
 html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #root { background-color: #fff; }
+#ceyo-boot-splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #000; pointer-events: none; opacity: 1; transition: opacity .35s ease; }
+#ceyo-boot-splash img { width: min(46vw, 200px); height: auto; display: block; }
+#ceyo-boot-splash.is-leaving { opacity: 0; }
 `;
+
+const BOOT_SPLASH_SCRIPT = `(function(){var s=document.getElementById("ceyo-boot-splash");if(!s)return;var done=false;function leave(){if(done)return;done=true;s.classList.add("is-leaving");setTimeout(function(){s.remove()},400)}var root=document.getElementById("root");function painted(){return root&&root.childElementCount>0}if(painted()){leave();return}var mo=new MutationObserver(function(){if(painted()){mo.disconnect();leave()}});if(root)mo.observe(root,{childList:true});addEventListener("load",function(){setTimeout(leave,150)},{once:true});setTimeout(leave,6000)})();`;
 
 const THEME_BOOT_SCRIPT = `
 (function(){try{
@@ -87,6 +93,7 @@ t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '2321967525258219');
+fbq('init', '1474535754148962');
 fbq('track', 'PageView');`;
 
 const CLARITY_SCRIPT = `(function(c,l,a,r,i,t,y){
@@ -257,7 +264,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: "Ceyo" },
       { property: "og:locale", content: "en_US" },
       { property: "og:locale:alternate", content: "ar_EG" },
-      // E1: social card image — the ghost logo, served from the canonical brand host.
+      // E1: social card image — the fur-ball logo, served from the canonical brand host.
       { property: "og:image", content: "https://ceyo.si/og-image.jpg" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
@@ -271,7 +278,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", type: "image/png", sizes: "32x32", href: "/app-icon-32.png" },
       { rel: "icon", type: "image/png", sizes: "192x192", href: "/app-icon-192.png" },
       { rel: "icon", type: "image/png", sizes: "512x512", href: "/app-icon-512.png" },
-      // Tab icon follows the browser theme: plain ghost on dark tabs, outlined ghost on light tabs.
+      // Tab icon: the fur-ball logo (same mark on dark and light tabs).
       { rel: "icon", type: "image/png", sizes: "64x64", href: "/brand/ceyo-ghost-dark-64.png", media: "(prefers-color-scheme: dark)" },
       { rel: "icon", type: "image/png", sizes: "64x64", href: "/brand/ceyo-ghost-light-64.png", media: "(prefers-color-scheme: light)" },
       { rel: "apple-touch-icon", sizes: "180x180", href: "/app-icon-180.png" },
@@ -388,6 +395,13 @@ function RootShell({ children }: { children: ReactNode }) {
             width="0"
             style={{ display: "none", visibility: "hidden" }}
           />
+          <img
+            height="1"
+            width="1"
+            style={{ display: "none" }}
+            src="https://www.facebook.com/tr?id=1474535754148962&ev=PageView&noscript=1"
+            alt=""
+          />
         </noscript>
         <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
           <defs>
@@ -434,7 +448,11 @@ function RootShell({ children }: { children: ReactNode }) {
             </filter>
           </defs>
         </svg>
+        <div id="ceyo-boot-splash" aria-hidden="true">
+          <img src="/app-icon-192.png" srcSet="/app-icon-192.png 1x, /app-icon-512.png 2x" alt="" />
+        </div>
         <div id="root">{children}</div>
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SPLASH_SCRIPT }} />
         {/* Private app navigation uses cached route chunks, not whole-page prerenders. */}
         <script dangerouslySetInnerHTML={{ __html: ADROLL_SCRIPT }} />
         <Scripts />

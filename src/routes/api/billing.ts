@@ -12,6 +12,9 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("play"), ...plan, purchaseToken: z.string().min(10).max(4096) }),
   z.object({ action: z.literal("play_gift"), ...plan, purchaseToken: z.string().min(10).max(4096) }),
   z.object({ action: z.literal("play_restore"), purchaseToken: z.string().min(10).max(4096) }),
+  // 7-day free Plus trial: web-only in v1, no card and no payment order.
+  z.object({ action: z.literal("start_trial"), platform: z.enum(["web", "google_play"]) }),
+  z.object({ action: z.literal("cancel_trial"), platform: z.enum(["web", "google_play"]) }),
 ]);
 
 function countryOf(request: Request, tz: string, guess: (tz: string) => string | null) {
@@ -74,6 +77,14 @@ export const Route = createFileRoute("/api/billing")({ server: { handlers: {
         case "play_restore": {
           const { restorePlayPurchase } = await import("@/lib/payments/googlePlay.server");
           return Response.json(await restorePlayPurchase(auth.userId, i.purchaseToken));
+        }
+        case "start_trial": {
+          if (i.platform !== "web") throw new Error("The free trial is available on the web");
+          return Response.json(await k.startTrial(auth.userId), { headers: { "cache-control": "no-store" } });
+        }
+        case "cancel_trial": {
+          if (i.platform !== "web") throw new Error("The free trial is available on the web");
+          return Response.json(await k.cancelTrial(auth.userId), { headers: { "cache-control": "no-store" } });
         }
       }
     } catch (e) {

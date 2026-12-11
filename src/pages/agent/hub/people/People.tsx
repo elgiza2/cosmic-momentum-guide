@@ -15,9 +15,11 @@ import { FormattedAnswer } from "@/components/chat/FormattedAnswer";
 import { AIContentNotice, dismissAIContentNotice, ReplyMoreMenu, ReportTargetScope, useReportContent } from "@/components/chat/ReportContentSheet";
 import { supabase } from "@/integrations/supabase/client";
 import type { AgentInfo } from "@/lib/agentsky/client";
-import { peopleApi, personLabel, myUserId, USERNAME_RE, normalizeUsername, type PersonInfo, type PeopleMessage, type ThreadSummary, type ThreadBot, type PeopleReaction, type PeopleThread } from "@/lib/people/peopleApi";
+import { peopleApi, personLabel, myUserId, USERNAME_RE, normalizeUsername, cachedThreadSummary, threadTitle, type PersonInfo, type PeopleMessage, type ThreadSummary, type ThreadBot, type PeopleReaction, type PeopleThread } from "@/lib/people/peopleApi";
 import { BotAvatar, GroupRowAvatar, type HubLang } from "../HubParts";
 import { AttachMenu } from "../AttachMenu";
+import { HoldToRecord } from "../HoldToRecord";
+import { transcribeRecording } from "@/lib/audio/voiceClient";
 import "@/styles/ceyo.css";
 import "@/styles/people.css";
 
@@ -78,8 +80,8 @@ export function PeopleSection({ lang, agents, active, onOpen }: { lang: HubLang;
       if (!alive) return; setMe(id); void load();
       channel = supabase.channel(`people-list-${Math.random().toString(36).slice(2)}`)
         .on("postgres_changes", { event: "*", schema: "public", table: "people_messages" }, () => void load())
-        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "people_thread_members", filter: `user_id=eq.${id}` }, () => void load())
-        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "people_threads" }, () => void load()).subscribe();
+        .on("postgres_changes", { event: "*", schema: "public", table: "people_thread_members", filter: `user_id=eq.${id}` }, () => void load())
+        .on("postgres_changes", { event: "*", schema: "public", table: "people_threads" }, () => void load()).subscribe();
     }).catch(() => {});
     const onChange = () => void load();
     window.addEventListener("ceyo-people-changed", onChange);
@@ -90,7 +92,7 @@ export function PeopleSection({ lang, agents, active, onOpen }: { lang: HubLang;
     <div className="hub-category-rows">
       {threads.map((t) => {
         const other = t.kind === "direct" ? t.members.find((m) => m.id !== me) : null;
-        const title = t.kind === "group" ? t.name || (ar ? "جروب" : "Group") : personLabel(other);
+        const title = threadTitle(t, other);
         const draft = readDraft(t.id);
         const unread = t.unreadCount > 0;
         return <div className="hub-list-row" key={t.id}>
@@ -98,7 +100,7 @@ export function PeopleSection({ lang, agents, active, onOpen }: { lang: HubLang;
             {t.kind === "group" ? <GroupRowAvatar label={title} portraits={groupBots[t.id]?.length
               ? groupBots[t.id].map((bot) => <BotAvatar key={bot.id} agent={agents.find((agent) => agent.id === bot.id) || botAgent(bot)} size={22} />)
               : t.members.map((person) => <PersonAvatar key={person.id} person={person} size={22} />)} /> : <PersonAvatar person={other} />}
-            <span className="hub-row-copy"><span className="hub-row-title"><strong>{title}</strong></span><span className="hub-row-preview">{draft ? <><span className="pp-draft">Draft:</span> {draft}</> : (t.last?.content ? describeAttachments(splitReply(t.last.content).body) : "") || (t.kind === "group" ? [...(groupBots[t.id] || []).map((bot) => bot.name), ...t.members.map(personLabel)].join(" · ") : ar ? "ابدأ الكلام" : "Say hi")}</span></span>
+            <span className="hub-row-copy"><span className="hub-row-title"><strong>{title}</strong></span><span className="hub-row-preview">{draft ? <><span className="pp-draft">Draft:</span> {draft}</> : (t.last?.content ? describeAttachments(splitReply(t.last.content).body) : "") || (t.kind === "group" ? [...(groupBots[t.id] || []).map((bot) => bot.name), ...t.members.filter((m) => m.id !== me).map(personLabel), "You"].join(" · ") : ar ? "ابدأ الكلام" : "Say hi")}</span></span>
             {unread && <span className="pp-unread-badge" aria-label={`${t.unreadCount} unread messages`}>{t.unreadCount > 999 ? "999+" : t.unreadCount}</span>}
           </button>
         </div>;
@@ -121,7 +123,7 @@ function PeoplePicker({ lang, picked, onPick }: { lang: HubLang; picked: PersonI
     <label className="pp-field"><AtSign size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ar ? "دوّر باسم المستخدم" : "Search by username"} autoCapitalize="none" autoCorrect="off" /></label>
     {results.length > 0 && <div className="pp-results">{results.map((p) => {
       const on = picked.some((x) => x.id === p.id);
-      return <button type="button" key={p.id} className="pp-result" data-on={on} onClick={() => { onPick(p); setQ(""); }}><PersonAvatar person={p} size={32} /><span><strong>{p.displayName || p.username}</strong><small>@{p.username}</small></span>{on && <Check size={16} />}</button>;
+      return <button type="button" key={p.id} className="pp-result" data-on={on} onClick={() => { onPick(p); setQ(""); }}><PersonAvatar person={p} size={32} /><span><strong>{p.displayName || p.username}</strong><small>@{p.username}</small></span><span className="pp-check" data-on={on}>{on && <Check size={14} />}</span></button>;
     })}</div>}
     {normalizeUsername(q).length >= 2 && !results.length && <p className="pp-muted">{ar ? "مفيش حد بالاسم ده" : "No one with that username"}</p>}
   </div>;
@@ -225,6 +227,8 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
   const [pending, setPending] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [addingAll, setAddingAll] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
 
   const markVisibleRead = () => {
     const el = scroller.current;
@@ -237,7 +241,11 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
   useEffect(() => {
     let alive = true;
     void myUserId().then((id) => alive && setMe(id)).catch(() => {});
-    void peopleApi.thread(threadId).then((t) => alive && setThread(t)).catch(() => {});
+    // Seed from the already-loaded list so the header shows the right kind/name immediately, not "User" while the thread loads. The fetch below refines it with full details.
+    const cachedSummary = cachedThreadSummary(threadId);
+    if (cachedSummary) setThread({ id: cachedSummary.id, kind: cachedSummary.kind, name: cachedSummary.name, description: "", avatar_url: null, created_by: "", username: null });
+    // Keep the seeded thread if the fetch comes back empty — never fall back to a "User" header for a group.
+    void peopleApi.thread(threadId).then((t) => { if (alive && t) setThread(t); }).catch(() => {});
     void reloadInfo();
     latestRef.current = ""; initialPositioned.current = false; markedThrough.current = ""; setFirstUnread(null); setHistoryReady(false);
     const cached = readThread<PeopleMessage>(threadId);
@@ -293,7 +301,7 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
 
   const isGroup = thread?.kind === "group";
   const other = thread?.kind === "direct" ? info.members.find((m) => m.id !== me) : null;
-  const title = isGroup ? thread?.name || (ar ? "جروب" : "Group") : personLabel(other);
+  const title = threadTitle(thread, other);
   const people = useMemo(() => new Map(info.members.map((m) => [m.id, m])), [info.members]);
   useEffect(() => { if (other?.id) void peopleApi.isBlocked(other.id).then(setBlocked).catch(() => {}); }, [other?.id]);
   const deleteForAll = async () => {
@@ -397,6 +405,16 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
         void peopleApi.messages(threadId).then((list) => setMessages((cur) => mergeMessages(cur, list))).catch(() => {});
       });
     } catch (e) { setText(typed); setReplyTo(quoted); if (picked.length) setPending(picked); setError(e instanceof Error ? e.message : "Not sent"); }
+  };
+  // Voice input (hold-to-record mic) in people/group chats, mirroring the bot
+  // composer: transcribe the recording (LiveKit) and send it as a message.
+  const sendRecording = async (blob: Blob) => {
+    setTranscribing(true);
+    try {
+      const words = await transcribeRecording(blob);
+      if (words.trim()) await send(words);
+    } catch (error) { setError(error instanceof Error ? error.message : "Recording unavailable"); }
+    finally { setTranscribing(false); }
   };
 
   const changeMessage = async (m: PeopleMessage, remove = false) => {
@@ -507,7 +525,7 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
       {mentionMatches.length > 0 && <div className="cx-mentions" role="listbox">{mentionMatches.map((b) => <button type="button" role="option" key={b.id} onPointerDown={(e) => { e.preventDefault(); pickMention(b.name); }}><BotAvatar agent={bots.get(b.id)?.agent || botAgent(b)} size={26} /><span>{b.name}</span></button>)}</div>}
       {pending.length > 0 && <div className="cx-files">{pending.map((f, i) => <span key={`${f.name}-${i}`} className="cx-file-chip"><Paperclip size={13} /><span>{f.name}</span><button type="button" aria-label="Remove file" onClick={() => setPending((c) => c.filter((_, j) => j !== i))}><X size={13} /></button></span>)}</div>}
       <AIContentNotice />
-      <div className="cx-composer">
+      <div className="cx-composer" data-listening={listening}>
         <AttachMenu ar={ar} disabled={blocked || uploading} label={ar ? "إرسال صورة أو ملف" : "Send photo or file"} accept="image/*,video/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" onFiles={(list) => setPending((c) => [...c, ...list].slice(0, 10))} />
         <textarea
           ref={textarea}
@@ -522,6 +540,7 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); }
           }}
         />
+        <HoldToRecord ar={ar} disabled={uploading || blocked || transcribing} onRecording={setListening} onRecorded={sendRecording} />
         <button type="button" className="cx-circle cx-send" aria-label="Send" disabled={(!text.trim() && !pending.length) || blocked || uploading} onClick={() => void send()}><ArrowUp size={18} /></button>
       </div>
     </div>

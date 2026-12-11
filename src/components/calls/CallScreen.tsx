@@ -4,10 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, MicOff, PhoneOff, ChevronDown, Hand, Video, VideoOff, Volume2, SwitchCamera, ScreenShare, ScreenShareOff } from "lucide-react";
 import { BotAvatar } from "@/pages/agent/hub/HubParts";
 import { useVoiceChoice } from "@/pages/agent/hub/VoiceControls";
-import { type CallPhase, type RealtimeCall, type CallTurn } from "@/lib/audio/realtimeCall";
+import { type CallPhase, type RealtimeCall, type CallTurn } from "@/lib/livekit/livekitCall";
 import { sendCallFollowup } from "@/lib/calls/callFollowup";
 import { toast } from "sonner";
-import { startLiveAgentCall as startRealtimeCall } from "@/lib/audio/liveAgentCall";
+import { isChunkLoadError, recoverFromChunkLoadError } from "@/lib/chunkRecovery";
 import { supabase } from "@/integrations/supabase/client";
 import { NATIVE_HANGUP_EVENT } from "@/lib/native/callBridge";
 import { calls, useCalls, type ActiveCall } from "@/lib/calls/callStore";
@@ -134,6 +134,7 @@ function VoiceCall({ call, minimized }: { call: ActiveCall; minimized: boolean }
   const choice = useVoiceChoice(ar ? "ar" : "en", call.agent.id, call.agentIds, call.agent.voiceSettings || { voice: "Not set", language: "Auto", speed: 1 });
   const [phase, setPhase] = useState<CallPhase | "ready">("connecting");
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
   const [muted, setMuted] = useState(false);
   const [needsTap, setNeedsTap] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -148,43 +149,74 @@ function VoiceCall({ call, minimized }: { call: ActiveCall; minimized: boolean }
   };
 
   useEffect(() => {
+    setLoadFailed(false);
     if (!choice.voiceId) { if (choice.error) setError(choice.error); return; }
     let cancelled = false; let handle: RealtimeCall | null = null;
     const controller = new AbortController();
     connecting.current = controller;
     setError(""); setNeedsTap(false); setPhase("connecting");
-    startRealtimeCall({
-      signal: controller.signal,
-      voiceId: choice.voiceId, language: choice.language, agentName: call.agent.name, agentPrompt: call.agent.prompt || call.agent.description || "", reason: call.reason,
-      onPhase: (p) => { if (!cancelled) { setPhase(p); if (p === "speaking") setError(""); } },
-      onError: (m) => { if (!cancelled) { setError(userErrorText(m)); setPhase("ready"); live.current = null; } },
-      onTurn: turn => { if (!cancelled) turns.current.push(turn); },
-    }).then(async (c) => {
-      if (cancelled) { c.end(); return; }
-      handle = c; live.current = c;
-      const resumed = await c.resumeAudio();
-      if (!cancelled) setNeedsTap(!resumed);
-    }).catch((e) => {
-      if (cancelled || (e instanceof DOMException && e.name === "AbortError")) return;
-      const denied = e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError");
-      setError(denied ? (ar ? "اسمح للتطبيق باستخدام الميكروفون" : "Allow microphone access to talk") : e instanceof Error ? e.message : "Call unavailable");
-      setPhase("ready");
-    });
+    // livekit-client is a separate chunk on purpose: it must not ride along
+    // with the tap-critical CallHost chunk, and a failure to load it is
+    // handled in-screen (with a real Retry) instead of failing the mount.
+    import("@/lib/livekit/livekitCall")
+      .then(({ startLivekitCall: start }) => {
+        if (cancelled) return null;
+        return start({
+          signal: controller.signal,
+          voiceId: choice.voiceId, language: choice.language, agentName: call.agent.name, agentPrompt: call.agent.prompt || call.agent.description || "", reason: call.reason,
+          onPhase: (p) => { if (!cancelled) { setPhase(p); if (p === "speaking") setError(""); } },
+          onError: (m) => { if (!cancelled) { setError(userErrorText(m)); setPhase("ready"); live.current = null; } },
+          onTurn: turn => { if (!cancelled) turns.current.push(turn); },
+        });
+      })
+      .then(async (c) => {
+        if (!c) return;
+        if (cancelled) { c.end(); return; }
+        handle = c; live.current = c;
+        if (mutedRef.current) c.setMuted(true);
+        const resumed = await c.resumeAudio();
+        if (!cancelled) setNeedsTap(!resumed);
+      })
+      .catch((e) => {
+        if (cancelled || (e instanceof DOMException && e.name === "AbortError")) return;
+        if (isChunkLoadError(e)) {
+          // A stale deploy leaves a cached rejected import; one guarded reload
+          // picks up the matching chunks. If the guard blocks it, the note
+          // below offers a manual reload instead of a dead retry.
+          if (recoverFromChunkLoadError(e)) return;
+          setLoadFailed(true);
+          setError("Couldn't load the call. Tap to reload.");
+          setPhase("ready");
+          return;
+        }
+        const denied = e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError");
+        setError(denied ? (ar ? "اسمح للتطبيق باستخدام الميكروفون" : "Allow microphone access to talk") : e instanceof Error ? e.message : "Call unavailable");
+        setPhase("ready");
+      });
     return () => { cancelled = true; controller.abort(); handle?.end(); if (connecting.current === controller) connecting.current = null; if (live.current === handle) live.current = null; };
   }, [choice.voiceId, choice.language, call.key, attempt]);
 
   const end = () => { connecting.current?.abort(); live.current?.end(); live.current = null; calls.end(); followUp(); };
   const endRef = useRef(end); endRef.current = end;
   useEffect(() => { const h = () => endRef.current(); window.addEventListener(NATIVE_HANGUP_EVENT, h); return () => window.removeEventListener(NATIVE_HANGUP_EVENT, h); }, []);
-  void minimized; void muted; void setMuted;
-  return <FloatingVoice call={call} phase={phase} level={() => live.current?.level() ?? 0} onEnd={end}>
+  // The mute toggle lives on the live call: tapping mute before the call
+  // connects is remembered and applied as soon as the call handle exists.
+  const mutedRef = useRef(false);
+  const toggleMute = () => {
+    const next = !muted;
+    mutedRef.current = next;
+    live.current?.setMuted(next);
+    setMuted(next);
+  };
+  void minimized;
+  return <FloatingVoice call={call} phase={phase} level={() => live.current?.level() ?? 0} muted={muted} onToggleMute={toggleMute} onEnd={end}>
     {needsTap && <button type="button" className="ig-float-note" onClick={async () => { if (await live.current?.resumeAudio()) setNeedsTap(false); }}><Volume2 size={14} />{ar ? "اضغط لتشغيل الصوت" : "Tap for sound"}</button>}
-    {(error || choice.error) && <button type="button" className="ig-float-note" data-error role="alert" onClick={() => { setError(""); choice.reload(); setAttempt((n) => n + 1); }}>{userErrorText(error || choice.error)} · {ar ? "حاول تاني" : "Retry"}</button>}
+    {(error || choice.error) && <button type="button" className="ig-float-note" data-error role="alert" onClick={() => { if (loadFailed) { window.location.reload(); return; } setError(""); choice.reload(); setAttempt((n) => n + 1); }}>{userErrorText(error || choice.error)} · {loadFailed ? (ar ? "إعادة تحميل" : "Reload") : (ar ? "حاول تاني" : "Retry")}</button>}
   </FloatingVoice>;
 }
 
 /** Voice calls are a small floating bubble: the bot's picture, a ring that moves with its real voice, and hang up. */
-function FloatingVoice({ call, phase, level, onEnd, children }: { call: ActiveCall; phase: string; level: () => number; onEnd: () => void; children?: React.ReactNode }) {
+function FloatingVoice({ call, phase, level, muted, onToggleMute, onEnd, children }: { call: ActiveCall; phase: string; level: () => number; muted: boolean; onToggleMute: () => void; onEnd: () => void; children?: React.ReactNode }) {
   const ar = isAr();
   const ring = useRef<HTMLSpanElement | null>(null);
   const [pos, setPos] = useState(() => typeof window === "undefined" ? { x: 16, y: 120 } : { x: window.innerWidth - 168, y: Math.round(window.innerHeight * 0.18) });
@@ -201,6 +233,7 @@ function FloatingVoice({ call, phase, level, onEnd, children }: { call: ActiveCa
     onPointerMove={(e) => { const d = drag.current; if (d) setPos(clamp(e.clientX - d.dx, e.clientY - d.dy)); }}
     onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
     <span className="ig-float-avatar"><span ref={ring} className="ig-float-ring" aria-hidden /><BotAvatar agent={call.agent} size={44} state={orbState(phase)} /></span>
+    <button type="button" className="ig-float-end" style={{ background: "rgba(128,128,128,.4)" }} aria-label={muted ? (ar ? "فتح الميكروفون" : "Unmute") : (ar ? "كتم" : "Mute")} aria-pressed={muted} onClick={onToggleMute}>{muted ? <MicOff size={20} /> : <Mic size={20} />}</button>
     <button type="button" className="ig-float-end" aria-label={ar ? "إنهاء" : "End call"} onClick={onEnd}><PhoneOff size={20} /></button>
     {children && <div className="ig-float-notes">{children}</div>}
   </div>;
@@ -420,6 +453,13 @@ function VideoCall({ call, minimized }: { call: ActiveCall; minimized: boolean }
 
 export function ActiveCallScreen() {
   const { active, minimized } = useCalls();
+  // Confirms the screen actually mounted, so calls.start can tell a
+  // still-loading call from a stale one whose screen never appeared.
+  useEffect(() => {
+    if (!active) return;
+    calls.markMounted(active.key);
+    return () => calls.unmarkMounted(active.key);
+  }, [active?.key]);
   if (!active) return null;
   return active.kind === "video" ? <VideoCall key={active.key} call={active} minimized={minimized} /> : <VoiceCall key={active.key} call={active} minimized={minimized} />;
 }

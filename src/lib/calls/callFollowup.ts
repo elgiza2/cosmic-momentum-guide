@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { ActiveCall } from "./callStore";
-import type { CallTurn } from "@/lib/audio/realtimeCall";
+import type { CallTurn } from "@/lib/livekit/livekitCall";
 import { hasCallConversation } from "./callConversation";
 
 export async function sendCallFollowup(call: ActiveCall, turns: CallTurn[], language: string) {

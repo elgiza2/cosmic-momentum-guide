@@ -140,8 +140,15 @@ const ar: LandingCopy = {
 
 export const LANDING_COPY: Record<LandingLang, LandingCopy> = { en, ar };
 
+/** Language precedence: ?lang= query, then a saved choice, then the device language. */
+function pickLang(value: string | null | undefined): LandingLang | null {
+  if (!value) return null;
+  const q = value.trim().toLowerCase();
+  const m = q.match(/(?:^|[?&])lang=([a-z]{2})/) || q.match(/^([a-z]{2})$/);
+  const code = m?.[1];
+  return code === "ar" ? "ar" : code === "en" ? "en" : null;
+}
+
 export function detectLandingLang(saved: string | null, query: string | null, device: string | undefined): LandingLang {
-  void query; void saved;
-  void device;
-  return "en";
+  return pickLang(query) ?? pickLang(saved) ?? (device?.toLowerCase().startsWith("ar") ? "ar" : "en");
 }

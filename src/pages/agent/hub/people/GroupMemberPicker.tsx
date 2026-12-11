@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Plus, Search, UserRoundPlus } from "lucide-react";
+import { Check, Search, UserRoundPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AgentInfo } from "@/lib/agentsky/client";
 import { normalizeUsername, peopleApi, personLabel, type PersonInfo, type ThreadBot } from "@/lib/people/peopleApi";
@@ -48,13 +48,13 @@ export function GroupMemberPicker({ agents, members, bots, addingAll, onAddPerso
         const already = members.some((member) => member.id === person.id);
         return <Button variant="ghost" className="pp-result" key={`person-${person.id}`} disabled={already || addingAll || !!pending} onClick={() => void add(person.id, () => onAddPerson(person))}>
           <span className="pp-member-photo">{person.avatarUrl ? <img src={person.avatarUrl} alt="" /> : personLabel(person).slice(0, 1)}</span>
-          <span className="pp-picker-copy"><strong>{personLabel(person)}</strong><small>{already ? "Already in group" : `@${person.username ?? ""}`}</small></span><span className="pp-picker-kind">Person</span>{already ? <Check size={18} /> : <Plus size={18} />}
+          <span className="pp-picker-copy"><strong>{personLabel(person)}</strong><small>{already ? "Already in group" : `@${person.username ?? ""}`}</small></span><span className="pp-picker-kind">Person</span><span className="pp-check" data-on={already}>{already && <Check size={14} />}</span>
         </Button>;
       })}
       {shownBots.map((agent) => {
         const already = bots.some((bot) => bot.id === agent.id);
         return <Button variant="ghost" className="pp-result" key={`bot-${agent.id}`} disabled={already || addingAll || !!pending} onClick={() => void add(agent.id, () => onAddBot(agent.id))}>
-          <BotAvatar agent={agent} size={38} /><span className="pp-picker-copy"><strong>{agent.name}</strong><small>{already ? "Already in group" : agent.description}</small></span><span className="pp-picker-kind">Bot</span>{already ? <Check size={18} /> : <Plus size={18} />}
+          <BotAvatar agent={agent} size={38} /><span className="pp-picker-copy"><strong>{agent.name}</strong><small>{already ? "Already in group" : agent.description}</small></span><span className="pp-picker-kind">Bot</span><span className="pp-check" data-on={already}>{already && <Check size={14} />}</span>
         </Button>;
       })}
     </div>

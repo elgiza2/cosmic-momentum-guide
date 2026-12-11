@@ -17,7 +17,7 @@ const SYMBOL_FIX: Record<string, string> = { "the-open-network": "TON", "toncoin
 /** "Gram (prev. Toncoin)" → "Toncoin", "POL (ex-MATIC)" → "POL". */
 export function cleanName(id: string, name: string): string {
   if (NAME_FIX[id]) return NAME_FIX[id];
-  const prev = name.match(/^.+?\s*\((?:prev\.?|previously|formerly)\s*([^)]+)\)\s*$/i);
+  const prev = name.match(/^.+?\s*\((?:previously|formerly|prev\.?)\s*([^)]+)\)\s*$/i);
   if (prev) return prev[1].trim();
   return name.replace(/\s*\((?:ex[-\s]|old\s)[^)]*\)\s*$/i, "").trim() || name;
 }
