@@ -173,6 +173,7 @@ function VoiceCall({ call, minimized }: { call: ActiveCall; minimized: boolean }
         if (!c) return;
         if (cancelled) { c.end(); return; }
         handle = c; live.current = c;
+        if (mutedRef.current) c.setMuted(true);
         const resumed = await c.resumeAudio();
         if (!cancelled) setNeedsTap(!resumed);
       })
@@ -198,15 +199,24 @@ function VoiceCall({ call, minimized }: { call: ActiveCall; minimized: boolean }
   const end = () => { connecting.current?.abort(); live.current?.end(); live.current = null; calls.end(); followUp(); };
   const endRef = useRef(end); endRef.current = end;
   useEffect(() => { const h = () => endRef.current(); window.addEventListener(NATIVE_HANGUP_EVENT, h); return () => window.removeEventListener(NATIVE_HANGUP_EVENT, h); }, []);
-  void minimized; void muted; void setMuted;
-  return <FloatingVoice call={call} phase={phase} level={() => live.current?.level() ?? 0} onEnd={end}>
+  // The mute toggle lives on the live call: tapping mute before the call
+  // connects is remembered and applied as soon as the call handle exists.
+  const mutedRef = useRef(false);
+  const toggleMute = () => {
+    const next = !muted;
+    mutedRef.current = next;
+    live.current?.setMuted(next);
+    setMuted(next);
+  };
+  void minimized;
+  return <FloatingVoice call={call} phase={phase} level={() => live.current?.level() ?? 0} muted={muted} onToggleMute={toggleMute} onEnd={end}>
     {needsTap && <button type="button" className="ig-float-note" onClick={async () => { if (await live.current?.resumeAudio()) setNeedsTap(false); }}><Volume2 size={14} />{ar ? "اضغط لتشغيل الصوت" : "Tap for sound"}</button>}
     {(error || choice.error) && <button type="button" className="ig-float-note" data-error role="alert" onClick={() => { if (loadFailed) { window.location.reload(); return; } setError(""); choice.reload(); setAttempt((n) => n + 1); }}>{userErrorText(error || choice.error)} · {loadFailed ? (ar ? "إعادة تحميل" : "Reload") : (ar ? "حاول تاني" : "Retry")}</button>}
   </FloatingVoice>;
 }
 
 /** Voice calls are a small floating bubble: the bot's picture, a ring that moves with its real voice, and hang up. */
-function FloatingVoice({ call, phase, level, onEnd, children }: { call: ActiveCall; phase: string; level: () => number; onEnd: () => void; children?: React.ReactNode }) {
+function FloatingVoice({ call, phase, level, muted, onToggleMute, onEnd, children }: { call: ActiveCall; phase: string; level: () => number; muted: boolean; onToggleMute: () => void; onEnd: () => void; children?: React.ReactNode }) {
   const ar = isAr();
   const ring = useRef<HTMLSpanElement | null>(null);
   const [pos, setPos] = useState(() => typeof window === "undefined" ? { x: 16, y: 120 } : { x: window.innerWidth - 168, y: Math.round(window.innerHeight * 0.18) });
@@ -223,6 +233,7 @@ function FloatingVoice({ call, phase, level, onEnd, children }: { call: ActiveCa
     onPointerMove={(e) => { const d = drag.current; if (d) setPos(clamp(e.clientX - d.dx, e.clientY - d.dy)); }}
     onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
     <span className="ig-float-avatar"><span ref={ring} className="ig-float-ring" aria-hidden /><BotAvatar agent={call.agent} size={44} state={orbState(phase)} /></span>
+    <button type="button" className="ig-float-end" style={{ background: "rgba(128,128,128,.4)" }} aria-label={muted ? (ar ? "فتح الميكروفون" : "Unmute") : (ar ? "كتم" : "Mute")} aria-pressed={muted} onClick={onToggleMute}>{muted ? <MicOff size={20} /> : <Mic size={20} />}</button>
     <button type="button" className="ig-float-end" aria-label={ar ? "إنهاء" : "End call"} onClick={onEnd}><PhoneOff size={20} /></button>
     {children && <div className="ig-float-notes">{children}</div>}
   </div>;
