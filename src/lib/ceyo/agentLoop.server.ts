@@ -27,6 +27,7 @@ import { loadSkillContent } from "./skills/loader";
 import { isInteractiveHandoff } from "./taskOutcome";
 import { userErrorText } from "@/lib/errors";
 import { promiseTimeout } from "./promiseTimeout";
+import { normalizeProviderBody } from "./normalizeMessages";
 import { loadAgentPlan, saveAgentPlan, type AgentPlanDb, type AgentPlanScope } from "./agentPlans.server";
 import { fingerprintToolCall, isEffectfulTool } from "./jobEffects";
 import { isUsageExhausted } from "./usage";
@@ -308,8 +309,10 @@ function fetchSignal(signal: AbortSignal, ms: number): { signal: AbortSignal; do
  * (CEREBRAS_API_KEY may hold several, comma separated) and otherwise waits the
  * provider's Retry-After before trying again, so the reply continues instead of failing.
  */
-export async function cerebrasRequest(keys: (string | CerebrasKey)[], body: string, signal: AbortSignal, maxWaitMs = 120_000, authorizedBackup = process.env.CEREBRAS_INDEPENDENT_BACKUP_ALLOWED === "true", coarenaModels: string[] = [COARENA_MODEL]): Promise<Response> {
+export async function cerebrasRequest(keys: (string | CerebrasKey)[], rawBody: string, signal: AbortSignal, maxWaitMs = 120_000, authorizedBackup = process.env.CEREBRAS_INDEPENDENT_BACKUP_ALLOWED === "true", coarenaModels: string[] = [COARENA_MODEL]): Promise<Response> {
   if (!keys.length) throw new Error("AI is not configured");
+  // Chat templates reject system messages anywhere but first; merge them all up front.
+  const body = normalizeProviderBody(rawBody);
   // One provider request — every key/model rotation and rate-limit wait
   // together — must not run longer than this. Rotating through a dead pool
   // used to take 10+ minutes (up to 60s per key) while the reply spun with
@@ -876,7 +879,7 @@ async function runLoopCore(
       res = opts.chatModel
         ? await (await import("./chatModel.server")).chatModelResponse(messages, stepTools, signal, chain, forceFallback)
         : await cerebrasRequest(forceFallback ? (keys.filter((k) => typeof k === "string" || k.provider !== "coarena").length ? keys.filter((k) => typeof k === "string" || k.provider !== "coarena") : keys) : keys, JSON.stringify({ model: MODEL, messages: messages.map((m) => { const { metadata, ...rest } = m; return rest; }), ...(stepTools.length ? { tools: stepTools } : {}), stream: true, reasoning_effort: "medium" }), signal, undefined, undefined, chain);
-      if (!res.ok || !res.body) throw new Error(`AI error ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      if (!res.ok || !res.body) { console.error(`[agentLoop] provider ${res.status}: ${(await res.text().catch(() => "")).slice(0, 300)}`); throw new Error("Something went wrong and I couldn't finish. Please send it again."); }
     } catch (error) {
       // A dead provider during verification must not kill a finished reply:
       // the intercepted draft is already a complete answer.
