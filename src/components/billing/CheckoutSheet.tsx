@@ -16,6 +16,7 @@ import { kashierCardPayload } from "@/lib/payments/kashierCard";
 import { getAuthState } from "@/lib/authStore";
 import { recoverPlayPurchases } from "@/lib/payments/playRestore";
 import { toast } from "sonner";
+import { trackMetaEvent } from "@/lib/analytics/metaPixel";
 
 type PlayApi = { purchase?: (json: string) => void };
 declare global { interface Window { ceyoPlayPurchase?: (token: string) => void } }
@@ -81,7 +82,10 @@ export function CheckoutSheet({ tier, name, interval, onClose, gift = false, onP
   }, [tier, interval, androidBilling, gift]);
 
   const done = () => {
-    if (!gift) window.dispatchEvent(new Event(CREDITS_CHANGED_EVENT));
+    if (!gift) {
+      window.dispatchEvent(new Event(CREDITS_CHANGED_EVENT));
+      trackMetaEvent("Subscribe", { dedupeKey: orderId || `${tier}-${interval}`, value: quote?.amount, currency: quote?.currency, contentName: `Ceyo ${name}` });
+    }
     onPaid?.();
     // Android never shows Ceyo's own card: a short message, then back to the plans.
     if (androidBilling) { toast.success(`Ceyo ${name} is now active`); onClose(); return; }
