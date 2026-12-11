@@ -17,12 +17,23 @@ export function MediaLightbox({ open, onClose, name, url, mime, onDownload }: {
   const isVideo = mime.startsWith("video/");
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="max-w-3xl overflow-hidden p-0" aria-describedby={undefined}>
+      <DialogContent
+        className="max-w-3xl overflow-hidden p-0 [&>button]:right-3 [&>button]:top-3 [&>button]:rounded-full [&>button]:p-2.5"
+        aria-describedby={undefined}
+      >
         <DialogTitle className="sr-only">{name}</DialogTitle>
-        <div className="flex items-center gap-2 px-4 py-3 pe-12">
+        {/* pe-20 reserves the close button's corner so download never sits
+            against the X: a clear gap separates the two touch targets. */}
+        <div className="flex items-center gap-3 px-5 py-3.5 pe-20">
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{name}</span>
           {onDownload && (
-            <Button variant="ghost" size="icon-sm" aria-label={`Download ${name}`} onClick={onDownload}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-11 w-11 shrink-0 rounded-full [&_svg]:size-5"
+              aria-label={`Download ${name}`}
+              onClick={onDownload}
+            >
               <Download />
             </Button>
           )}
