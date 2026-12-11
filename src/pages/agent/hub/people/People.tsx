@@ -15,7 +15,7 @@ import { FormattedAnswer } from "@/components/chat/FormattedAnswer";
 import { AIContentNotice, dismissAIContentNotice, ReplyMoreMenu, ReportTargetScope, useReportContent } from "@/components/chat/ReportContentSheet";
 import { supabase } from "@/integrations/supabase/client";
 import type { AgentInfo } from "@/lib/agentsky/client";
-import { peopleApi, personLabel, myUserId, USERNAME_RE, normalizeUsername, type PersonInfo, type PeopleMessage, type ThreadSummary, type ThreadBot, type PeopleReaction, type PeopleThread } from "@/lib/people/peopleApi";
+import { peopleApi, personLabel, myUserId, USERNAME_RE, normalizeUsername, cachedThreadSummary, threadTitle, type PersonInfo, type PeopleMessage, type ThreadSummary, type ThreadBot, type PeopleReaction, type PeopleThread } from "@/lib/people/peopleApi";
 import { BotAvatar, GroupRowAvatar, type HubLang } from "../HubParts";
 import { AttachMenu } from "../AttachMenu";
 import { HoldToRecord } from "../HoldToRecord";
@@ -80,8 +80,8 @@ export function PeopleSection({ lang, agents, active, onOpen }: { lang: HubLang;
       if (!alive) return; setMe(id); void load();
       channel = supabase.channel(`people-list-${Math.random().toString(36).slice(2)}`)
         .on("postgres_changes", { event: "*", schema: "public", table: "people_messages" }, () => void load())
-        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "people_thread_members", filter: `user_id=eq.${id}` }, () => void load())
-        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "people_threads" }, () => void load()).subscribe();
+        .on("postgres_changes", { event: "*", schema: "public", table: "people_thread_members", filter: `user_id=eq.${id}` }, () => void load())
+        .on("postgres_changes", { event: "*", schema: "public", table: "people_threads" }, () => void load()).subscribe();
     }).catch(() => {});
     const onChange = () => void load();
     window.addEventListener("ceyo-people-changed", onChange);
@@ -92,7 +92,7 @@ export function PeopleSection({ lang, agents, active, onOpen }: { lang: HubLang;
     <div className="hub-category-rows">
       {threads.map((t) => {
         const other = t.kind === "direct" ? t.members.find((m) => m.id !== me) : null;
-        const title = t.kind === "group" ? t.name || (ar ? "جروب" : "Group") : personLabel(other);
+        const title = threadTitle(t, other);
         const draft = readDraft(t.id);
         const unread = t.unreadCount > 0;
         return <div className="hub-list-row" key={t.id}>
@@ -241,7 +241,11 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
   useEffect(() => {
     let alive = true;
     void myUserId().then((id) => alive && setMe(id)).catch(() => {});
-    void peopleApi.thread(threadId).then((t) => alive && setThread(t)).catch(() => {});
+    // Seed from the already-loaded list so the header shows the right kind/name immediately, not "User" while the thread loads. The fetch below refines it with full details.
+    const cachedSummary = cachedThreadSummary(threadId);
+    if (cachedSummary) setThread({ id: cachedSummary.id, kind: cachedSummary.kind, name: cachedSummary.name, description: "", avatar_url: null, created_by: "", username: null });
+    // Keep the seeded thread if the fetch comes back empty — never fall back to a "User" header for a group.
+    void peopleApi.thread(threadId).then((t) => { if (alive && t) setThread(t); }).catch(() => {});
     void reloadInfo();
     latestRef.current = ""; initialPositioned.current = false; markedThrough.current = ""; setFirstUnread(null); setHistoryReady(false);
     const cached = readThread<PeopleMessage>(threadId);
@@ -297,7 +301,7 @@ export function PeopleChat({ lang, threadId, agents, onBack }: { lang: HubLang; 
 
   const isGroup = thread?.kind === "group";
   const other = thread?.kind === "direct" ? info.members.find((m) => m.id !== me) : null;
-  const title = isGroup ? thread?.name || (ar ? "جروب" : "Group") : personLabel(other);
+  const title = threadTitle(thread, other);
   const people = useMemo(() => new Map(info.members.map((m) => [m.id, m])), [info.members]);
   useEffect(() => { if (other?.id) void peopleApi.isBlocked(other.id).then(setBlocked).catch(() => {}); }, [other?.id]);
   const deleteForAll = async () => {
