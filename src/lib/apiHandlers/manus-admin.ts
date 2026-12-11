@@ -26,10 +26,16 @@ export default async function handler(req: Request): Promise<Response> {
 
   const provider = new URL(req.url).searchParams.get("provider");
   const payload = (await req.json().catch(() => null)) as (AdminPayload & DevAdminPayload) | null;
-  const result =
-    provider === "freestyle"
-      ? await handleDevAdmin(payload as DevAdminPayload | null, process.env.M_ADMIN_PASSWORD)
-      : await handleManusAdmin(payload as AdminPayload | null, process.env.M_ADMIN_PASSWORD);
-
-  return new Response(JSON.stringify(result.body), { status: result.status, headers: cors });
+  try {
+    const result =
+      provider === "freestyle"
+        ? await handleDevAdmin(payload as DevAdminPayload | null, process.env.M_ADMIN_PASSWORD)
+        : await handleManusAdmin(payload as AdminPayload | null, process.env.M_ADMIN_PASSWORD);
+    return new Response(JSON.stringify(result.body), { status: result.status, headers: cors });
+  } catch (err) {
+    return new Response(
+      JSON.stringify({ error: err instanceof Error ? err.message : "manus admin failed" }),
+      { status: 500, headers: cors },
+    );
+  }
 }
