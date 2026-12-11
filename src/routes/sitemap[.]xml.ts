@@ -3,7 +3,7 @@ import { marketingPaths } from "@/components/landing/localePages";
 import { canonicalOrigin, requestHostOrigin } from "@/config/domains";
 
 /** Company and legal pages, also public and crawlable. */
-const DOC_PATHS = ["/about", "/contact", "/terms", "/privacy", "/subscription-terms", "/cookies", "/security"];
+const DOC_PATHS = ["/about", "/research", "/advisors", "/news", "/contact", "/terms", "/privacy", "/subscription-terms", "/cookies", "/security"];
 
 const priorityOf = (p: string) => (p === "/" ? "1.0" : p === "/pricing" || /^\/[a-z]{2}$/.test(p) ? "0.9" : DOC_PATHS.includes(p) ? "0.3" : "0.7");
 
