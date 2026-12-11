@@ -200,31 +200,20 @@ async function runTool(name: string, args: any, computer: Computer): Promise<str
   }
   if (name === "web_search") {
     const q = String(args.query ?? "").trim();
-    try {
-      const { webSearch } = await import("@/lib/search/webSearchCore.server");
-      const r = await webSearch(q, 8);
-      if (r.results.length) return r.results.map((x) => `- ${x.title}\n  ${x.url}\n  ${x.snippet}`).join("\n");
-    } catch { /* fall back to DuckDuckGo */ }
-    const ddg = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(String(args.query ?? ""));
-    let html = "";
-    // Browserbase is tried once; after a failure the search goes straight to a direct read until it recovers.
-    if (!bbDown()) { try { html = await bbFetch(ddg); } catch { /* skipped for the next 10 minutes */ } }
-    if (!html) html = await fetch(ddg, { headers: { "User-Agent": "Mozilla/5.0 (compatible; CeyoBot/1.0)" }, signal: AbortSignal.timeout(10_000) }).then((r) => r.text()).catch(() => "");
-    const out: string[] = [];
-    const re = /<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(html)) && out.length < 8) {
-      let link = m[1];
-      const u = /uddg=([^&]+)/.exec(link);
-      if (u) link = decodeURIComponent(u[1]);
-      out.push(`- ${strip(m[2])}\n  ${link}\n  ${strip(m[3])}`);
-    }
-    return out.join("\n") || "No results for this wording. Do not retry the same search; continue with what you already have or open a known page with read_url.";
+    const { webSearch } = await import("@/lib/search/webSearchCore.server");
+    const r = await webSearch(q, 8);
+    if (r.results.length) return r.results.map((x) => `- ${x.title}\n  ${x.url}\n  ${x.snippet}`).join("\n");
+    return r.error || "No results for this wording. Do not retry the same search; continue with what you already have or open a known page with read_url.";
   }
   if (name === "news_search") return newsSearch(String(args.topic ?? ""), String(args.lang ?? "en"));
   if (name === "read_url") {
     let url: string;
     try { url = publicBrowserUrl(String(args.url ?? "")); } catch { return "Invalid URL: use a public website URL."; }
+    try {
+      const { readUrl } = await import("@/lib/search/readUrlCore");
+      const page = await readUrl(url, 12000);
+      if (page.text.trim().length > 200) return page.text;
+    } catch { /* fall through to the browser/direct read */ }
     let html = "";
     if (!bbDown()) { try { html = await bbFetch(url); } catch { /* fall back to a direct read */ } }
     // Direct read goes through fetchPublic: every redirect hop is
@@ -258,9 +247,14 @@ export function modelToolResult(name: string, result: string): string {
   return result;
 }
 
-/** Google News RSS: live headlines without opening a browser. */
+/** Live headlines: Nimble news focus first, Google News RSS fallback. */
 export async function newsSearch(topic: string, lang = "en"): Promise<string> {
   const l = /^[a-z]{2}$/.test(lang) ? lang : "en";
+  try {
+    const { nimbleSearch } = await import("@/lib/search/nimbleCore.server");
+    const results = await nimbleSearch(topic.trim() || "top news today", 12, 0, { focus: "news", timeRange: "week", timeoutMs: 12_000 });
+    if (results?.length) return results.map((x) => `- ${x.title}\n  ${x.url}${x.snippet ? `\n  ${x.snippet}` : ""}`).join("\n");
+  } catch { /* fall through to Google News RSS */ }
   const region = l === "ar" ? "EG" : "US";
   const base = topic.trim() ? `https://news.google.com/rss/search?q=${encodeURIComponent(topic.trim() + " when:7d")}&` : "https://news.google.com/rss?";
   const xml = await fetch(`${base}hl=${l}&gl=${region}&ceid=${region}:${l}`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.text()).catch(() => "");
