@@ -40,7 +40,7 @@ export async function serverWebFetch(rawUrl: string): Promise<{ ok: boolean; out
     return { ok: false, output: "Only http/https URLs are allowed" };
   if (isBlockedHost(parsed.hostname))
     return { ok: false, output: "Private network addresses are blocked" };
-  const attempts = [parsed.toString(), `https://r.jina.ai/${parsed.toString()}`];
+  const attempts = [parsed.toString()];
   let last = "";
   for (const url of attempts) {
     try {
@@ -62,6 +62,13 @@ export async function serverWebFetch(rawUrl: string): Promise<{ ok: boolean; out
       last = `Fetch failed: ${String(e?.message || e).slice(0, 200)}`;
     }
   }
+  // Direct fetch failed/thin: Nimble extract (rendered Markdown) when a key
+  // is configured; fail-soft to the direct-fetch error otherwise.
+  try {
+    const { nimbleExtract } = await import("@/lib/search/nimbleCore.server");
+    const page = await nimbleExtract(parsed.toString());
+    if (page) return { ok: true, output: clip(page.text) };
+  } catch { /* fall through */ }
   return { ok: false, output: last || "Fetch failed" };
 }
 
@@ -71,8 +78,8 @@ export async function serverWebSearch(
 ): Promise<{ ok: boolean; output: string }> {
   const q = query.trim().slice(0, 300);
   if (!q) return { ok: false, output: "A query is required." };
-  const engine = news
-    ? `https://news.google.com/rss/search?q=${encodeURIComponent(q)}`
-    : `https://duckduckgo.com/html/?q=${encodeURIComponent(q)}`;
-  return serverWebFetch(engine);
+  const { webSearch } = await import("@/lib/search/webSearchCore.server");
+  const r = await webSearch(q, 8, 0, news ? { focus: "news", timeRange: "week" } : {});
+  if (!r.results.length) return { ok: false, output: r.error || "No results" };
+  return { ok: true, output: clip(r.results.map((x) => `- ${x.title}\n  ${x.url}\n  ${x.snippet}`).join("\n")) };
 }
