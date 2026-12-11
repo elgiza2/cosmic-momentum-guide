@@ -11,7 +11,7 @@ const LOADERS = import.meta.glob<{ default: string }>("./content/*.md", { query:
 
 /** Full playbook text for one skill id, or null when the id is not in the library. */
 export async function loadSkillContent(id: string): Promise<string | null> {
-  const entry = getSkill(id);
+  const entry = getSkill(id.trim().toLowerCase());
   if (!entry) return null;
   const load = LOADERS[`./content/${entry.file}`];
   if (!load) return null;
@@ -28,7 +28,7 @@ export async function loadSkillContent(id: string): Promise<string | null> {
 
 /** Catalogue entry plus full text for one skill id, or null when unknown. */
 export async function loadSkill(id: string): Promise<{ entry: SkillEntry; content: string } | null> {
-  const entry = getSkill(id);
+  const entry = getSkill(id.trim().toLowerCase());
   if (!entry) return null;
   const content = await loadSkillContent(id);
   if (!content) return null;
