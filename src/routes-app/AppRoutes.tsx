@@ -19,6 +19,7 @@ import {
   DocsPage,
   AgentHubPage,
   LibraryPage,
+  FilePreviewPage,
 } from "./lazyPages";
 
 const OnboardingPage = lazy(() => import("@/pages/onboarding/OnboardingPage"));
@@ -78,6 +79,7 @@ export const AppRoutes = (_props: { currentUserId: string | null }) => (
 
     <Route path="/chat" element={home} />
     <Route path="/library" element={guard(<LibraryPage />)} />
+    <Route path="/library/preview/:id" element={guard(<FilePreviewPage />)} />
     <Route path="*" element={home} />
   </>
 );
