@@ -31,6 +31,12 @@ export async function myUserId() {
   return id;
 }
 
+/** Last thread list, keyed by id. The home list already knows each thread's kind and name, so an opened chat can show the right header immediately instead of waiting for its own thread fetch (which left group headers showing "User" while loading). */
+const threadSummaryCache = new Map<string, ThreadSummary>();
+export function cachedThreadSummary(threadId: string): ThreadSummary | null {
+  return threadSummaryCache.get(threadId) ?? null;
+}
+
 export const peopleApi = {
   myUsername: async (): Promise<string | null> => {
     const id = await myUserId();
@@ -52,7 +58,10 @@ export const peopleApi = {
   threads: async (): Promise<ThreadSummary[]> => {
     const [list, counts] = await Promise.all([db.rpc("my_people_threads"), db.rpc("people_unread_counts")]);
     const unread = new Map((check(counts) as { thread_id: string; unread_count: number }[]).map((r) => [r.thread_id, Number(r.unread_count)]));
-    return ((check(list) as ThreadSummary[]) || []).map((t) => ({ ...t, unreadCount: unread.get(t.id) || 0 }));
+    const summaries = ((check(list) as ThreadSummary[]) || []).map((t) => ({ ...t, unreadCount: unread.get(t.id) || 0 }));
+    threadSummaryCache.clear();
+    for (const t of summaries) threadSummaryCache.set(t.id, t);
+    return summaries;
   },
   saveGroup: async (id: string, name: string, description: string, avatar: string | null) => { check(await db.rpc("update_people_group", { p_thread: id, p_name: name, p_description: description, p_avatar: avatar })); },
   saveGroupControls: async (id: string, name: string, avatar: string | null, username: string, addLocked: boolean, joinApproval: boolean) => { check(await db.rpc("update_people_group_controls", { p_thread: id, p_name: name, p_avatar: avatar, p_username: normalizeUsername(username), p_add_members_locked: addLocked, p_join_requires_approval: joinApproval })); },
@@ -146,4 +155,10 @@ export { mentionedBots } from "./mentions";
 
 export function personLabel(p: PersonInfo | undefined | null) {
   return p?.displayName || (p?.username ? `@${p.username}` : "User");
+}
+
+/** Header/list title for a thread: the group name (or "Group" fallback) for groups, the person's label for DMs. A thread that has not loaded yet falls back to the person's label. */
+export function threadTitle(thread: { kind: "direct" | "group"; name: string | null } | null | undefined, other: PersonInfo | undefined | null, ar = false): string {
+  if (!thread) return personLabel(other);
+  return thread.kind === "group" ? (thread.name || (ar ? "جروب" : "Group")) : personLabel(other);
 }
