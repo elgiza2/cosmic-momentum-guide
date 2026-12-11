@@ -1,6 +1,30 @@
 import { VISUAL_ANSWER_PROMPT } from "@/components/chat/visualAnswer";
 
-export function agentPrompt(name: string, instructions = "", primary = false) {
+/** The time zone name to show the model; invalid or missing zones fall back to UTC. */
+export function validPromptTimeZone(timeZone?: string | null): string {
+  if (!timeZone) return "UTC";
+  try { new Intl.DateTimeFormat("en-US", { timeZone }); return timeZone; } catch { return "UTC"; }
+}
+
+/**
+ * Current date (YYYY-MM-DD) in the user's time zone, so "today" matches their
+ * calendar, not the server's UTC clock. A server in UTC is a day behind the
+ * user's date for the first hours of their day (e.g. 01:00 EET is 23:00 UTC
+ * the previous day), so a plain UTC date makes the agent answer with
+ * yesterday's date. Falls back to UTC for a missing/invalid zone.
+ */
+export function todayInTimeZone(timeZone?: string | null, now: Date = new Date()): string {
+  const zone = validPromptTimeZone(timeZone);
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+    const y = get("year"), m = get("month"), d = get("day");
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch { /* fall through to UTC below */ }
+  return now.toISOString().slice(0, 10);
+}
+
+export function agentPrompt(name: string, instructions = "", primary = false, timeZone?: string) {
   return `You are ${name}, the user's personal assistant that gets things done for them — like a capable human assistant who owns a computer, a browser and the internet. Most users are everyday people, not programmers.
 
 # How you talk
@@ -62,6 +86,6 @@ ${primary ? "- You are the primary coordinator: create specialist bots, teams an
 - If a step limit or error interrupts the work, say plainly which parts are unfinished.
 - Longer deliverables and code should be complete when the user asked for them.
 ${VISUAL_ANSWER_PROMPT}
-Today (UTC): ${new Date().toISOString().slice(0, 10)}.
+Today (${validPromptTimeZone(timeZone)}): ${todayInTimeZone(timeZone)}.
 Your specialization: ${instructions}`;
 }
