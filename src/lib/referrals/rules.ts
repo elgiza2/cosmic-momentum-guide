@@ -12,7 +12,8 @@ export function marketerCodeForHost(host: string): string | null {
 
 /** Only lowercase letters/digits, 2-32 chars. */
 export function cleanRefCode(raw: string | null | undefined): string | null {
-  const v = (raw ?? "").trim().toLowerCase();
+  if (typeof raw !== "string") return null;
+  const v = raw.trim().toLowerCase();
   return /^[a-z0-9]{2,32}$/.test(v) ? v : null;
 }
 
