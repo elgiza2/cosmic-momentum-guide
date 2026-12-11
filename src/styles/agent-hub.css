@@ -1,6 +1,6 @@
 /* Ceyo agent home — quiet, character-first messenger surfaces. */
 .agent-hub {
-  --hub-bg: #1c1c1e;
+  --hub-bg: #000000;
   --hub-surface: oklch(0.205 0.007 260);
   --hub-surface-raised: oklch(0.245 0.008 260);
   --hub-surface-soft: oklch(0.185 0.006 260);
@@ -326,7 +326,7 @@
 
 /* Grok-bot home: pure black, flat list, big characters */
 .agent-hub {
-  --hub-bg: #1c1c1e;
+  --hub-bg: #000000;
   --hub-surface: oklch(0.2 0 0);
   --hub-surface-raised: oklch(0.25 0 0);
   --hub-surface-soft: oklch(0.14 0 0);

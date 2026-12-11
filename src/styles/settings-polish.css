@@ -2,16 +2,22 @@
  * Settings, phone and bot editor — one consistent visual system, loaded after the
  * legacy settings styles. Everything is scoped to these screens.
  */
-/* Settings + Profile pages are dark brown in dark mode (user request). This beats
-   the hard-coded #1e1e1e .ceyo-page rule in ceyo.css; light mode keeps its white
+/* Settings + Profile pages are #1c1c1e in dark mode (user request): the dark
+   soft black, matching the old home colour. This beats the hard-coded
+   #1c1c1e .ceyo-page rule in ceyo.css; light mode keeps its white
    rule in ceyo-light.css. */
-html[data-theme="dark"] .agent-hub.ceyo-page.ceyo-settings { background: oklch(.17 .03 60) !important; }
-/* Settings cards use the same warm brown surface as the page, so the screen
-   reads as one uniform brown instead of brown page + near-black cards. */
+html[data-theme="dark"] .agent-hub.ceyo-page.ceyo-settings { background: #1c1c1e !important; }
+/* Settings cards use a neutral dark surface slightly lighter than the page,
+   so the screen reads as one uniform dark instead of dark page + invisible
+   cards. No brown anywhere. */
 html[data-theme="dark"] .agent-hub.ceyo-page.ceyo-settings {
-  --st-card: oklch(.3 .02 65 / .42);
-  --st-card-2: oklch(.36 .02 65 / .5);
+  --st-card: #26262a;
+  --st-card-2: #2e2e31;
 }
+/* Dark theme: the settings shell (connect apps, bot create, vault,
+   referrals, library, docs) uses #1c1c1e, not the pure-black hub
+   background. Light theme keeps its own --st-bg from ceyo-light.css. */
+html[data-theme="dark"] .agent-hub.ceyo-page { --st-bg: #1c1c1e; }
 .agent-hub.ceyo-page, .gx-apps, .gx-create {
   --st-bg: var(--hub-bg, #000);
   --st-card: var(--hub-surface, #232325);
@@ -204,7 +210,7 @@ html:root .agent-hub.ceyo-vault .ceyo-vault-menu { inset-inline-end:0;inset-inli
 .ceyo-account-photo { position: relative; width: 96px; height: 96px; padding: 0; border: 1px solid var(--st-line, rgba(255,255,255,.1)); border-radius: 50%; background: var(--st-card, #2a2a2c); color: inherit; cursor: pointer; }
 .ceyo-account-photo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .ceyo-account-photo > span { display: grid; place-items: center; height: 100%; font-size: 36px; font-weight: 600; }
-.ceyo-account-photo i { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid var(--ceyo-page-bg, #1e1e1e); border-radius: 50%; background: var(--cv-ink, #f5f5f5); color: var(--cv-pricing, #111); }
+.ceyo-account-photo i { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid var(--ceyo-page-bg, #1c1c1e); border-radius: 50%; background: var(--cv-ink, #f5f5f5); color: var(--cv-pricing, #111); }
 .ceyo-account-photo:disabled { opacity: .6; }
 .ceyo-account-edit { display: flex; flex-direction: column; gap: 12px; padding: 4px 2px; }
 .ceyo-account-field { display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 16px; border: 1px solid var(--st-line, rgba(255,255,255,.1)); border-radius: 16px; background: var(--st-card, #2a2a2c); color: var(--cv-muted, #9a9a9a); font-size: 17px; }
@@ -353,6 +359,9 @@ html:root .ceyo-ref-card-art .gift-card-value strong { font-size:36px;letter-spa
 .ceyo-ref-quiet-stats span { color:var(--st-muted);font-size:13px;line-height:1.5; }
 /* Connected accounts: identity, service and state stay aligned. */
 html:root .gx-account-detail { top:0;border-radius:0;background:var(--hub-bg);color:var(--hub-ink);padding:calc(max(12px,env(safe-area-inset-top)) + 64px) 20px max(24px,env(safe-area-inset-bottom));overflow-y:auto; }
+/* Dark theme: the connected-account detail sheet is a settings screen, so it
+   uses #1c1c1e like the rest of Settings (light theme keeps var(--hub-bg)). */
+html[data-theme="dark"] .gx-account-detail { background: #1c1c1e; }
 html:root .gx-account-detail .gx-detail { margin:0;padding:0;gap:8px; }
 html:root .gx-account-detail .gx-detail p { text-align:center;color:var(--hub-muted);font-size:14px;line-height:1.6;max-width:440px;align-self:center; }
 html:root .gx-account-detail .gx-detail-cta { margin-top:24px;padding:0; }
