@@ -34,6 +34,7 @@ import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { isChunkLoadError, recoverFromChunkLoadError } from "@/lib/chunkRecovery";
 import { reportError } from "@/lib/errors";
 import { loadTikTokPixel, trackTikTokFunnelEvent } from "@/lib/analytics/tiktokPixel";
+import { trackMetaEvent } from "@/lib/analytics/metaPixel";
 
 /** Watches background jobs / agent runs and notifies the user when they finish. */
 const loadCallHost = () => import("@/components/calls/CallHost");
@@ -228,6 +229,7 @@ const useAuthSession = () => {
             contentName: "Account created",
             once: true,
           });
+          trackMetaEvent("CompleteRegistration", { dedupeKey: userId, contentName: "Account created", once: true });
         }
       }
 
