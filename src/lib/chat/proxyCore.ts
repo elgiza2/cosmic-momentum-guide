@@ -125,42 +125,51 @@ async function streamCerebras(
     messages: normalizeProviderMessages([{ role: "system", content: system }, ...messages]),
   });
   for (const key of keys) {
-    let resp: Response;
-    try {
-      const coarena = key.provider === "coarena";
-      const compat = key.provider === "compat";
-      // Free OpenAI-compatible providers: their own URL and first model, portable fields only.
-      const compatBody = () => { const { stream, stream_options, temperature, messages } = JSON.parse(body); return JSON.stringify({ model: key.models?.[0], stream, stream_options, temperature, messages }); };
-      resp = await fetch(compat && key.url ? key.url : coarena ? COARENA_URL : `${CEREBRAS_BASE}/chat/completions`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key.api_key}`, "Content-Type": "application/json" },
-        body: compat ? compatBody() : coarena ? JSON.stringify({ ...JSON.parse(body), model: COARENA_MODEL }) : body,
-      });
-    } catch (error) {
-      await markCerebrasFailure(
-        key,
-        500,
-        error instanceof Error ? error.message : "upstream_failed",
-      );
-      continue;
+    const coarena = key.provider === "coarena";
+    const compat = key.provider === "compat";
+    // Compat providers (Meta Model API primary, then the free ones): own URL and
+    // model chain — a busy/unknown first model tries the next model on the
+    // same key before the rotation moves to the next provider.
+    const chain = compat && key.models?.length ? key.models : [undefined];
+    for (const compatModel of chain) {
+      let resp: Response;
+      try {
+        // Portable fields only; stream_options is dropped for Meta Model API
+        // (routed models differ on it) and kept for the free providers.
+        const compatBody = () => { const { stream, stream_options, temperature, messages } = JSON.parse(body); return JSON.stringify({ model: compatModel, stream, ...(key.name === "meta" ? {} : { stream_options }), temperature, messages }); };
+        resp = await fetch(compat && key.url ? key.url : coarena ? COARENA_URL : `${CEREBRAS_BASE}/chat/completions`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${key.api_key}`, "Content-Type": "application/json" },
+          body: compat ? compatBody() : coarena ? JSON.stringify({ ...JSON.parse(body), model: COARENA_MODEL }) : body,
+        });
+      } catch (error) {
+        await markCerebrasFailure(
+          key,
+          500,
+          error instanceof Error ? error.message : "upstream_failed",
+        );
+        break;
+      }
+      if (resp.ok && resp.body) {
+        await markCerebrasUse(key);
+        return new Response(resp.body, {
+          status: 200,
+          headers: {
+            ...headers,
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-cache, no-transform",
+            Connection: "keep-alive",
+            "x-model-used": key.provider === "coarena" ? COARENA_MODEL : key.provider === "compat" ? `${key.name}:${compatModel}` : model,
+          },
+        });
+      }
+      const detail = (await resp.text().catch(() => "")).slice(0, 400);
+      const retryAfter = Number(resp.headers.get("retry-after") || "") || undefined;
+      await markCerebrasFailure(key, resp.status, detail || `upstream_${resp.status}`, retryAfter);
+      if (resp.status === 400 && (!key.provider || key.provider === "cerebras")) return null; // malformed for Cerebras — let the fallback try
+      // A rejected key fails every model on it: move to the next provider.
+      if (resp.status === 401 || resp.status === 403) break;
     }
-    if (resp.ok && resp.body) {
-      await markCerebrasUse(key);
-      return new Response(resp.body, {
-        status: 200,
-        headers: {
-          ...headers,
-          "Content-Type": "text/event-stream; charset=utf-8",
-          "Cache-Control": "no-cache, no-transform",
-          Connection: "keep-alive",
-          "x-model-used": key.provider === "coarena" ? COARENA_MODEL : key.provider === "compat" ? `${key.name}:${key.models?.[0]}` : model,
-        },
-      });
-    }
-    const detail = (await resp.text().catch(() => "")).slice(0, 400);
-    const retryAfter = Number(resp.headers.get("retry-after") || "") || undefined;
-    await markCerebrasFailure(key, resp.status, detail || `upstream_${resp.status}`, retryAfter);
-    if (resp.status === 400 && (!key.provider || key.provider === "cerebras")) return null; // malformed for Cerebras — let the fallback try
   }
   return null;
 }
